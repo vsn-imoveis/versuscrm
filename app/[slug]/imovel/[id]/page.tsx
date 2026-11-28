@@ -138,8 +138,13 @@ export default async function PublicPropertySeoPage({ params }: Props) {
   if (!p) notFound();
 
   // Old UUID URLs must forward visitors and search engines to the original friendly .html URL.
-  if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(propertyPath)) {
-    permanentRedirect(`/${encodeURIComponent(p.company_slug || slug)}/imovel/${propertySeoSlug(p)}.html`);
+  const currentSeoSlug = propertySeoSlug(p);
+  const canonicalPropertyPath = `/${encodeURIComponent(p.company_slug || slug)}/imovel/${currentSeoSlug}.html`;
+
+  // UUIDs and outdated SEO slugs must always forward to the current URL,
+  // recalculated from the latest saved property data.
+  if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(propertyPath) || propertyPath !== currentSeoSlug) {
+    permanentRedirect(canonicalPropertyPath);
   }
 
   const query = new URLSearchParams({
