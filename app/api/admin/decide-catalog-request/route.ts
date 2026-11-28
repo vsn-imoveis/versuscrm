@@ -35,28 +35,38 @@ export async function POST(request: NextRequest) {
   if (item.entity_type === 'condominium' && item.action === 'delete') return NextResponse.json({ error: 'A exclusão de condomínios não é permitida.' }, { status: 403 })
 
   if (decision === 'approved') {
-    const table = item.entity_type === 'developer' ? 'crm_developers' : item.entity_type === 'condominium' ? 'condominiums' : null
     const allowed = fields[item.entity_type]
-    if (!table || !allowed) return NextResponse.json({ error: 'Tipo de cadastro não reconhecido.' }, { status: 400 })
+    if (!allowed) return NextResponse.json({ error: 'Tipo de cadastro não reconhecido.' }, { status: 400 })
     const values = Object.fromEntries(Object.entries(item.proposed_data || {}).filter(([key]) => allowed.includes(key)))
+
     if (item.action === 'create') {
       if (!values.name) return NextResponse.json({ error: 'O cadastro não possui nome.' }, { status: 400 })
-      const { error } = await db.from(table).insert({ ...values, ...(item.entity_type === 'developer' ? { company_id: item.company_id, created_by: item.requested_by } : {}) })
-      if (error) return NextResponse.json({ error: 'Não foi possível criar o cadastro: ' + error.message }, { status: 400 })
-    } else {
+      if (item.entity_type === 'developer') {
+        const { error } = await db.from('crm_developers').insert({ ...values, company_id: item.company_id, created_by: item.requested_by })
+        if (error) return NextResponse.json({ error: 'Não foi possível criar o cadastro: ' + error.message }, { status: 400 })
+      } else if (item.entity_type === 'condominium') {
+        const { error } = await db.from('condominiums').insert(values)
+        if (error) return NextResponse.json({ error: 'Não foi possível criar o cadastro: ' + error.message }, { status: 400 })
+      } else return NextResponse.json({ error: 'Tipo de cadastro não reconhecido.' }, { status: 400 })
+    } else if (item.action === 'update') {
       if (!item.record_id) return NextResponse.json({ error: 'Registro de destino não informado.' }, { status: 400 })
-      const { data: existing, error: lookupError } = await db.from(table).select(item.entity_type === 'developer' ? 'id,company_id' : 'id').eq('id',item.record_id).maybeSingle()
-      if (lookupError || !existing || (item.entity_type === 'developer' && existing.company_id !== item.company_id)) return NextResponse.json({ error: 'Registro não encontrado no catálogo.' }, { status: 404 })
-      if (item.action === 'update') {
-        const updateQuery = db.from(table).update(values).eq('id',item.record_id)
-        const { error } = await (item.entity_type === 'developer' ? updateQuery.eq('company_id',item.company_id) : updateQuery)
+      if (item.entity_type === 'developer') {
+        const { data: existing, error: lookupError } = await db.from('crm_developers').select('id,company_id').eq('id',item.record_id).maybeSingle()
+        if (lookupError || !existing || existing.company_id !== item.company_id) return NextResponse.json({ error: 'Registro não encontrado para esta imobiliária.' }, { status: 404 })
+        const { error } = await db.from('crm_developers').update(values).eq('id',item.record_id).eq('company_id',item.company_id)
         if (error) return NextResponse.json({ error: 'Não foi possível aplicar as alterações: ' + error.message }, { status: 400 })
-      } else if (item.action === 'delete') {
-        if (item.entity_type === 'condominium') return NextResponse.json({ error: 'A exclusão de condomínios não é permitida.' }, { status: 403 })
-        const { error } = await db.from(table).delete().eq('id',item.record_id).eq('company_id',item.company_id)
-        if (error) return NextResponse.json({ error: 'Não foi possível excluir o cadastro: ' + error.message }, { status: 400 })
-      } else return NextResponse.json({ error: 'Ação não reconhecida.' }, { status: 400 })
-    }
+      } else if (item.entity_type === 'condominium') {
+        const { data: existing, error: lookupError } = await db.from('condominiums').select('id').eq('id',item.record_id).maybeSingle()
+        if (lookupError || !existing) return NextResponse.json({ error: 'Condomínio não encontrado no catálogo compartilhado.' }, { status: 404 })
+        const { error } = await db.from('condominiums').update(values).eq('id',item.record_id)
+        if (error) return NextResponse.json({ error: 'Não foi possível aplicar as alterações: ' + error.message }, { status: 400 })
+      } else return NextResponse.json({ error: 'Tipo de cadastro não reconhecido.' }, { status: 400 })
+    } else if (item.action === 'delete') {
+      if (item.entity_type === 'condominium') return NextResponse.json({ error: 'A exclusão de condomínios não é permitida.' }, { status: 403 })
+      if (item.entity_type !== 'developer' || !item.record_id) return NextResponse.json({ error: 'Ação ou registro não reconhecido.' }, { status: 400 })
+      const { error } = await db.from('crm_developers').delete().eq('id',item.record_id).eq('company_id',item.company_id)
+      if (error) return NextResponse.json({ error: 'Não foi possível excluir o cadastro: ' + error.message }, { status: 400 })
+    } else return NextResponse.json({ error: 'Ação não reconhecida.' }, { status: 400 })
   }
 
   const { error: decisionError } = await db.from('crm_catalog_change_requests').update({
