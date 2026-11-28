@@ -128,7 +128,7 @@ async function load(){
   if(error){msg($('#listMsg'),'Erro ao carregar o catálogo compartilhado: '+error.message,true);return}
   $('#listMsg').textContent='';
   const rows=data||[];
-  $('#rows').innerHTML=rows.map(d=>'<tr><td><strong>'+esc(d.name)+'</strong>'+(d.cep?'<span class="subtext">CEP '+esc(d.cep)+'</span>':'')+'</td><td>'+esc([d.address,d.number,d.complement].filter(Boolean).join(', ')||'—')+'</td><td>'+esc([d.neighborhood,d.city,d.state].filter(Boolean).join(' / ')||'—')+'</td><td>'+esc(d.construction_year||'—')+'</td><td>'+esc(d.builder||'—')+'</td><td>'+esc(d.units??'—')+'</td><td><a class="btn secondary" href="editar-condominio.html?id='+encodeURIComponent(d.id)+'">Solicitar alteração</a></td></tr>').join('');
+  $('#rows').innerHTML=rows.map(d=>'<tr><td><strong>'+esc(d.name)+'</strong>'+(d.cep?'<span class="subtext">CEP '+esc(d.cep)+'</span>':'')+'</td><td>'+esc([d.address,d.number,d.complement].filter(Boolean).join(', ')||'—')+'</td><td>'+esc([d.neighborhood,d.city,d.state].filter(Boolean).join(' / ')||'—')+'</td><td>'+esc(d.construction_year||'—')+'</td><td>'+esc(d.builder||'—')+'</td><td>'+esc(d.units??'—')+'</td><td><a class="btn secondary" href="editar-condominio.html?id='+encodeURIComponent(d.id)+'">Editar</a></td></tr>').join('');
   $('#empty').hidden=rows.length>0;
   $('#pageInfo').textContent='Página '+(page+1)+' · '+(count||0).toLocaleString('pt-BR')+' condomínios no catálogo compartilhado';
   $('#prev').disabled=page===0;$('#next').disabled=(page+1)*PAGE>=(count||0)
