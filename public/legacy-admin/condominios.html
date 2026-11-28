@@ -107,11 +107,11 @@ const SEARCH_SYNONYMS=[
   ['conjunto','conj']
 ];
 const SEARCH_NOISE=new Set(['condominio','cond','edificio','edif','residencial','residence','predio','predio']);
-function normalizeSearch(value){return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function normalizeSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function relatedTerms(token){const group=SEARCH_SYNONYMS.find(items=>items.includes(token));return group||[token]}
 function safeIlike(value){return value.replace(/[\\\\%_(),]/g,' ').trim()}
 function applyRelatedSearch(query,value){
-  const tokens=[...new Set(normalizeSearch(value).split(/\\s+/).filter(Boolean))].filter(token=>!SEARCH_NOISE.has(token));
+  const tokens=[...new Set(normalizeSearch(value).split(/\s+/).filter(Boolean))].filter(token=>!SEARCH_NOISE.has(token));
   for(const token of tokens){
     const alternatives=relatedTerms(token).map(safeIlike).filter(Boolean);
     const clauses=SEARCH_FIELDS.flatMap(field=>alternatives.map(term=>field+'.ilike.%'+term+'%'));
