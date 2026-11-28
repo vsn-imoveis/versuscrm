@@ -216,7 +216,7 @@ function forceAreaTextField(){const form=document.getElementById('propertyForm')
     let candidates=[];
     // Primeiro tenta o nome-base dentro da chave normalizada, que pode conter rua e número.
     if(core.length>=6){
-     const q=await S.from('crm_condominiums').select('id,name,address,neighborhood,city,state,construction_year,builder,details').eq('company_id',window.__vsnCompanyId).ilike('name','%'+core+'%').limit(20);
+     const q=await S.from('condominiums').select('id,name,address,number,cep,neighborhood,city,state,construction_year,builder,features,units,towers,floors,delivery_year').ilike('name','%'+core+'%').limit(20);
      if(q.error)throw q.error;
      candidates=(q.data||[]).filter(c=>{const dbCore=coreName(c.name||String(c.name||''));return dbCore===core||dbCore.includes(core)||core.includes(dbCore);});
     }
@@ -224,7 +224,7 @@ function forceAreaTextField(){const form=document.getElementById('propertyForm')
     if(!candidates.length){
      const tokens=String(condoName).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>2&&!['edificio','condominio','residencial','conjunto','empreendimento'].includes(t));
      if(tokens.length){
-      let query=S.from('crm_condominiums').select('id,name,address,neighborhood,city,state,construction_year,builder,details').eq('company_id',window.__vsnCompanyId).ilike('name','%'+tokens[tokens.length-1]+'%').limit(50);
+      let query=S.from('condominiums').select('id,name,address,number,cep,neighborhood,city,state,construction_year,builder,features,units,towers,floors,delivery_year').ilike('name','%'+tokens[tokens.length-1]+'%').limit(50);
       const q=await query;
       if(q.error)throw q.error;
       candidates=(q.data||[]).filter(c=>{const dbCore=coreName(c.name);return tokens.every(t=>normalizeName(dbCore).includes(t))&&(dbCore===core||dbCore.includes(core)||core.includes(dbCore));});
@@ -235,11 +235,11 @@ function forceAreaTextField(){const form=document.getElementById('propertyForm')
     if(candidates.length===1){
      const condo=candidates[0];
      const fillIfBlank=(field,value)=>{const el=form.elements.namedItem(field);if(el&&value!==null&&value!==undefined&&String(value).trim()!==''&&!String(el.value||'').trim()){el.value=String(value);return true;}return false;};
-     fillIfBlank('address',condo.address);fillIfBlank('number',condo.details?.number);fillIfBlank('cep',condo.details?.cep);fillIfBlank('neighborhood',condo.neighborhood);fillIfBlank('city',condo.city);fillIfBlank('state',condo.state);
-     const condoFeatures=Array.isArray(condo.details?.features)?condo.details.features:[];
-     applyCondoEnrichment({features:condoFeatures,condominium_construction_year:condo.construction_year,condominium_builder:condo.builder,condominium_units:condo.details?.units,towers:condo.details?.towers,floors:condo.details?.floors,condominium_delivery_year:condo.details?.delivery_year});
+     fillIfBlank('address',condo.address);fillIfBlank('number',condo.number);fillIfBlank('cep',condo.cep);fillIfBlank('neighborhood',condo.neighborhood);fillIfBlank('city',condo.city);fillIfBlank('state',condo.state);
+     const condoFeatures=Array.isArray(condo.features)?condo.details.features:[];
+     applyCondoEnrichment({features:condoFeatures,condominium_construction_year:condo.construction_year,condominium_builder:condo.builder,condominium_units:condo.units,towers:condo.towers,floors:condo.floors,condominium_delivery_year:condo.delivery_year});
      const msg=document.getElementById('condomsg');
-     if(msg)msg.innerHTML='<span class="help" style="color:var(--blue)">Condomínio encontrado no catálogo desta imobiliária. Localização completada com o cadastro existente.</span>';
+     if(msg)msg.innerHTML='<span class="help" style="color:var(--blue)">Condomínio encontrado no catálogo compartilhado. Localização completada com o cadastro existente.</span>';
     }else if(candidates.length>1){
      const msg=document.getElementById('condomsg');
      if(msg)msg.innerHTML='<span class="help">Há mais de um cadastro compatível com esse nome. A localização não foi preenchida para evitar usar o endereço errado.</span>';
@@ -483,7 +483,7 @@ function selectCondoCandidate(i){
   window.__pendingCondo={addressKey:(()=>{const d=addressData(),clean=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();return clean(d.address)+"|"+String(d.number).trim()+"|"+clean(d.city||"São Paulo")+"|"+clean(d.state||"SP")})(),name:c.nome,source:c.fonte};
   const old=msg.querySelector('[data-confirm-condo]');
   if(old)old.remove();
-  msg.insertAdjacentHTML("beforeend",'<div data-confirm-condo style="margin-top:10px;padding:11px;border:1px solid #b9d8c0;background:#f3fbf5;border-radius:10px"><b>Selecionado:</b> '+esc(c.nome)+'<br><span style="font-size:12px;color:#6c7881">Ainda não está no catálogo desta imobiliária.</span><br><button type="button" class="btn red" style="margin-top:9px;padding:9px 13px;font-size:12px" onclick="saveCondoCandidate()">✓ Confirmar e adicionar à base</button></div>');
+  msg.insertAdjacentHTML("beforeend",'<div data-confirm-condo style="margin-top:10px;padding:11px;border:1px solid #b9d8c0;background:#f3fbf5;border-radius:10px"><b>Selecionado:</b> '+esc(c.nome)+'<br><span style="font-size:12px;color:#6c7881">Ainda não está no catálogo compartilhado.</span><br><button type="button" class="btn red" style="margin-top:9px;padding:9px 13px;font-size:12px" onclick="saveCondoCandidate()">Enviar para aprovação do Versus CRM</button></div>');
 }
 async function saveCondoCandidate(){
  const p=window.__pendingCondo,d=addressData(),field=document.getElementById("condominium_name"),msg=document.getElementById("condomsg");
@@ -568,19 +568,18 @@ async function resizeDataUrl(file){return new Promise((resolve,reject)=>{const r
 
     if(condoName && S){
       try{
-        let cq=S.from('crm_condominiums')
-          .select('id,name,address,neighborhood,city,state,construction_year,builder,details')
-          .eq('company_id',window.__vsnCompanyId)
+        let cq=S.from('condominiums')
+          .select('id,name,address,number,cep,neighborhood,city,state,construction_year,builder,features,units,towers,floors,delivery_year')
           .eq('name',condoName)
           .eq('city',condoCity)
           .eq('state',condoState)
           .limit(20);
         const {data:condos,error:condoErr}=await cq;
         if(!condoErr && Array.isArray(condos) && condos.length){
-          condoMatched=condos.find(x=>String(x.address||'').trim().toLowerCase()===condoAddress.toLowerCase() && String(x.details?.number||'').trim()===condoNumber)
+          condoMatched=condos.find(x=>String(x.address||'').trim().toLowerCase()===condoAddress.toLowerCase() && String(x.number||'').trim()===condoNumber)
             || condos.find(x=>String(x.address||'').trim().toLowerCase()===condoAddress.toLowerCase())
             || condos[0];
-          condoDbFeatures=Array.isArray(condoMatched?.details?.features)?condoMatched.details.features.filter(Boolean):[];
+          condoDbFeatures=Array.isArray(condoMatched?.features)?condoMatched.features.filter(Boolean):[];
           if(condoMatched?.id){
 
           }
@@ -734,20 +733,7 @@ async function uploadPhotos(id,files,onProgress){
  }
  return results;
 }async function sendOwnerAccess(){if(currentUserRole!=='admin'){toast('Somente um administrador pode enviar os dados de acesso.','err');return}const b=document.getElementById('ownerAccessBtn');const form=document.getElementById('propertyForm');if(!form)return;const f=new FormData(form);const nome=String(f.get('owner_name')||'').trim(),email=String(f.get('owner_email')||'').trim(),celular=String(f.get('owner_phone')||'').trim();if(!nome||!email||!celular){toast('Preencha nome, e-mail e celular do proprietário.','err');return}const {data:{session}}=await S.auth.getSession();if(!session?.access_token){toast('Sua sessão expirou. Entre novamente.','err');return}b.disabled=true;b.textContent='Enviando...';try{const r=await fetch('/api/proprietario-cadastro',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({nome,email,celular,companyId:window.__vsnCompanyId,action:'send_access'})});const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.error||'Não foi possível enviar os dados de acesso.');toast(result.sent?'Convite de acesso enviado para '+email+'.':result.contactId?'Proprietário vinculado à imobiliária com sucesso.':'Acesso do proprietário atualizado.','ok')}catch(e){toast(e.message||'Falha ao enviar o e-mail.','err')}finally{b.disabled=false;b.textContent='Enviar login e senha'}}
-async function syncCondominiumFeatures(name,features){
-  const condoName=String(name||"").trim();
-  if(!condoName)return;
-  const companyId=window.__vsnCompanyId;
-  const lookup=await S.from("crm_condominiums").select("id,details").eq("company_id",companyId).ilike("name",condoName).limit(1).maybeSingle();
-  if(lookup.error)throw lookup.error;
-  const details={...(lookup.data?.details||{}),features:Array.isArray(features)?features:[]};
-  if(lookup.data){
-    const updated=await S.from("crm_condominiums").update({details,updated_at:new Date().toISOString()}).eq("id",lookup.data.id).eq("company_id",companyId);
-    if(updated.error)throw updated.error;
-  }else{
-    const inserted=await S.from("crm_condominiums").insert({company_id:companyId,name:condoName,details});
-    if(inserted.error)throw inserted.error;
-  }
+async function syncCondominiumFeatures(){return; // A base global só muda após aprovação na central Versus CRM.
 }
 async function save(form){saveCreatedPropertyId='';saveUploadedPhotoUrls=[];if(!form.reportValidity())return;if(photoOrder.length>maxPropertyPhotos()){toast('O plano desta imobiliária permite no máximo '+maxPropertyPhotos()+' fotos por imóvel. Remova algumas fotos antes de salvar.','err');return;}if(!editId){const limitCheck=await S.from('properties').select('id',{count:'exact',head:true}).eq('company_id',window.__vsnCompanyId);if(limitCheck.error){toast('Não foi possível validar o limite de imóveis: '+limitCheck.error.message,'err');return;}const configuredPropertyLimit=Number(window.__versusLimits?.properties);const propertyLimit=Number.isFinite(configuredPropertyLimit)&&configuredPropertyLimit>=0?configuredPropertyLimit:100;if((limitCheck.count||0)>=propertyLimit){toast('O limite de '+propertyLimit+' imóveis do plano foi atingido. Altere o plano para cadastrar mais imóveis.','err');return;}}if(!form.querySelector('[name=for_sale]:checked')&&!form.querySelector('[name=for_rent]:checked')){toast('Selecione Venda, Locação ou as duas opções.','err');return;}const b=document.getElementById('saveBtn');b.disabled=true;b.textContent='Salvando...';const f=new FormData(form),sale=f.has('for_sale'),rent=f.has('for_rent');syncPurposeAndTitle();let ownerId=editOwnerId||null;const ownerName=String(f.get('owner_name')||'').trim(),ownerEmail=String(f.get('owner_email')||'').trim(),ownerPhone=String(f.get('owner_phone')||'').trim();if(ownerName||ownerEmail||ownerPhone){if(editId){ownerId=editOwnerId||ownerId;}else{if(!ownerName||!ownerEmail||!ownerPhone){toast('Preencha nome, e-mail e celular do proprietário.','err');b.disabled=false;b.textContent='Salvar imóvel';return}if(currentUserRole!=='admin'){toast('Somente um administrador pode enviar os dados de acesso.','err');b.disabled=false;b.textContent='Salvar imóvel';return}try{const {data:{session:ownerSession}}=await S.auth.getSession();if(!ownerSession?.access_token)throw new Error('Sua sessão expirou. Entre novamente.');const ownerResponse=await fetch('/api/proprietario-cadastro',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ownerSession.access_token},body:JSON.stringify({nome:ownerName,email:ownerEmail,celular:ownerPhone,companyId:window.__vsnCompanyId})});const ownerResult=await ownerResponse.json().catch(()=>({}));if(!ownerResponse.ok)throw new Error(ownerResult.error||'Não foi possível cadastrar o proprietário.');ownerId=ownerResult.userId;editOwnerContactId=ownerResult.contactId||'';if(!ownerId||!editOwnerContactId)throw new Error('O cadastro do proprietário não retornou o identificador da conta.');}catch(ownerError){toast(ownerError.message,'err');b.disabled=false;b.textContent='Salvar imóvel';return}}}else if(!editId){toast('Informe nome, e-mail e celular do proprietário.','err');b.disabled=false;b.textContent='Salvar imóvel';return}const title=f.get('title');const code=editId?(f.get('code')||null):null;const row={company_id:window.__vsnCompanyId,owner_id:ownerId,owner_contact_id:editOwnerContactId||window.__vsnOwnerContactId||null,title,code,transaction_type:(sale&&rent?'both':rent?'rent':'sale'),for_sale:sale,for_rent:rent,property_type:f.get('property_type'),price:sale?parseMoney(f.get('price')):null,rent_price:rent?parseMoney(f.get('rent_price')):null,condo_fee:parseMoney(f.get('condo_fee')),iptu:parseMoney(f.get('iptu')),area:parseArea(f.get('area')),bedrooms:+(f.get('bedrooms')||0),suites:+(f.get('suites')||0),parking:+(f.get('parking')||0),bathrooms:+(f.get('bathrooms')||0),neighborhood:f.get('neighborhood'),region:f.get('region')||null,sub_neighborhood:f.get('sub_neighborhood')||null,city:f.get('city')||'São Paulo',state:f.get('state')||null,cep:f.get('cep')||null,address:f.get('address')||null,condominium_name:f.get('condominium_name')||null,condominium_address:f.get('condominium_address')||null,condominium_number:f.get('condominium_number')||null,condominium_complement:f.get('condominium_complement')||null,condominium_neighborhood:f.get('condominium_neighborhood')||null,condominium_city:f.get('condominium_city')||null,condominium_state:f.get('condominium_state')||null,condominium_cep:f.get('condominium_cep')||null,number:f.get('number')||f.get('condominium_number')||null,tower_id:(String(form.elements.namedItem('tower')?.value||'').trim()||null),tower:(()=>{const s=form.elements.namedItem('tower');const o=s?.selectedOptions?.[0];return o&&o.value?String(o.textContent||'').trim():null})(),unit_number:f.get('unit_number')||null,complement:f.get('complement')||f.get('condominium_complement')||null,description:f.get('description')||null,features:[...form.querySelectorAll('input[name=feat]:checked')].map(e=>e.value),condo_features:[...form.querySelectorAll('input[name=condo_feat]:checked')].map(e=>e.value),photos:editingPhotos,photo_thumbnails:editingPhotoThumbs,video_url:f.get('video_url')||null,featured:f.has('featured'),published:f.has('published')};if(editId&&currentUserRole==='proprietario'){
   let ownerRequestUploadedUrls=[];
