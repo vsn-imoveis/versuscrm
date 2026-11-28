@@ -236,7 +236,7 @@ function forceAreaTextField(){const form=document.getElementById('propertyForm')
      const condo=candidates[0];
      const fillIfBlank=(field,value)=>{const el=form.elements.namedItem(field);if(el&&value!==null&&value!==undefined&&String(value).trim()!==''&&!String(el.value||'').trim()){el.value=String(value);return true;}return false;};
      fillIfBlank('address',condo.address);fillIfBlank('number',condo.number);fillIfBlank('cep',condo.cep);fillIfBlank('neighborhood',condo.neighborhood);fillIfBlank('city',condo.city);fillIfBlank('state',condo.state);
-     const condoFeatures=Array.isArray(condo.features)?condo.details.features:[];
+     const condoFeatures=Array.isArray(condo.features)?condo.features:[];
      applyCondoEnrichment({features:condoFeatures,condominium_construction_year:condo.construction_year,condominium_builder:condo.builder,condominium_units:condo.units,towers:condo.towers,floors:condo.floors,condominium_delivery_year:condo.delivery_year});
      const msg=document.getElementById('condomsg');
      if(msg)msg.innerHTML='<span class="help" style="color:var(--blue)">Condomínio encontrado no catálogo compartilhado. Localização completada com o cadastro existente.</span>';
@@ -486,24 +486,20 @@ function selectCondoCandidate(i){
   msg.insertAdjacentHTML("beforeend",'<div data-confirm-condo style="margin-top:10px;padding:11px;border:1px solid #b9d8c0;background:#f3fbf5;border-radius:10px"><b>Selecionado:</b> '+esc(c.nome)+'<br><span style="font-size:12px;color:#6c7881">Ainda não está no catálogo compartilhado.</span><br><button type="button" class="btn red" style="margin-top:9px;padding:9px 13px;font-size:12px" onclick="saveCondoCandidate()">Enviar para aprovação do Versus CRM</button></div>');
 }
 async function saveCondoCandidate(){
- const p=window.__pendingCondo,d=addressData(),field=document.getElementById("condominium_name"),msg=document.getElementById("condomsg");
- if(!p?.name||!field){toast("Nenhum condomínio selecionado para confirmar.","err");return}
- try{
-  const e=window.__condoEnrichment||{},companyId=window.__vsnCompanyId;
-  const details={number:d.number||null,cep:d.cep||null,features:Array.isArray(e.features)?e.features:[],delivery_year:e.condominium_delivery_year||e.delivery_year||null,units:e.condominium_units||e.units||null,towers:e.towers||null,floors:e.floors||null,source_urls:Array.isArray(e.sources)?e.sources:[],evidence:e.evidence||null,confidence:e.confidence||"manual",last_enriched_at:new Date().toISOString()};
-  const row={company_id:companyId,name:p.name,address:d.address,neighborhood:d.neighborhood||null,city:d.city||"São Paulo",state:d.state||"SP",construction_year:e.condominium_construction_year||e.construction_year||null,builder:e.condominium_builder||e.builder||null,details,updated_at:new Date().toISOString()};
-  const existing=await S.from("crm_condominiums").select("id,details").eq("company_id",companyId).ilike("name",p.name).eq("address",d.address).eq("city",d.city||"São Paulo").eq("state",d.state||"SP").maybeSingle();
-  if(existing.error)throw existing.error;
-  const saved=existing.data
-   ?await S.from("crm_condominiums").update({...row,details:{...(existing.data.details||{}),...details}}).eq("company_id",companyId).eq("id",existing.data.id).select("id").single()
-   :await S.from("crm_condominiums").insert(row).select("id").single();
-  if(saved.error)throw saved.error;
-  window.__pendingCondo=null;
-  msg.innerHTML='<div style="margin-top:10px;padding:11px;border:1px solid #b9d8c0;background:#f3fbf5;border-radius:10px"><b>✓ Condomínio confirmado:</b> '+esc(p.name)+'</div>';
-  toast("Condomínio confirmado no catálogo desta imobiliária.","ok");
- }catch(e){toast("Não foi possível adicionar ao catálogo: "+e.message,"err")}
+  const p=window.__pendingCondo,d=addressData(),field=document.getElementById("condominium_name"),msg=document.getElementById("condomsg");
+  if(!p?.name||!field){toast("Nenhum condomínio selecionado para solicitar.","err");return}
+  try{
+    const e=window.__condoEnrichment||{},companyId=window.__vsnCompanyId;
+    const {data:{session}}=await S.auth.getSession();
+    if(!session?.user?.id)throw new Error("Sessão expirada. Entre novamente.");
+    const proposed={normalized_name:String(p.name).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),name:p.name,address:d.address||null,number:d.number||null,cep:d.cep||null,neighborhood:d.neighborhood||null,city:d.city||"São Paulo",state:d.state||"SP",construction_year:e.condominium_construction_year||e.construction_year||null,builder:e.condominium_builder||e.builder||null,features:Array.isArray(e.features)?e.features:[],delivery_year:e.condominium_delivery_year||e.delivery_year||null,units:e.condominium_units||e.units||null,towers:e.towers||null,floors:e.floors||null,source_urls:Array.isArray(e.sources)?e.sources:[],evidence:e.evidence||null,confidence:e.confidence||"manual",last_enriched_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+    const {error}=await S.from('crm_catalog_change_requests').insert({entity_type:'condominium',action:'create',status:'pending',company_id:companyId,requested_by:session.user.id,record_id:null,current_data:null,proposed_data:proposed});
+    if(error)throw error;
+    window.__pendingCondo=null;
+    msg.innerHTML='<div style="margin-top:10px;padding:11px;border:1px solid #b9d8c0;background:#f3fbf5;border-radius:10px"><b>✓ Solicitação enviada:</b> '+esc(p.name)+'<br><span style="font-size:12px;color:#6c7881">O cadastro ficará disponível para todas as imobiliárias após aprovação do Versus CRM.</span></div>';
+    toast("Solicitação enviada para aprovação do Versus CRM.","ok");
+  }catch(e){toast("Não foi possível enviar a solicitação: "+e.message,"err")}
 }
-
 function setupAddress(){const e=document.getElementById('cep');let t;e.addEventListener('input',()=>{e.value=e.value.replace(/\D/g,'').slice(0,8);clearTimeout(t);if(e.value.length===8)t=setTimeout(lookupAddress,250)});e.addEventListener('blur',lookupAddress)}async function lookupAddress(){const cep=document.getElementById('cep').value.replace(/\D/g,'');if(cep.length!==8)return;const l=document.getElementById('addrLoading'),h=document.getElementById('addrHint');l.textContent='Consultando CEP...';l.style.display='inline';h.style.display='none';try{const r=await fetch('https://viacep.com.br/ws/'+cep+'/json/');if(!r.ok)throw new Error('Falha na consulta');const a=await r.json();if(a.erro)throw new Error('CEP não encontrado');document.getElementById('address').value=a.logradouro||'';document.getElementById('neighborhood').value=a.bairro||'';document.getElementById('city').value=a.localidade||'';document.getElementById('state').value=a.uf||'';h.textContent='✓ Endereço preenchido automaticamente pelo CEP';h.style.display='inline';autoCondo()}catch(e){h.textContent=e.message==='CEP não encontrado'?'CEP não encontrado. Confira o número.':'Não foi possível consultar o CEP. Preencha o endereço manualmente.';h.style.display='inline'}finally{l.style.display='none'}}function setupDrop(){const z=document.getElementById('drop');['dragenter','dragover'].forEach(v=>z.addEventListener(v,e=>{e.preventDefault();z.classList.add('drag')}));['dragleave','drop'].forEach(v=>z.addEventListener(v,e=>{e.preventDefault();z.classList.remove('drag')}));z.addEventListener('drop',e=>pick({target:{files:e.dataTransfer.files}}))}function maxPropertyPhotos(){const n=Number(window.__versusLimits?.photos);return Number.isFinite(n)&&n>=0?n:35;}
 function pick(e){
  const files=[...e.target.files];
