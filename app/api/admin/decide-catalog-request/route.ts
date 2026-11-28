@@ -9,7 +9,7 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 const fields: Record<string, string[]> = {
   developer: ['name','legal_name','document','phone','website','partnership_manager_name','partnership_manager_phone','description','logo_url','active'],
-  condominium: ['normalized_name','name','cnpj','address','number','complement','neighborhood','city','state','cep','features','construction_year','delivery_year','units','towers','floors','builder','source_urls','evidence','confidence','last_enriched_at','legal_name','trade_name','cnae','cnae_description','status','opened_at','phone','email','legal_nature','capital_social','unit_area_min','unit_area_max','unit_bedrooms_min','unit_bedrooms_max','unit_bathrooms_min','unit_bathrooms_max','unit_parking_min','unit_parking_max','unit_specs_evidence','unit_specs_source_url','unit_specs_extracted_at','unit_specs_confidence','fonte_unica','cover_image_url','page_published','page_slug'],
+  condominium: ['normalized_name','name','cnpj','address','number','complement','neighborhood','city','state','cep','features','construction_year','delivery_year','units','towers','floors','builder','source_urls','evidence','confidence','last_enriched_at','legal_name','trade_name','cnae','cnae_description','status','opened_at','phone','email','legal_nature','capital_social','unit_area_min','unit_area_max','unit_bedrooms_min','unit_bedrooms_max','unit_bathrooms_min','unit_bathrooms_max','unit_parking_min','unit_parking_max','unit_specs_evidence','unit_specs_source_url','unit_specs_extracted_at','unit_specs_confidence','fonte_unica','cover_image_url','page_published','page_slug','updated_at'],
 }
 
 export async function POST(request: NextRequest) {
