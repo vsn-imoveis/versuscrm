@@ -917,9 +917,32 @@ function openLeadDetails(id){
   const modal=document.getElementById('vsnLeadModal');if(!modal)return;
   const phone=String(lead.whatsapp||'').replace(/\D/g,'');
   const wa=phone?('https://wa.me/'+((phone.length===10||phone.length===11)?'55'+phone:phone)):'';
-  document.getElementById('vsnLeadModalBody').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px"><div><small>Nome completo</small><p><b>'+esc(lead.nome)+'</b></p></div><div><small>WhatsApp</small><p>'+esc(lead.whatsapp)+'</p></div><div><small>E-mail</small><p>'+esc(lead.email)+'</p></div><div><small>Interesse</small><p>'+esc(lead.interesse||'Não informado')+'</p></div><div><small>Recebido em</small><p>'+new Date(lead.created_at).toLocaleString('pt-BR')+'</p></div><div><small>Responsável</small><p>'+esc(crmLeadMemberName(lead.assigned_to))+'</p></div><div style="grid-column:1/-1"><small>Mensagem / imóvel ou região</small><p style="white-space:pre-wrap;background:#f5f6f8;border-radius:10px;padding:14px">'+esc(lead.mensagem||'Nenhuma mensagem informada.')+'</p></div></div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn gray" onclick="openLeadHistory(\''+esc(lead.id)+'\')">Histórico</button><button class="btn gray" onclick="closeLeadDetails()">Fechar</button>'+(wa?'<a class="btn" style="background:#168044;color:white;text-decoration:none" href="'+wa+'" target="_blank" rel="noopener">Abrir WhatsApp</a>':'')+'</div>';
+  document.getElementById('vsnLeadModalBody').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px"><div><small>Nome completo</small><p><b>'+esc(lead.nome)+'</b></p></div><div><small>WhatsApp</small><p>'+esc(lead.whatsapp)+'</p></div><div><small>E-mail</small><p>'+esc(lead.email)+'</p></div><div><small>Interesse</small><input id="vsnLeadInterestEdit" type="text" maxlength="180" value="'+esc(lead.interesse||'')+'" placeholder="Ex.: Apartamento · Compra" style="width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border:1px solid #d9dfe3;border-radius:9px;font:inherit;color:#1c2730;background:#fff"><small style="margin-top:5px;color:#71808c">Você pode editar o tipo e a finalidade do interesse.</small></div><div><small>Recebido em</small><p>'+new Date(lead.created_at).toLocaleString('pt-BR')+'</p></div><div><small>Responsável</small><p>'+esc(crmLeadMemberName(lead.assigned_to))+'</p></div><div style="grid-column:1/-1"><small>Mensagem / imóvel ou região</small><p style="white-space:pre-wrap;background:#f5f6f8;border-radius:10px;padding:14px">'+esc(lead.mensagem||'Nenhuma mensagem informada.')+'</p></div></div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn" style="background:#d3aa62;color:#10283a" onclick="saveLeadInterest(\''+esc(lead.id)+'\')">Salvar interesse</button><button class="btn gray" onclick="openLeadHistory(\''+esc(lead.id)+'\')">Histórico</button><button class="btn gray" onclick="closeLeadDetails()">Fechar</button>'+(wa?'<a class="btn" style="background:#168044;color:white;text-decoration:none" href="'+wa+'" target="_blank" rel="noopener">Abrir WhatsApp</a>':'')+'</div>';
   modal.style.display='flex';
 }
+
+async function saveLeadInterest(id){
+  const input=document.getElementById('vsnLeadInterestEdit');
+  if(!input)return;
+  const interest=input.value.trim();
+  if(!interest){alert('Informe o interesse do lead.');input.focus();return;}
+  const button=[...document.querySelectorAll('#vsnLeadModalBody button')].find(b=>b.textContent.trim()==='Salvar interesse');
+  if(button){button.disabled=true;button.textContent='Salvando...';}
+  try{
+    const {error}=await S.from('crm_leads').update({interest,updated_at:new Date().toISOString()})
+      .eq('company_id',window.__VERSUS_CONFIG.companyId).eq('id',id);
+    if(error)throw error;
+    const lead=vsnLeadsCache.find(x=>String(x.id)===String(id));
+    if(lead)lead.interesse=interest;
+    toast('Interesse atualizado.','ok');
+    openLeadDetails(id);
+    renderVsnLeadFilters();
+  }catch(error){
+    alert('Não foi possível salvar o interesse: '+(error?.message||error));
+    if(button){button.disabled=false;button.textContent='Salvar interesse';}
+  }
+}
+
 function closeLeadDetails(){const m=document.getElementById('vsnLeadModal');if(m)m.style.display='none'}
 async function openClientsSection(selectedId=''){
   const report=document.getElementById('reportApp'),section=document.getElementById('clientsApp'),mainHeader=document.querySelector('#app > .head');if(!section)return;
