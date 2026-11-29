@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 export const runtime = 'nodejs'
 
 const url = 'https://xmwkakimyifmspzoziji.supabase.co'
-const anonKey = 'sb_publishable_bDiXCzTT1gXO_xbVGhnAXg_Muy4lx03'
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_Ulvr8RljdGaSS1dqlBijkg_vIC4wT4C'
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 const fields: Record<string, string[]> = {
