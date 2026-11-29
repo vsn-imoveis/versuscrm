@@ -92,7 +92,7 @@ input,select,textarea{width:100%;border:1px solid #cbd3da;border-radius:9px;padd
 <h3 class="section-title">Endereço</h3><div class="form-grid">
 <div class="field quarter"><label>CEP</label><input id="condoCep" name="cep" inputmode="numeric" maxlength="9" placeholder="00000-000"><small id="condoCepHint" class="muted">Digite o CEP para preencher o endereço automaticamente.</small></div>
 <div class="field"><label>Logradouro</label><input id="condoAddress" name="address" placeholder="Rua, avenida..."></div>
-<div class="field quarter"><label>Número</label><input id="condoNumber" name="number"></div><div class="field quarter"><label>Complemento</label><input name="complement"></div>
+<div class="field quarter"><label>Número</label><input id="condoNumber" name="number"></div><input type="hidden" name="complement">
 <div class="field third"><label>Bairro</label><input id="condoNeighborhood" name="neighborhood"></div><div class="field third"><label>Cidade</label><input id="condoCity" name="city" value="São Paulo"></div><div class="field third"><label>Estado (UF)</label><input id="condoState" name="state" value="SP" maxlength="2"></div>
 </div>
 <h3 class="section-title">Características</h3><div class="form-grid">
