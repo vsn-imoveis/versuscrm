@@ -884,7 +884,7 @@ async function markCatalogNotificationRead(id){
     await openLeadNotifications();
   }catch(e){alert('Não foi possível atualizar a notificação: '+e.message)}
 }
-function openLeadFromNotification(id){
+async function openLeadFromNotification(id){
   try{const {error}=await S.from('crm_leads').update({status:'contacted',updated_at:new Date().toISOString()}).eq('company_id',window.__VERSUS_CONFIG.companyId).eq('id',id);if(error)throw error;closeLeadNotifications();await refreshUpdatesCount();openClientsSection(id)}catch(e){alert('Não foi possível atualizar o lead: '+e.message)}
 }
 function crmLeadMemberName(id){const member=vsnTeamMembers.find(x=>String(x.id)===String(id));return member?.name||'Sem responsável';}
