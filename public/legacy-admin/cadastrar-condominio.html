@@ -118,8 +118,9 @@ const FEATURE_PRESETS=['Portaria 24 horas','Elevador','Academia','Piscina','Quad
 let selectedFeatures=[];
 function renderFeatures(){
  const q=$('#featureSearch').value.trim().toLocaleLowerCase('pt-BR');
- const available=[...new Set([...FEATURE_PRESETS,...selectedFeatures])].filter(x=>x.toLocaleLowerCase('pt-BR').includes(q));
- $('#featureOptions').innerHTML=available.length?available.map(x=>'<label class="feature-option"><input type="checkbox" data-feature="'+esc(x)+'" '+(selectedFeatures.includes(x)?'checked':'')+'><span>'+esc(x)+'</span></label>').join(''):'<div class="feature-empty">Nenhuma opção encontrada. Pressione Enter para adicionar “'+esc($('#featureSearch').value.trim())+'”.</div>';
+ const selectedSet=new Set(selectedFeatures.map(x=>x.toLocaleLowerCase('pt-BR')));
+ const available=[...new Set([...FEATURE_PRESETS,...selectedFeatures])].filter(x=>!selectedSet.has(x.toLocaleLowerCase('pt-BR'))&&x.toLocaleLowerCase('pt-BR').includes(q));
+ $('#featureOptions').innerHTML=available.length?available.map(x=>'<label class="feature-option"><input type="checkbox" data-feature="'+esc(x)+'"><span>'+esc(x)+'</span></label>').join(''):'<div class="feature-empty">'+(q?'Nenhuma característica disponível encontrada. Pressione Enter para adicionar se necessário.':'Todas as características disponíveis já foram selecionadas.')+'</div>';
  $('#featureSelected').innerHTML=selectedFeatures.map(x=>'<span class="feature-chip">'+esc(x)+'<button type="button" data-remove-feature="'+esc(x)+'" aria-label="Remover '+esc(x)+'">×</button></span>').join('');
  form.elements.features.value=JSON.stringify(selectedFeatures);
 }
