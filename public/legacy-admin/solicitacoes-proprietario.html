@@ -55,9 +55,10 @@ async function boot(){
  $('status').textContent='Carregando solicitações...';await load();
 }
 async function load(){
+ const {data:{user:currentUser}}=await S.auth.getUser();
  const [{data,error},{data:notifications, error:notificationsError}]=await Promise.all([
   S.from('crm_catalog_change_requests').select('*').eq('company_id',COMPANY_ID).eq('entity_type','property').eq('status','pending').order('created_at',{ascending:true}),
-  S.from('crm_user_notifications').select('id,title,message,status,created_at,entity_type,action').eq('user_id',window.__panelUserId||'').eq('company_id',COMPANY_ID).order('created_at',{ascending:false}).limit(50)
+  S.from('crm_user_notifications').select('id,title,message,status,created_at,entity_type,action').eq('user_id',currentUser?.id||'').eq('company_id',COMPANY_ID).order('created_at',{ascending:false}).limit(50)
  ]);
  if(error){$('status').textContent='Erro ao carregar: '+error.message;return}
  $('status').textContent=(data?.length||0)+' solicitação(ões) aguardando análise.';
