@@ -81,19 +81,27 @@ export default function Page() {
   async function loadLeadAlerts(userId: string) { if (!userId) return; const { data, error } = await supabase.from('crm_user_notifications').select('id,title,message,status,created_at,lead_request_id,company_id,request_id,entity_type,action').eq('user_id',userId).order('created_at',{ascending:false}).limit(30); if (!error) setAlertRows((data || []) as LeadAlert[]) }
   async function markAlertRead(alert: LeadAlert) { if (alert.status !== 'read') { await supabase.from('crm_user_notifications').update({status:'read',read_at:new Date().toISOString()}).eq('id',alert.id).eq('user_id',adminUserId); setAlertRows(prev=>prev.map(row=>row.id===alert.id?{...row,status:'read'}:row)) } setAlertOpen(false); if (alert.entity_type === 'catalog_request' || alert.action === 'review_catalog_request' || alert.action?.startsWith('view_catalog_request:')) { setView('catalog'); await loadData() } else if (alert.lead_request_id || alert.entity_type === 'request' || alert.action === 'open_lead') { setView('leads'); await Promise.all([loadData(), loadPublicLeads()]) } else if (alert.request_id || alert.entity_type === 'crm_request' || alert.action?.startsWith('view_request:')) { setView('catalog'); await loadData() } else { setView('leads'); await loadPublicLeads() } }
   async function decideCatalogRequest(item: CatalogRequest, decision: 'approved' | 'rejected') {
-    const note = decision === 'rejected' ? window.prompt('Informe o motivo da rejeição (opcional):') : window.prompt('Observação para a imobiliária (opcional):')
+    const note = decision === 'rejected' ? window.prompt('Informe o motivo da rejeição (opcional):') : ''
     if (note === null) return
     const actionLabel = decision === 'approved' ? 'aprovar' : 'rejeitar'
     if (!window.confirm(`Confirma ${actionLabel} esta solicitação?`)) return
     const { data: { session: current } } = await supabase.auth.getSession()
     if (!current?.access_token) { setNotice('Sessão administrativa expirada. Entre novamente.'); return }
     setNotice('Processando decisão...')
-    const response = await fetch('/api/admin/decide-catalog-request', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${current.access_token}`}, body:JSON.stringify({requestId:item.id,decision,note}) })
-    const result = await response.json().catch(()=>({}))
-    if (!response.ok) { setNotice(result.error || 'Não foi possível concluir a solicitação.'); return }
-    setNotice(decision === 'approved' ? 'Solicitação aprovada e cadastro atualizado.' : 'Solicitação rejeitada. O solicitante será notificado.')
-    await loadData()
-    await loadLeadAlerts(adminUserId)
+    try {
+      const response = await fetch('/api/admin/decide-catalog-request', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${current.access_token}`}, body:JSON.stringify({requestId:item.id,decision,note}) })
+      const result = await response.json().catch(()=>({}))
+      if (!response.ok) {
+        setNotice(`Falha ao ${actionLabel} (HTTP ${response.status}): ${result.error || result.message || 'O servidor não informou o motivo.'}`)
+        return
+      }
+      setNotice(decision === 'approved' ? 'Solicitação aprovada e cadastro atualizado.' : 'Solicitação rejeitada.')
+      await loadData()
+      await loadLeadAlerts(adminUserId)
+    } catch (error) {
+      console.error('[Versus CRM] Erro ao decidir solicitação:', error)
+      setNotice('Não foi possível comunicar com o servidor. A solicitação continua pendente; tente novamente.')
+    }
   }
   async function sendBrokerReply(item: BrokerRequest) {
     const message = (brokerReplyDraft[item.id] || '').trim()
