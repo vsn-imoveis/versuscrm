@@ -3,8 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 
 export const runtime = 'nodejs'
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || 'https://xmwkakimyifmspzoziji.supabase.co'
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || 'sb_publishable_bDiXCzTT1gXO_xbVGhnAXg_Muy4lx03'
+const url = 'https://xmwkakimyifmspzoziji.supabase.co'
+const anonKey = 'sb_publishable_bDiXCzTT1gXO_xbVGhnAXg_Muy4lx03'
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 const fields: Record<string, string[]> = {
@@ -20,8 +20,9 @@ export async function POST(request: NextRequest) {
   const { data: authData, error: authError } = await auth.auth.getUser(token)
   if (authError || !authData.user) return NextResponse.json({ error: 'Sessão inválida.' }, { status: 401 })
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data: profile } = await db.from('profiles').select('role').eq('id', authData.user.id).maybeSingle()
-  if (profile?.role !== 'admin') return NextResponse.json({ error: 'Somente administradores podem decidir solicitações.' }, { status: 403 })
+  const { data: profile, error: profileError } = await db.from('profiles').select('role').eq('id', authData.user.id).maybeSingle()
+  if (profileError) return NextResponse.json({ error: 'Não foi possível validar o perfil administrador no banco do Versus CRM: ' + profileError.message }, { status: 500 })
+  if (profile?.role !== 'admin') return NextResponse.json({ error: 'O usuário autenticado não possui role=admin no banco do Versus CRM.', authenticated_user_id: authData.user.id, detected_role: profile?.role ?? null }, { status: 403 })
 
   let body: { requestId?: string; decision?: string; note?: string }
   try { body = await request.json() } catch { return NextResponse.json({ error: 'Requisição inválida.' }, { status: 400 }) }
