@@ -2,9 +2,9 @@
 
 import { useState, type CSSProperties, type FormEvent } from "react";
 
-type Props = { slug: string; propertyTitle: string; companyName: string; propertyCode?: string | null };
+type Props = { slug: string; propertyTitle: string; companyName: string; propertyCode?: string | null; propertyType?: string | null; transactionType?: string | null };
 
-export default function PropertyLeadForm({ slug, propertyTitle, companyName, propertyCode }: Props) {
+export default function PropertyLeadForm({ slug, propertyTitle, companyName, propertyCode, propertyType, transactionType }: Props) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -28,7 +28,7 @@ export default function PropertyLeadForm({ slug, propertyTitle, companyName, pro
           p_name: String(data.get("name") ?? ""),
           p_email: String(data.get("email") ?? ""),
           p_phone: String(data.get("phone") ?? ""),
-          p_interest: "Interesse pelo imóvel",
+          p_interest: [propertyType || "Imóvel", transactionType === "rent" ? "Locação" : transactionType === "sale" ? "Compra" : transactionType === "both" ? "Compra e locação" : ""].filter(Boolean).join(" · "),
           p_property: [propertyCode, propertyTitle].filter(Boolean).join(" · "),
           p_message: String(data.get("message") ?? ""),
         }),
