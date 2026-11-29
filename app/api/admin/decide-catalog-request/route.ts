@@ -5,7 +5,7 @@ export const runtime = 'nodejs'
 
 const url = 'https://xmwkakimyifmspzoziji.supabase.co'
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_Ulvr8RljdGaSS1dqlBijkg_vIC4wT4C'
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
 
 const fields: Record<string, string[]> = {
   developer: ['name','legal_name','document','phone','website','partnership_manager_name','partnership_manager_phone','description','logo_url','active'],
@@ -13,7 +13,7 @@ const fields: Record<string, string[]> = {
 }
 
 export async function POST(request: NextRequest) {
-  if (!serviceKey) return NextResponse.json({ error: 'Configuração do servidor incompleta.' }, { status: 500 })
+  if (!serviceKey) return NextResponse.json({ error: 'Configuração do servidor incompleta: cadastre SUPABASE_SECRET_KEY na Vercel com a chave secreta sb_secret_ do projeto Versus CRM.' }, { status: 500 })
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
   if (!token) return NextResponse.json({ error: 'Sessão administrativa ausente.' }, { status: 401 })
   const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
