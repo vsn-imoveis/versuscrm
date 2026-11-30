@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   let body: {
     name?: string; slug?: string; contactName?: string; email?: string; phone?: string;
     accountStatus?: string; subscriptionStatus?: string;
-    monthlyPrice?: number; propertyLimit?: number; photoLimit?: number;
+    monthlyPrice?: number; propertyLimit?: number; photoLimit?: number; planName?: string;
   }
   try { body = await request.json() } catch { return NextResponse.json({ error: 'Corpo da requisição inválido.' }, { status: 400 }) }
 
@@ -66,6 +66,8 @@ export async function POST(request: NextRequest) {
   const monthlyPrice = Number(body.monthlyPrice)
   const propertyLimit = Number(body.propertyLimit)
   const photoLimit = Number(body.photoLimit)
+  const planName = body.planName === 'Pro' ? 'Pro' : 'Essencial'
+  const planCode = planName.toLowerCase()
 
   if (!name || !slugBase || !contactName || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slugBase) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -117,7 +119,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { error: subscriptionError } = await admin.from('crm_subscriptions').insert({
-    company_id: companyId, plan_code: 'essencial', plan_name: 'Essencial',
+    company_id: companyId, plan_code: planCode, plan_name: planName,
     monthly_price: monthlyPrice, property_limit: propertyLimit,
     photo_limit: photoLimit, status: subscriptionStatus,
   })
