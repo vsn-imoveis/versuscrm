@@ -243,7 +243,7 @@ async function extractPlanImages(pdf,pageTexts,plans=[]){
    if(!isTarget&&!hasPlanContext)continue;
    const beds=pageText.match(/(\d)\s*(?:dormit[oó]rios?|dorms?\.?)/i);
    const suites=pageText.match(/(\d)\s*su[ií]tes?/i);
-   candidates.push({page:Number(item.page),area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,priority:isTarget?2:1});
+   const hasPlantLabel=/planta|planta ilustrativa|planta baixa/i.test(pageText);candidates.push({page:Number(item.page),area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,priority:(isTarget?2:0)+(hasPlanContext?1:0)+(hasPlantLabel?2:0)});
   }
  }
  const unique=candidates.filter((item,index,list)=>list.findIndex(other=>other.page===item.page&&Math.abs(other.area-item.area)<0.02)===index).sort((a,b)=>b.priority-a.priority).slice(0,40);
