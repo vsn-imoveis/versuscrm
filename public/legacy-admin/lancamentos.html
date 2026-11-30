@@ -391,8 +391,22 @@ function applyParsedPdf(){
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($$('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
  if(Array.isArray(d.plans)&&d.plans.length){
-  if(!currentPlans.length){d.plans.forEach(p=>{const match=(parsedPdfData.planImages||[]).find(img=>Number(img.page)===Number(p.source_page))||(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(p.area))<0.02);addPlan(match?{...p,floorplan_image_url:match.url}:p);});}
-  else{currentPlans=currentPlans.map((existing,index)=>{const parsed=d.plans.find(p=>Number(p.area)>0&&Math.abs(Number(p.area)-Number(existing.area))<0.02)||d.plans[index];if(!parsed)return existing;const match=(parsedPdfData.planImages||[]).find(img=>Number(img.page)===Number(parsed.source_page))||(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(parsed.area))<0.02);return {...parsed,...existing,_key:existing._key,floorplan_image_url:existing.floorplan_image_url||match?.url||parsed.floorplan_image_url||''};});renderPlans();}
+  const previous=currentPlans.filter(p=>p&&(p.name||p.area||p.floorplan_image_url||p.description));
+  const usedKeys=new Set();
+  const imported=d.plans.map((plan,index)=>{
+   const image=(parsedPdfData.planImages||[]).find(img=>Number(img.page)===Number(plan.source_page))
+    ||(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(plan.area))<0.02&&Number(img.page)===Number(plan.source_page));
+   let existing=previous.find(p=>p.source_page&&plan.source_page&&Number(p.source_page)===Number(plan.source_page));
+   if(!existing)existing=previous.find(p=>!usedKeys.has(p._key)&&Math.abs(Number(p.area)-Number(plan.area))<0.02&&Number(p.bedrooms||0)===Number(plan.bedrooms||0)&&Number(p.suites||0)===Number(plan.suites||0));
+   if(existing)usedKeys.add(existing._key);
+   return {...plan,...(existing||{}),...plan,_key:existing?existing._key:('pdf_'+crypto.randomUUID()),floorplan_image_url:image?.url||plan.floorplan_image_url||existing?.floorplan_image_url||''};
+  });
+  const extras=previous.filter(p=>!usedKeys.has(p._key));
+  currentPlans=[...imported,...extras];
+  renderPlans();
+  const withImages=currentPlans.filter(p=>p.floorplan_image_url).length;
+  const imageStatus=$('#pdfNotice');
+  if(imageStatus)imageStatus.textContent+=' Exibição: '+withImages+' de '+imported.length+' plantas com prévia de imagem.';
  }
  const gallery=(parsedPdfData.galleryImages||[]).map(x=>x.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\\n');const status=f.querySelector('[data-file-status="gallery_files"]');if(status)status.textContent=gallery.length+' imagens extraídas do PDF e adicionadas à galeria.';}
  const cover=parsedPdfData.galleryImages?.[0]?.url;if(cover&&!val(f,'cover_image_url'))f.elements.namedItem('cover_image_url').value=cover;
