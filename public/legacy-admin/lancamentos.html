@@ -153,7 +153,7 @@ function parseLaunchBook(text){
  // Plantas: só considerar áreas associadas explicitamente a tipologia/planta/área privativa.
  // Excluir área de terreno/construída e não despejar parágrafos inteiros na descrição da planta.
  const planMatches=[];
- const areaRe=/(?:planta|tipologia|apartamento|área privativa|área útil)\\s*(?:tipo)?[^\\n]{0,100}?(\\d{2,3}(?:[,.]\\d{1,2})?)\\s*m[²2]/gi;
+ const areaRe=/(?:planta|tipologia|apartamento|área privativa|área útil)\s*(?:tipo)?[^\n]{0,100}?(\d{2,3}(?:[,.]\d{1,2})?)\s*m[²2]/gi;
  const seenPlanAreas=new Set();
  for(const m of t.matchAll(areaRe)){
   const area=Number(m[1].replace(',','.'));
@@ -161,9 +161,9 @@ function parseLaunchBook(text){
   const idx=m.index??0,context=t.slice(Math.max(0,idx-120),Math.min(t.length,idx+160));
   if(/(?:terreno|constru[ií]da|total do lote)/i.test(context))continue;
   seenPlanAreas.add(area);
-  const beds=context.match(/(\\d)\\s+(?:dormit[oó]rios?|quartos?)/i);
-  const suites=context.match(/(\\d)\\s+s[uú]ites?/i);
-  const parking=context.match(/(\\d)\\s+vagas?/i);
+  const beds=context.match(/(\d)\s+(?:dormit[oó]rios?|quartos?)/i);
+  const suites=context.match(/(\d)\s+s[uú]ites?/i);
+  const parking=context.match(/(\d)\s+vagas?/i);
   const features=[];
   if(beds)features.push(beds[1]+' dormitório(s)');
   if(suites)features.push(suites[1]+' suíte(s)');
@@ -171,7 +171,6 @@ function parseLaunchBook(text){
   planMatches.push({name:(features[0]||'Planta')+' · '+area.toLocaleString('pt-BR')+' m²',area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,parking:parking?Number(parking[1]):null,description:features.join(' · ')});
  }
  data.plans=planMatches.slice(0,20);
- data.amenities=amenityMap.filter(x=>new RegExp('(?:^|[\\n.;:])\\\\s*'+x[0].replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')+'(?:$|[\\n.;:,])','i').test(t)).map(x=>x[0]);
  data.description='';
  return {data,evidence,pages:importedPdfPages,areas:uniqueAreas.length,amenities:data.amenities.length,plans:planMatches.length,chars:t.length};
 }
