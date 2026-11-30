@@ -405,13 +405,15 @@ function applyParsedPdf(){
   currentPlans=[...imported,...extras];
   renderPlans();
   const withImages=currentPlans.filter(p=>p.floorplan_image_url).length;
-  const imageStatus=$('#pdfNotice');
-  if(imageStatus)imageStatus.textContent+=' Exibição: '+withImages+' de '+imported.length+' plantas com prévia de imagem.';
  }
  const gallery=(parsedPdfData.galleryImages||[]).map(x=>x.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\\n');const status=f.querySelector('[data-file-status="gallery_files"]');if(status)status.textContent=gallery.length+' imagens extraídas do PDF e adicionadas à galeria.';}
  const cover=parsedPdfData.galleryImages?.[0]?.url;if(cover&&!val(f,'cover_image_url'))f.elements.namedItem('cover_image_url').value=cover;
  message($('#formMsg'),'PDF analisado e aplicado automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
- $('#pdfNotice').textContent='Os dados reconhecidos foram distribuídos nos respectivos campos. Campos que já tinham conteúdo foram preservados. Confira plantas, valores e informações sinalizadas antes de salvar.';
+ const importedPlans=Array.isArray(d.plans)?d.plans:[];
+ const linked=importedPlans.filter(p=>p.floorplan_image_url||(parsedPdfData.planImages||[]).some(img=>Number(img.page)===Number(p.source_page))).length;
+ const extractionErrors=parsedPdfData.planImages?.errors||[];
+ const notice='Os dados reconhecidos foram distribuídos nos respectivos campos. '+linked+' de '+importedPlans.length+' plantas possuem imagem vinculada e prévia. '+(extractionErrors.length?' Falhas no envio: '+extractionErrors.join(' | '):'')+' Confira plantas, valores e informações sinalizadas antes de salvar.';
+ $('#pdfNotice').textContent=notice;
 }
 function resetForm(){ $('#launchForm').reset();$('#launchForm').elements.id.value='';currentPlans=[];renderPlans();renderAmenities();activateTab('import');$('#formMsg').textContent='';}
 function setForm(d){resetForm();const f=$('#launchForm');Object.entries(d).forEach(([k,v])=>{const el=f.elements.namedItem(k);if(!el||v==null)return;if(el.type==='checkbox')el.checked=!!v;else if(el.type==='date')el.value=String(v).slice(0,10);else if(k==='gallery_urls')el.value=Array.isArray(v)?v.join('\n'):'';else el.value=Array.isArray(v)?v.join(', '):v;});f.elements.id.value=d.id||'';renderAmenities(d.amenities||[]);(d.plans||[]).forEach(addPlan);renderPlans();activateTab('main');}
