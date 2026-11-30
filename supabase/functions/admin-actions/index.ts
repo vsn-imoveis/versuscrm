@@ -86,7 +86,9 @@ Deno.serve(async req => {
      const detail=memberDetails.get(m.user_id);
      return {...m,...(profile||{}),email:detail?.email||"",assigned_leads:detail?.assignedLeads||0};
     });
-    return out({ok:true,company:{id:company.id,name:company.name},subscription:{planCode,planName,planNumber:catalogPlan?.plan_number??null,monthlyPrice,propertyLimit,photoLimit,userLimit,usedUsers:rows.length,availableUsers:Math.max(0,userLimit-rows.length),status:subscription?.status||"active"},members:rows,permissionCatalog:permissionResult.data||[],rolePermissions:rolePermissionResult.data||[],permissionOverrides,canManageAdmins:isOwner,currentUserId:u.user.id});
+    const {count:usedProperties,error:propertiesCountError}=await db.from("properties").select("id",{count:"exact",head:true}).eq("company_id",companyId);
+    if(propertiesCountError)return out({error:"Não foi possível consultar a quantidade de imóveis."},500);
+    return out({ok:true,company:{id:company.id,name:company.name},subscription:{planCode,planName,planNumber:catalogPlan?.plan_number??null,monthlyPrice,propertyLimit,usedProperties:usedProperties||0,photoLimit,userLimit,usedUsers:rows.length,availableUsers:Math.max(0,userLimit-rows.length),status:subscription?.status||"active"},members:rows,permissionCatalog:permissionResult.data||[],rolePermissions:rolePermissionResult.data||[],permissionOverrides,canManageAdmins:isOwner,currentUserId:u.user.id});
    }
    const targetId=String(b?.userId||"").trim();
    if(action==="team-invite") {
