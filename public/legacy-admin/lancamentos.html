@@ -170,6 +170,7 @@ function parseLaunchBook(text){
   if(parking)features.push(parking[1]+' vaga(s)');
   planMatches.push({name:(features[0]||'Planta')+' · '+area.toLocaleString('pt-BR')+' m²',area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,parking:parking?Number(parking[1]):null,description:features.join(' · ')});
  }
+ const uniqueAreas=[...new Set(planMatches.map(p=>p.area))];
  data.plans=planMatches.slice(0,20);
  data.description='';
  return {data,evidence,pages:importedPdfPages,areas:uniqueAreas.length,amenities:data.amenities.length,plans:planMatches.length,chars:t.length};
