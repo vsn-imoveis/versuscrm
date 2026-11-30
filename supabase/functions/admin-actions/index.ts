@@ -64,11 +64,14 @@ Deno.serve(async req => {
      db.from("role_permissions").select("role,permission_key,allowed"),
      db.from("crm_membership_permissions").select("user_id,permission_key,allowed").eq("company_id",companyId),
      ...ids.map(async(userId:string)=>{
-      const [authResult,leadResult]=await Promise.all([
+      const [authResult,leadResult,propertyResult,contactResult,requestResult]=await Promise.all([
        db.auth.admin.getUserById(userId),
-       db.from("crm_leads").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("assigned_to",userId)
+       db.from("crm_leads").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("assigned_to",userId),
+       db.from("properties").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("created_by",userId),
+       db.from("crm_contacts").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("created_by",userId),
+       db.from("crm_requests").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("assigned_to",userId)
       ]);
-      return {userId,email:authResult.data?.user?.email||"",authError:authResult.error,assignedLeads:leadResult.count||0,leadError:leadResult.error};
+      return {userId,email:authResult.data?.user?.email||"",authError:authResult.error,assignedLeads:leadResult.count||0,leadError:leadResult.error,assignedProperties:propertyResult.count||0,propertyError:propertyResult.error,assignedContacts:contactResult.count||0,contactError:contactResult.error,assignedRequests:requestResult.count||0,requestError:requestResult.error};
      })
     ]);
     if(profilesResult.error)return out({error:"Não foi possível carregar os perfis da equipe."},500);
@@ -76,7 +79,7 @@ Deno.serve(async req => {
     if(rolePermissionResult.error)return out({error:"Não foi possível carregar as permissões padrão das funções."},500);
     if(permissionRowsResult.error)return out({error:"Não foi possível carregar as permissões individuais."},500);
     if(memberResults.some(x=>x.authError))return out({error:"Não foi possível consultar os e-mails da equipe."},500);
-    if(memberResults.some(x=>x.leadError))return out({error:"Não foi possível consultar os leads atribuídos."},500);
+    if(memberResults.some(x=>x.leadError||x.propertyError||x.contactError||x.requestError))return out({error:"Não foi possível consultar todas as dependências dos membros."},500);
     const profiles=profilesResult.data||[];
     const memberDetails=new Map(memberResults.map(x=>[x.userId,x]));
     const permissionOverrides:Record<string,Record<string,boolean>>={};
@@ -84,7 +87,7 @@ Deno.serve(async req => {
     const rows=(members||[]).map(m=>{
      const profile=profiles.find(p=>p.id===m.user_id);
      const detail=memberDetails.get(m.user_id);
-     return {...m,...(profile||{}),email:detail?.email||"",assigned_leads:detail?.assignedLeads||0};
+     return {...m,...(profile||{}),email:detail?.email||"",assigned_leads:detail?.assignedLeads||0,assigned_properties:detail?.assignedProperties||0,assigned_contacts:detail?.assignedContacts||0,assigned_requests:detail?.assignedRequests||0};
     });
     const {count:usedProperties,error:propertiesCountError}=await db.from("properties").select("id",{count:"exact",head:true}).eq("company_id",companyId);
     if(propertiesCountError)return out({error:"Não foi possível consultar a quantidade de imóveis."},500);
