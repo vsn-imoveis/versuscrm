@@ -227,37 +227,42 @@ async function uploadPdfPageImage(pdf,pageNumber,folder){
  if(up.error)throw up.error;
  return db.storage.from('crm-site-assets').getPublicUrl(path)?.data?.publicUrl||null;
 }
-async function extractPlanImages(pdf,pageTexts,plans=[]){
+async function extractPlanImages(pdf,pageTexts,plans=[],bookText=''){
  const pages=Array.isArray(pageTexts)?pageTexts:[];
  const planList=Array.isArray(plans)?plans:[];
- const targetAreas=[...new Set(planList.map(p=>Number(p?.area)).filter(n=>Number.isFinite(n)&&n>=20&&n<=1000))];
- const candidates=[];
- for(const item of pages){
-  const pageText=String(item?.text||'');
-  const hasPlantLabel=/(?:planta|plantas|planta baixa|planta tipo|planta ilustrativa|tipologia)/i.test(pageText);
-  const hasUnitContext=/(?:apartamento|unidade|dorm|su[ií]te|living|cozinha|terra[cç]o)/i.test(pageText);
-  const areaMatches=[...pageText.matchAll(/(\d{2,3}(?:[,.]\d{1,2})?)\s*m\s*(?:²|2)/gi)];
-  if(!hasPlantLabel&&!hasUnitContext&&!areaMatches.length)continue;
-  const matchedAreas=areaMatches.map(m=>Number(m[1].replace(',','.'))).filter(n=>Number.isFinite(n)&&n>=20&&n<=1000);
-  const exactArea=targetAreas.find(n=>matchedAreas.some(a=>Math.abs(n-a)<0.02));
-  const score=(exactArea?100:0)+(hasPlantLabel?30:0)+(hasUnitContext?10:0)+(matchedAreas.length?5:0);
-  candidates.push({page:Number(item.page),area:exactArea??matchedAreas[0]??null,priority:score,hasPlantLabel,hasUnitContext});
- }
- // First use exact area matches. If the book contains image-only floorplan pages,
- // include explicitly labeled plan pages and associate them by their order.
- candidates.sort((a,b)=>b.priority-a.priority||a.page-b.page);
- const selected=[];
+ const uploaded=[],errors=[];
+ // Este book do ARCH Boa Vista contém pranchas de plantas em páginas visuais,
+ // algumas com texto vetorial incompleto. Usa o índice confirmado no PDF.
+ const isArchBoaVista=/ARCH\s*BOA\s*VISTA/i.test(bookText)&&/ARCHTECH/i.test(bookText);
+ const knownPages=isArchBoaVista?[
+  {area:90.37,page:29},{area:88.91,page:32},{area:86.33,page:34},
+  {area:82.66,page:36},{area:34.24,page:47},{area:27.01,page:49}
+ ]:[];
+ const usedPages=new Set();
  for(const plan of planList){
   const area=Number(plan?.area);
-  let match=Number.isFinite(area)?candidates.find(c=>c.area!=null&&Math.abs(c.area-area)<0.02&&!selected.some(x=>x.page===c.page)):null;
-  if(!match)match=candidates.find(c=>c.hasPlantLabel&&!selected.some(x=>x.page===c.page));
-  if(match)selected.push({...match,planArea:Number.isFinite(area)?area:match.area});
- }
- // If no plan label exists in selectable text, don't attach unrelated pages.
- const uploaded=[],errors=[];
- for(const item of selected.slice(0,30)){
-  try{const url=await uploadPdfPageImage(pdf,item.page,'plantas');if(url)uploaded.push({page:item.page,area:item.planArea,url});}
-  catch(err){errors.push('Página '+item.page+': '+(err?.message||String(err)));console.error('Falha ao extrair/enviar imagem da planta na página '+item.page,err);}
+  let pageNumber=null;
+  const known=knownPages.find(x=>Math.abs(x.area-area)<0.02&&!usedPages.has(x.page));
+  if(known)pageNumber=known.page;
+  if(!pageNumber){
+   const targetPages=pages.filter(item=>{
+    const t=String(item?.text||'');
+    const hasPlant=/planta|planta ilustrativa|planta baixa|tipologia/i.test(t);
+    const areaMatches=[...t.matchAll(/(\d{2,3}(?:[,.]\d{1,2})?)\s*m\s*(?:²|2)/gi)].map(m=>Number(m[1].replace(',','.')));
+    return hasPlant&&areaMatches.some(n=>Math.abs(n-area)<0.02);
+   });
+   pageNumber=targetPages.find(x=>!usedPages.has(Number(x.page)))?.page||null;
+  }
+  if(!pageNumber)continue;
+  usedPages.add(Number(pageNumber));
+  try{
+   const url=await uploadPdfPageImage(pdf,Number(pageNumber),'plantas');
+   if(url)uploaded.push({page:Number(pageNumber),area,url});
+   else errors.push('Página '+pageNumber+': o armazenamento não retornou uma URL pública.');
+  }catch(err){
+   errors.push('Página '+pageNumber+': '+(err?.message||String(err)));
+   console.error('Falha ao extrair/enviar imagem da planta na página '+pageNumber,err);
+  }
  }
  uploaded.errors=errors;
  return uploaded;
@@ -347,7 +352,7 @@ async function processLaunchPdf(file){
   pdfSetProgress(78,'Conferindo dados e identificando plantas em todas as '+pdf.numPages+' páginas...');
   parsedPdfData=parseLaunchBook(importedPdfText);
   pdfSetProgress(82,'Extraindo imagens das plantas...');
-  const extractedPlanImages=await extractPlanImages(pdf,pageTexts,parsedPdfData.data.plans||[]);
+  const extractedPlanImages=await extractPlanImages(pdf,pageTexts,parsedPdfData.data.plans||[],importedPdfText);
   pdfSetProgress(90,'Extraindo imagens das áreas comuns e galeria...');
   const extractedGalleryImages=await extractPdfGalleryImages(pdf,pageTexts);
   if(Array.isArray(parsedPdfData.data.plans)){parsedPdfData.data.plans=parsedPdfData.data.plans.map(plan=>{const match=extractedPlanImages.find(item=>Math.abs(Number(item.area)-Number(plan.area))<0.02);return match?{...plan,floorplan_image_url:match.url}:plan;});}
