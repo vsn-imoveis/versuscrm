@@ -143,9 +143,11 @@ function parseLaunchBook(text){
  capture('city','Cidade',[/(?:cidade|munic[ií]pio)\s*[:\-]\s*([A-ZÀ-Ú][^\n,]{2,55})/i]);
  capture('state','Estado',[/(?:estado|UF)\s*[:\-]\s*([A-Z]{2})\b/i]);
  capture('incorporation_registry','Registro de incorporação',[/(?:registro de incorpora[cç][aã]o|RI)\s*[:nº.\-]*\s*([^\n]{3,90})/i]);
- capture('towers','Torres',[/(\d{1,3})\s+torres?/i,/(?:torres?)\s*[:\-]?\s*(\d{1,3})/i]);
- capture('floors','Pavimentos',[/(\d{1,3})\s+(?:pavimentos|andares)/i,/(?:pavimentos|andares)\s*[:\-]?\s*(\d{1,3})/i]);
- capture('total_units','Unidades',[/(\d{1,5})\s+unidades/i,/(?:total de unidades|unidades)\s*[:\-]?\s*(\d{1,5})/i]);
+ // Só importar números quando estiverem associados a um rótulo técnico explícito.
+ // Evita capturar números soltos de tabelas, endereços ou textos promocionais.
+ capture('towers','Torres',[/(?:quantidade|n[uú]mero|total)\s+de\s+torres\s*[:\-]?\s*(\d{1,3})/i,/(?:torres)\s*[:\-]\s*(\d{1,3})\b/i]);
+ capture('floors','Pavimentos',[/(?:quantidade|n[uú]mero|total)\s+de\s+(?:pavimentos|andares)\s*[:\-]?\s*(\d{1,3})/i,/(?:pavimentos|andares)\s*[:\-]\s*(\d{1,3})\b/i]);
+ capture('total_units','Unidades',[/(?:total|quantidade|n[uú]mero)\s+de\s+unidades\s*[:\-]?\s*(\d{1,5})/i,/(?:unidades totais)\s*[:\-]\s*(\d{1,5})\b/i]);
  capture('elevators','Elevadores',[/(\d{1,2})\s+elevadores?/i]);
  capture('delivery_date','Previsão de entrega',[/(?:previs[aã]o de entrega|entrega prevista|entrega)\s*[:\-]?\s*((?:\d{1,2}\s+de\s+)?[A-ZÀ-Úa-zà-ú]+\s*(?:de\s*)?20\d{2}|\d{2}\/\d{2}\/20\d{2})/i]);
  const areas=[...t.matchAll(/(?:área privativa|área útil|área total|planta|apartamento)[^\n]{0,80}?(\d{2,3}(?:[,.]\d{1,2})?)\s*m[²2]/gi)].map(m=>Number(m[1].replace(',','.'))).filter(n=>n>=20&&n<=1000);
