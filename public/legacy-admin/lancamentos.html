@@ -130,7 +130,7 @@ box.querySelectorAll('[data-plan-image]').forEach(input=>input.addEventListener(
  const card=input.closest('.plan'),hidden=card.querySelector('[data-field="floorplan_image_url"]'),status=card.querySelector('[data-image-status]'),preview=card.querySelector('[data-image-preview]');
  if(!file.type.startsWith('image/')){status.textContent='Selecione um arquivo de imagem.';return;}
  if(file.size>12*1024*1024){status.textContent='A imagem deve ter no máximo 12 MB.';return;}
- const companyId=window.__VERSUS_CONFIG?.companyId;
+ const companyId=window.__VERSUS_TENANT__?.companyId;
  if(!companyId){status.textContent='Não foi possível identificar a imobiliária para enviar a imagem.';return;}
  input.disabled=true;status.textContent='Enviando imagem...';
  try{
@@ -212,6 +212,36 @@ function parseLaunchBook(text){
  data.description='';
  return {data,evidence,pages:importedPdfPages,areas:planMatches.length,amenities:data.amenities.length,plans:planMatches.length,chars:t.length};
 }
+async function extractPlanImages(pdf,pageTexts){
+ const companyId=window.__VERSUS_TENANT__?.companyId;
+ if(!companyId)return [];
+ const candidates=(Array.isArray(pageTexts)?pageTexts:[]).map(item=>{
+  const text=String(item?.text||'');
+  const areaMatch=text.match(/(\\d{2,3}(?:[,.]\\d{1,2})?)\\s*m\\s*(?:²|2)\\b/i);
+  const titleMatch=text.match(/planta\\s+(?:tipo|baixa)\\s*([A-Z])?/i);
+  if(!titleMatch||!areaMatch)return null;
+  const bedsMatch=text.match(/(\\d)\\s*dorm(?:it[oó]rios?|s?\\b)/i);
+  return {page:Number(item.page),area:Number(areaMatch[1].replace(',','.')),type:titleMatch[1]||'',bedrooms:bedsMatch?Number(bedsMatch[1]):null};
+ }).filter(Boolean);
+ const unique=candidates.filter((item,index,list)=>list.findIndex(other=>other.area===item.area)===index);
+ const uploaded=[];
+ for(const item of unique){
+  try{
+   const page=await pdf.getPage(item.page),viewport=page.getViewport({scale:2});
+   const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+   const ctx=canvas.getContext('2d');if(!ctx)continue;
+   await page.render({canvasContext:ctx,viewport}).promise;
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.92));canvas.width=0;canvas.height=0;
+   if(!blob)continue;
+   const path=companyId+'/launch-plans/pdf-'+Date.now()+'-'+crypto.randomUUID()+'.jpg';
+   const up=await db.storage.from('crm-site-assets').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+   if(up.error)throw up.error;
+   const url=db.storage.from('crm-site-assets').getPublicUrl(path)?.data?.publicUrl;
+   if(url)uploaded.push({...item,url});
+  }catch(err){console.error('Falha ao extrair/enviar imagem da planta na página '+item.page,err);}
+ }
+ return uploaded;
+}
 async function processLaunchPdf(file){
  if(!file||(!/pdf/i.test(file.type)&&!file.name.toLowerCase().endsWith('.pdf'))){alert('Selecione um arquivo PDF.');return;}
  if(file.size>80*1024*1024){alert('O PDF deve ter no máximo 80 MB.');return;}
@@ -221,8 +251,11 @@ async function processLaunchPdf(file){
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const bytes=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:bytes}).promise;importedPdfPages=pdf.numPages;importedPdfName=file.name;
   let text='',pageTexts=[];
-  for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),content=await page.getTextContent();const pageText=content.items.map(x=>x.str).join(' ');pageTexts.push('\n[PÁGINA '+n+']\n'+pageText);text+=pageTexts[pageTexts.length-1];pdfSetProgress(5+85*n/pdf.numPages,'Lendo página '+n+' de '+pdf.numPages+'...');}
+  for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),content=await page.getTextContent();const pageText=content.items.map(x=>x.str).join(' ');pageTexts.push({page:n,text:pageText});text+='\n[PÁGINA '+n+']\n'+pageText;pdfSetProgress(5+75*n/pdf.numPages,'Lendo página '+n+' de '+pdf.numPages+'...');}
   importedPdfText=normalizePdfText(text);parsedPdfData=parseLaunchBook(importedPdfText);
+  const extractedPlanImages=await extractPlanImages(pdf,pageTexts);
+  if(Array.isArray(parsedPdfData.data.plans)){parsedPdfData.data.plans=parsedPdfData.data.plans.map(plan=>{const match=extractedPlanImages.find(item=>Math.abs(Number(item.area)-Number(plan.area))<0.02);return match?{...plan,floorplan_image_url:match.url}:plan;});}
+  parsedPdfData.planImages=extractedPlanImages;
   pdfSetProgress(100,'Análise concluída');
   $('#pdfFileName').textContent=file.name;$('#pdfSummary').textContent=(file.size/1024/1024).toFixed(1)+' MB · '+pdf.numPages+' páginas · '+parsedPdfData.chars.toLocaleString('pt-BR')+' caracteres extraídos';
   $('#pdfPages').textContent=pdf.numPages+' páginas';
@@ -237,7 +270,7 @@ function applyParsedPdf(){
  const allowed=['name','developer','address','cep','neighborhood','city','state','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price','land_area','built_area'];
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($$('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
- if(!currentPlans.length&&d.plans?.length){d.plans.forEach(p=>addPlan(p));}
+ if(!currentPlans.length&&Array.isArray(d.plans)&&d.plans.length){d.plans.forEach(p=>addPlan(p));}
  message($('#formMsg'),'PDF analisado e aplicado automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
  $('#pdfNotice').textContent='Os dados reconhecidos foram distribuídos nos respectivos campos. Campos que já tinham conteúdo foram preservados. Confira plantas, valores e informações sinalizadas antes de salvar.';
 }
