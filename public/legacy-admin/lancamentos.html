@@ -222,7 +222,7 @@ async function uploadPdfPageImage(pdf,pageNumber,folder){
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));
  canvas.width=0;canvas.height=0;
  if(!blob)throw new Error('Não foi possível gerar a imagem da página '+pageNumber+'.');
- const path=companyId+'/launch-assets/'+folder+'/pdf-page-'+pageNumber+'-'+crypto.randomUUID()+'.jpg';
+ const path=companyId+'/planta-pdf-page-'+pageNumber+'-'+crypto.randomUUID()+'.jpg';
  const up=await db.storage.from('crm-site-assets').upload(path,blob,{contentType:'image/jpeg',upsert:false});
  if(up.error)throw up.error;
  return db.storage.from('crm-site-assets').getPublicUrl(path)?.data?.publicUrl||null;
@@ -422,7 +422,7 @@ async function uploadLaunchFile(file,folder){
  const companyId=window.__VERSUS_TENANT__?.companyId;
  if(!companyId)throw new Error('Não foi possível identificar a imobiliária para enviar os arquivos.');
  const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
- const path=companyId+'/launch-assets/'+folder+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+ const path=companyId+'/'+folder+'-'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
  const{error}=await db.storage.from('crm-site-assets').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
  if(error)throw error;
  return db.storage.from('crm-site-assets').getPublicUrl(path)?.data?.publicUrl||null;
