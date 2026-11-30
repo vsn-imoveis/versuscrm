@@ -152,6 +152,9 @@ function parseLaunchBook(text){
  capture('delivery_date','Previsão de entrega',[/(?:previs[aã]o de entrega|entrega prevista|entrega)\s*[:\-]?\s*((?:\d{1,2}\s+de\s+)?[A-ZÀ-Úa-zà-ú]+\s*(?:de\s*)?20\d{2}|\d{2}\/\d{2}\/20\d{2})/i]);
  // Plantas: só considerar áreas associadas explicitamente a tipologia/planta/área privativa.
  // Excluir área de terreno/construída e não despejar parágrafos inteiros na descrição da planta.
+ // Inicializa diferenciais mesmo quando o PDF não permite identificá-los.
+ const amenityMap=[];
+ data.amenities=[];
  const planMatches=[];
  const areaRe=/(?:planta|tipologia|apartamento|área privativa|área útil)\s*(?:tipo)?[^\n]{0,100}?(\d{2,3}(?:[,.]\d{1,2})?)\s*m[²2]/gi;
  const seenPlanAreas=new Set();
