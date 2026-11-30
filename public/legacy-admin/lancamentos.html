@@ -208,7 +208,7 @@ async function processLaunchPdf(file){
   pdfSetProgress(100,'Análise concluída');
   $('#pdfFileName').textContent=file.name;$('#pdfSummary').textContent=(file.size/1024/1024).toFixed(1)+' MB · '+pdf.numPages+' páginas · '+parsedPdfData.chars.toLocaleString('pt-BR')+' caracteres extraídos';
   $('#pdfPages').textContent=pdf.numPages+' páginas';
-  $('#pdfMetrics').innerHTML=[['Dados identificados',parsedPdfData.evidence.length],['Áreas/planta',parsedPdfData.areas],['Plantas sugeridas',parsedPdfData.plans],['Diferenciais',parsedPdfData.amenities]].map(x=>'<div class="pdf-metric"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+  $('#pdfMetrics').innerHTML=[['Dados identificados',Object.entries(parsedPdfData.data).filter(([k,v])=>v!==null&&v!==''&&v!==undefined&&(!Array.isArray(v)||v.length>0)).length],['Áreas/planta',parsedPdfData.areas],['Plantas sugeridas',parsedPdfData.plans],['Diferenciais',parsedPdfData.amenities]].map(x=>'<div class="pdf-metric"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
   $('#pdfNotice').textContent='Análise concluída. Os campos reconhecidos foram distribuídos automaticamente nas etapas correspondentes. Confira os dados e complete o que não foi encontrado.';
   $('#pdfResult').hidden=false;applyParsedPdf();
   importedPdfUrl=''; // O PDF é temporário: usado apenas para extrair informações, nunca armazenado.
@@ -216,7 +216,7 @@ async function processLaunchPdf(file){
 }
 function applyParsedPdf(){
  if(!parsedPdfData)return;const f=$('#launchForm'),d=parsedPdfData.data,filled=[];
- const allowed=['name','developer','address','cep','neighborhood','city','state','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price'];
+ const allowed=['name','developer','address','cep','neighborhood','city','state','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price','land_area','built_area'];
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($$('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
  if(!currentPlans.length&&d.plans?.length){d.plans.forEach(p=>addPlan(p));}
