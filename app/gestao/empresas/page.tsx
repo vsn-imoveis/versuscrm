@@ -5,7 +5,7 @@ export default async function CompaniesManagementPage() {
   const { supabase, user } = await requirePlatformAdmin();
   const { data: companies, error } = await supabase
     .from("crm_companies")
-    .select("id,name,slug,contact_name,contact_email,contact_phone,status,max_properties,max_photos_per_property,created_at,crm_subscriptions(plan_name,monthly_price,status,property_limit,photo_limit)")
+    .select("id,codigo,name,slug,contact_name,contact_email,contact_phone,status,max_properties,max_photos_per_property,created_at,crm_subscriptions(plan_name,monthly_price,status,property_limit,photo_limit)")
     .order("created_at", { ascending: false });
 
   if (error) throw new Error("Não foi possível carregar as imobiliárias.");
@@ -26,13 +26,13 @@ export default async function CompaniesManagementPage() {
           <Summary label="Pendentes" value={companies?.filter(c => c.status === "pending").length ?? 0} />
         </div>
         <div style={{ overflowX: "auto", background: "#fff", border: "1px solid #e3e6e8", borderRadius: 12 }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
-            <thead><tr>{["Imobiliária","Slug / endereço","Responsável","Plano","Limites","Status"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980 }}>
+            <thead><tr>{["Código","Imobiliária","Slug / endereço","Responsável","Plano","Limites","Status"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
             <tbody>
               {companies?.map(company => {
                 const sub = Array.isArray(company.crm_subscriptions) ? company.crm_subscriptions[0] : company.crm_subscriptions;
                 return <tr key={company.id}>
-                  <td style={td}><strong>{company.name}</strong><div style={muted}>{company.contact_email}</div></td>
+                  <td style={td}><strong>{company.codigo}</strong></td>\n                  <td style={td}><strong>{company.name}</strong><div style={muted}>{company.contact_email}</div></td>
                   <td style={td}><code>{company.slug}</code><div style={muted}>/{company.slug}</div></td>
                   <td style={td}>{company.contact_name ?? "—"}<div style={muted}>{company.contact_phone ?? ""}</div></td>
                   <td style={td}>{sub?.plan_name ?? "Sem plano"}<div style={muted}>R$ {Number(sub?.monthly_price ?? 0).toFixed(2).replace(".", ",")}/mês</div></td>
@@ -40,7 +40,7 @@ export default async function CompaniesManagementPage() {
                   <td style={td}><span style={{ ...statusStyle, background: company.status === "active" ? "#e8f5ed" : "#fff4df", color: company.status === "active" ? "#187344" : "#9a6412" }}>{company.status}</span></td>
                 </tr>;
               })}
-              {!companies?.length && <tr><td style={td} colSpan={6}>Nenhuma imobiliária cadastrada.</td></tr>}
+              {!companies?.length && <tr><td style={td} colSpan={7}>Nenhuma imobiliária cadastrada.</td></tr>}
             </tbody>
           </table>
         </div>
