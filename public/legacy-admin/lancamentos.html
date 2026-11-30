@@ -150,33 +150,49 @@ function parseLaunchBook(text){
  capture('total_units','Unidades',[/(?:total|quantidade|n[uú]mero)\s+de\s+unidades\s*[:\-]?\s*(\d{1,5})/i,/(?:unidades totais)\s*[:\-]\s*(\d{1,5})\b/i]);
  capture('elevators','Elevadores',[/(\d{1,2})\s+elevadores?/i]);
  capture('delivery_date','Previsão de entrega',[/(?:previs[aã]o de entrega|entrega prevista|entrega)\s*[:\-]?\s*((?:\d{1,2}\s+de\s+)?[A-ZÀ-Úa-zà-ú]+\s*(?:de\s*)?20\d{2}|\d{2}\/\d{2}\/20\d{2})/i]);
- // Plantas: só considerar áreas associadas explicitamente a tipologia/planta/área privativa.
- // Excluir área de terreno/construída e não despejar parágrafos inteiros na descrição da planta.
- // Inicializa diferenciais mesmo quando o PDF não permite identificá-los.
- const amenityMap=[];
- data.amenities=[];
- const planMatches=[];
- const areaRe=/(?:planta|tipologia|apartamento|área privativa|área útil)\s*(?:tipo)?[^\n]{0,100}?(\d{2,3}(?:[,.]\d{1,2})?)\s*m[²2]/gi;
- const seenPlanAreas=new Set();
+ // Leitura contextual de áreas e tipologias. O PDF pode descrever as plantas sem usar o rótulo "Planta".
+ const planMatches=[],seenPlanAreas=new Set();
+ const areaRe=/(\d{2,3}(?:[,.]\d{1,2})?)\s*m\s*[²2]/gi;
  for(const m of t.matchAll(areaRe)){
   const area=Number(m[1].replace(',','.'));
   if(!Number.isFinite(area)||area<20||area>1000||seenPlanAreas.has(area))continue;
-  const idx=m.index??0,context=t.slice(Math.max(0,idx-120),Math.min(t.length,idx+160));
-  if(/(?:terreno|constru[ií]da|total do lote)/i.test(context))continue;
+  const idx=m.index??0,context=t.slice(Math.max(0,idx-260),Math.min(t.length,idx+180));
+  if(/(?:terreno|área do lote|área construída|área total do terreno)/i.test(context))continue;
+  if(!/(?:planta|tipologia|apartamento|unidade|área privativa|área útil|dorm|suíte|quarto)/i.test(context))continue;
   seenPlanAreas.add(area);
-  const beds=context.match(/(\d)\s+(?:dormit[oó]rios?|quartos?)/i);
-  const suites=context.match(/(\d)\s+s[uú]ites?/i);
-  const parking=context.match(/(\d)\s+vagas?/i);
+  const beds=[...context.matchAll(/(\d)\s*(?:dormit[oó]rios?|dorms?\.?|quartos?)/gi)].map(x=>Number(x[1])).at(-1)??null;
+  const suites=[...context.matchAll(/(\d)\s*s[uú]ites?/gi)].map(x=>Number(x[1])).at(-1)??null;
+  const parking=[...context.matchAll(/(\d{1,2})\s*vagas?/gi)].map(x=>Number(x[1])).at(-1)??null;
+  const baths=[...context.matchAll(/(\d)\s*banheiros?/gi)].map(x=>Number(x[1])).at(-1)??null;
   const features=[];
-  if(beds)features.push(beds[1]+' dormitório(s)');
-  if(suites)features.push(suites[1]+' suíte(s)');
-  if(parking)features.push(parking[1]+' vaga(s)');
-  planMatches.push({name:(features[0]||'Planta')+' · '+area.toLocaleString('pt-BR')+' m²',area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,parking:parking?Number(parking[1]):null,description:features.join(' · ')});
+  if(beds!==null)features.push(beds+' dormitório(s)');
+  if(suites!==null)features.push(suites+' suíte(s)');
+  if(parking!==null)features.push(parking+' vaga(s)');
+  planMatches.push({name:(features.join(' · ')||'Planta')+' · '+area.toLocaleString('pt-BR')+' m²',area,bedrooms:beds,suites,parking,bathrooms:baths,description:features.join(' · ')});
  }
- const uniqueAreas=[...new Set(planMatches.map(p=>p.area))];
- data.plans=planMatches.slice(0,20);
+ data.plans=planMatches.slice(0,30);
+ // Diferenciais: reconhecer vocabulário comum em books, mas exigir evidência textual.
+ const amenityMap=[
+  ['Piscina adulto',/piscina(?:\s+adult[oa])?/i],['Piscina infantil',/piscina\s+infantil/i],
+  ['Academia',/academia|fitness|sala\s+de\s+gin[aá]stica/i],['Salão de festas',/sal[aã]o\s+de\s+festas/i],
+  ['Espaço gourmet',/espa[cç]o\s+gourmet|gourmet/i],['Brinquedoteca',/brinquedoteca/i],
+  ['Coworking',/coworking/i],['Pet place',/pet\s*(?:place|care)|espa[cç]o\s+pet/i],
+  ['Quadra esportiva',/quadra\s+(?:poliesportiva|esportiva|de\s+tenis|de\s+areia)/i],
+  ['Portaria 24h',/portaria\s+24\s*h|portaria\s+ininterrupta/i],['Áreas verdes',/pra[cç]a\s+de\s+conviv[eê]ncia|bosque|[aá]reas?\s+verdes?/i],
+  ['Playground',/playground/i],['Sauna',/sauna/i],['Spa',/\bspa\b/i],
+  ['Espaço delivery',/delivery|locker(?:s)?/i],['Churrasqueira',/churrasqueira/i],
+  ['Salão de jogos',/sal[aã]o\s+de\s+jogos|espa[cç]o\s+games/i],['Bicicletário',/biciclet[aá]rio/i],
+  ['Lavanderia',/lavanderia\s+(?:coletiva|compartilhada)/i],['Pet care',/pet\s*care/i],
+  ['Mini mercado',/mini\s*mercado|market\s*place/i],['Deck molhado',/deck\s+molhado/i],
+  ['Solarium',/sol[aá]rium|solarium/i],['Espaço beleza',/espa[cç]o\s+beleza|beauty\s*care/i]
+ ];
+ data.amenities=amenityMap.filter(([label,re])=>re.test(t)).map(([label])=>label);
+ capture('land_area','Área do terreno',[/(?:[áa]rea do terreno|[áa]rea total do terreno)\s*[:\-]?\s*([\d.,]+)\s*m[²2]/i]);
+ capture('built_area','Área construída',[/(?:[áa]rea constru[ií]da)\s*[:\-]?\s*([\d.,]+)\s*m[²2]/i]);
+ const prices=[...t.matchAll(/R\$\s*([\d.]+,\d{2}|[\d.]+)/g)].map(m=>Number(m[1].replace(/\./g,'').replace(',','.'))).filter(n=>n>=50000&&n<=100000000);
+ if(prices.length)data.starting_price=Math.min(...prices);
  data.description='';
- return {data,evidence,pages:importedPdfPages,areas:uniqueAreas.length,amenities:data.amenities.length,plans:planMatches.length,chars:t.length};
+ return {data,evidence,pages:importedPdfPages,areas:planMatches.length,amenities:data.amenities.length,plans:planMatches.length,chars:t.length};
 }
 async function processLaunchPdf(file){
  if(!file||(!/pdf/i.test(file.type)&&!file.name.toLowerCase().endsWith('.pdf'))){alert('Selecione um arquivo PDF.');return;}
