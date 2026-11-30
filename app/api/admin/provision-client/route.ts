@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
       contact_phone: phone, status: accountStatus,
       max_properties: propertyLimit, max_photos_per_property: photoLimit,
     })
-    .select('id,name,slug,contact_name,contact_email')
+    .select('id,codigo,name,slug,contact_name,contact_email')
     .single()
 
   if (companyError || !company) {
@@ -239,5 +239,5 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, companyId, slug: company.slug, companyName: company.name, email, role: 'owner', permissionsEnabled: permissionKeys.length, profileCreated: true, accessCreated: true, initialPassword })
+  return NextResponse.json({ ok: true, companyId, companyCode: company.codigo, slug: company.slug, companyName: company.name, email, role: 'owner', permissionsEnabled: permissionKeys.length, profileCreated: true, accessCreated: true, initialPassword })
 }
