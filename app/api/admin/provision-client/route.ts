@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   let body: {
     name?: string; slug?: string; contactName?: string; email?: string; phone?: string;
     accountStatus?: string; subscriptionStatus?: string;
-    monthlyPrice?: number; propertyLimit?: number; photoLimit?: number; planName?: string;
+    monthlyPrice?: number; propertyLimit?: number; photoLimit?: number; planName?: string; userLimit?: number;
   }
   try { body = await request.json() } catch { return NextResponse.json({ error: 'Corpo da requisição inválido.' }, { status: 400 }) }
 
@@ -66,6 +66,7 @@ export async function POST(request: NextRequest) {
   const monthlyPrice = Number(body.monthlyPrice)
   const propertyLimit = Number(body.propertyLimit)
   const photoLimit = Number(body.photoLimit)
+  const userLimit = Number(body.userLimit ?? 2)
   const allowedPlans = ['Start', 'Essencial', 'Pro', 'Imobiliária'] as const
   const planName = allowedPlans.includes(body.planName as typeof allowedPlans[number]) ? body.planName as typeof allowedPlans[number] : 'Essencial'
   const planCode = planName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
   if (!name || !slugBase || !contactName || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slugBase) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       ![monthlyPrice, propertyLimit, photoLimit].every(Number.isFinite) ||
-      monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1) {
+      monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1 || !Number.isInteger(userLimit) || userLimit < 1) {
     return NextResponse.json({ error: 'Confira nome, endereço, contato, e-mail, mensalidade e limites.' }, { status: 400 })
   }
 
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest) {
   const { error: subscriptionError } = await admin.from('crm_subscriptions').insert({
     company_id: companyId, plan_code: planCode, plan_name: planName,
     monthly_price: monthlyPrice, property_limit: propertyLimit,
-    photo_limit: photoLimit, status: subscriptionStatus,
+    photo_limit: photoLimit, user_limit: userLimit, status: subscriptionStatus,
   })
   if (subscriptionError) {
     await rollbackCompany()
