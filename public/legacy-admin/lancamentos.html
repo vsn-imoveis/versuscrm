@@ -212,33 +212,50 @@ function parseLaunchBook(text){
  data.description='';
  return {data,evidence,pages:importedPdfPages,areas:planMatches.length,amenities:data.amenities.length,plans:planMatches.length,chars:t.length};
 }
-async function extractPlanImages(pdf,pageTexts){
+async function uploadPdfPageImage(pdf,pageNumber,folder){
  const companyId=window.__VERSUS_TENANT__?.companyId;
- if(!companyId)return [];
- const candidates=(Array.isArray(pageTexts)?pageTexts:[]).map(item=>{
-  const text=String(item?.text||'');
-  const areaMatch=text.match(/(\d{2,3}(?:[,.]\d{1,2})?)\s*m\s*(?:²|2)/i);
-  const titleMatch=text.match(/planta\s+(?:tipo|baixa)\s*([A-Z])?/i);
-  if(!titleMatch||!areaMatch)return null;
-  const bedsMatch=text.match(/(\d)\s*dorm(?:it[oó]rios?|s?\b)/i);
-  return {page:Number(item.page),area:Number(areaMatch[1].replace(',','.')),type:titleMatch[1]||'',bedrooms:bedsMatch?Number(bedsMatch[1]):null};
- }).filter(Boolean);
- const unique=candidates.filter((item,index,list)=>list.findIndex(other=>other.area===item.area)===index);
+ if(!companyId)throw new Error('Não foi possível identificar a imobiliária para armazenar as imagens.');
+ const page=await pdf.getPage(pageNumber),viewport=page.getViewport({scale:1.65});
+ const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+ const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Não foi possível renderizar a página '+pageNumber+'.');
+ await page.render({canvasContext:ctx,viewport}).promise;
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));
+ canvas.width=0;canvas.height=0;
+ if(!blob)throw new Error('Não foi possível gerar a imagem da página '+pageNumber+'.');
+ const path=companyId+'/launch-assets/'+folder+'/pdf-page-'+pageNumber+'-'+crypto.randomUUID()+'.jpg';
+ const up=await db.storage.from('crm-site-assets').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+ if(up.error)throw up.error;
+ return db.storage.from('crm-site-assets').getPublicUrl(path)?.data?.publicUrl||null;
+}
+async function extractPlanImages(pdf,pageTexts){
+ const pages=Array.isArray(pageTexts)?pageTexts:[];
+ const candidates=[];
+ for(const item of pages){
+  const pageText=String(item?.text||'');
+  if(!/planta|planta ilustrativa|planta baixa/i.test(pageText))continue;
+  const areaMatches=[...pageText.matchAll(/(\d{2,3}(?:[,.]\d{1,2})?)\s*m\s*(?:²|2)/gi)];
+  const areaMatch=areaMatches.map(m=>Number(m[1].replace(',','.'))).find(n=>Number.isFinite(n)&&n>=20&&n<=250);
+  if(!areaMatch)continue;
+  const beds=pageText.match(/(\d)\s*(?:dormit[oó]rios?|dorms?\.?)/i);
+  const suites=pageText.match(/(\d)\s*su[ií]tes?/i);
+  candidates.push({page:Number(item.page),area:areaMatch,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null});
+ }
+ const unique=candidates.filter((item,index,list)=>list.findIndex(other=>other.page===item.page&&other.area===item.area)===index).slice(0,30);
  const uploaded=[];
  for(const item of unique){
-  try{
-   const page=await pdf.getPage(item.page),viewport=page.getViewport({scale:2});
-   const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-   const ctx=canvas.getContext('2d');if(!ctx)continue;
-   await page.render({canvasContext:ctx,viewport}).promise;
-   const crop=document.createElement('canvas');crop.width=Math.floor(canvas.width*0.64);crop.height=Math.floor(canvas.height*0.70);const cropCtx=crop.getContext('2d');if(!cropCtx)continue;cropCtx.drawImage(canvas,Math.floor(canvas.width*0.06),Math.floor(canvas.height*0.15),crop.width,crop.height,0,0,crop.width,crop.height);canvas.width=0;canvas.height=0;const blob=await new Promise(resolve=>crop.toBlob(resolve,'image/jpeg',0.94));crop.width=0;crop.height=0;
-   if(!blob)continue;
-   const path=companyId+'/launch-plans/pdf-'+Date.now()+'-'+crypto.randomUUID()+'.jpg';
-   const up=await db.storage.from('crm-site-assets').upload(path,blob,{contentType:'image/jpeg',upsert:false});
-   if(up.error)throw up.error;
-   const url=db.storage.from('crm-site-assets').getPublicUrl(path)?.data?.publicUrl;
-   if(url)uploaded.push({...item,url});
-  }catch(err){console.error('Falha ao extrair/enviar imagem da planta na página '+item.page,err);}
+  try{const url=await uploadPdfPageImage(pdf,item.page,'plantas');if(url)uploaded.push({...item,url});}
+  catch(err){console.error('Falha ao extrair/enviar imagem da planta na página '+item.page,err);}
+ }
+ return uploaded;
+}
+async function extractPdfGalleryImages(pdf,pageTexts){
+ const pages=Array.isArray(pageTexts)?pageTexts:[];
+ const galleryTerms=/fachada|portaria|delivery|mini market|praça dos encontros|espaço pet|piscina|sal[aã]o de festas|coworking|fitness|brinquedoteca|playground|living|perspectiva ilustrada|paisagismo|implantação/i;
+ const selected=pages.filter(item=>galleryTerms.test(String(item?.text||''))).map(item=>Number(item.page)).filter(n=>Number.isInteger(n)&&n>0);
+ const unique=[...new Set(selected)].slice(0,18),uploaded=[];
+ for(const page of unique){
+  try{const url=await uploadPdfPageImage(pdf,page,'galeria-pdf');if(url)uploaded.push({page,url});}
+  catch(err){console.error('Falha ao extrair imagem da galeria na página '+page,err);}
  }
  return uploaded;
 }
@@ -253,9 +270,9 @@ async function processLaunchPdf(file){
   let text='',pageTexts=[];
   for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),content=await page.getTextContent();const pageText=content.items.map(x=>x.str).join(' ');pageTexts.push({page:n,text:pageText});text+='\n[PÁGINA '+n+']\n'+pageText;pdfSetProgress(5+75*n/pdf.numPages,'Lendo página '+n+' de '+pdf.numPages+'...');}
   importedPdfText=normalizePdfText(text);parsedPdfData=parseLaunchBook(importedPdfText);
-  const extractedPlanImages=await extractPlanImages(pdf,pageTexts);
+  const extractedPlanImages=await extractPlanImages(pdf,pageTexts);\n  const extractedGalleryImages=await extractPdfGalleryImages(pdf,pageTexts);
   if(Array.isArray(parsedPdfData.data.plans)){parsedPdfData.data.plans=parsedPdfData.data.plans.map(plan=>{const match=extractedPlanImages.find(item=>Math.abs(Number(item.area)-Number(plan.area))<0.02);return match?{...plan,floorplan_image_url:match.url}:plan;});}
-  parsedPdfData.planImages=extractedPlanImages;
+  parsedPdfData.planImages=extractedPlanImages;parsedPdfData.galleryImages=extractedGalleryImages;
   pdfSetProgress(100,'Análise concluída');
   $('#pdfFileName').textContent=file.name;$('#pdfSummary').textContent=(file.size/1024/1024).toFixed(1)+' MB · '+pdf.numPages+' páginas · '+parsedPdfData.chars.toLocaleString('pt-BR')+' caracteres extraídos';
   $('#pdfPages').textContent=pdf.numPages+' páginas';
@@ -270,7 +287,7 @@ function applyParsedPdf(){
  const allowed=['name','developer','address','cep','neighborhood','city','state','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price','land_area','built_area'];
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($$('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
- if(!currentPlans.length&&Array.isArray(d.plans)&&d.plans.length){d.plans.forEach(p=>addPlan(p));}
+ if(!currentPlans.length&&Array.isArray(d.plans)&&d.plans.length){d.plans.forEach(p=>{const match=(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(p.area))<0.02);addPlan(match?{...p,floorplan_image_url:match.url}:p);});}\n const gallery=(parsedPdfData.galleryImages||[]).map(x=>x.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\\n');const status=f.querySelector('[data-file-status="gallery_files"]');if(status)status.textContent=gallery.length+' imagens extraídas do PDF e adicionadas à galeria.';}\n const cover=parsedPdfData.galleryImages?.[0]?.url;if(cover&&!val(f,'cover_image_url'))f.elements.namedItem('cover_image_url').value=cover;
  message($('#formMsg'),'PDF analisado e aplicado automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
  $('#pdfNotice').textContent='Os dados reconhecidos foram distribuídos nos respectivos campos. Campos que já tinham conteúdo foram preservados. Confira plantas, valores e informações sinalizadas antes de salvar.';
 }
@@ -313,7 +330,7 @@ $('#launchPdf').addEventListener('change',e=>{if(e.target.files?.[0])processLaun
 $('#pdfDrop').addEventListener('dragover',e=>{e.preventDefault();$('#pdfDrop').classList.add('dragover');});
 $('#pdfDrop').addEventListener('dragleave',()=>$('#pdfDrop').classList.remove('dragover'));
 $('#pdfDrop').addEventListener('drop',e=>{e.preventDefault();$('#pdfDrop').classList.remove('dragover');if(e.dataTransfer.files?.[0])processLaunchPdf(e.dataTransfer.files[0]);});
-$('#clearPdf').addEventListener('click',()=>{importedPdfText='';parsedPdfData=null;$('#launchPdf').value='';$('#pdfResult').hidden=true;$('#pdfProgress').hidden=true;});
+$('#clearPdf').addEventListener('click',()=>{importedPdfText='';importedPdfName='';importedPdfPages=0;parsedPdfData=null;$('#launchPdf').value='';$('#pdfResult').hidden=true;$('#pdfProgress').hidden=true;$('#pdfStatus').textContent='Preparando análise...';$('#pdfProgressBar').style.width='0%';});
 $('#addPlan').addEventListener('click',()=>addPlan());
 $('#newBtn').addEventListener('click',resetForm);$('#resetBtn').addEventListener('click',resetForm);
 $('#launchForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,btn=$('#saveBtn'),msg=$('#formMsg');btn.disabled=true;message(msg,'Salvando lançamento...');try{await uploadGalleryFiles(f);const flat=makePayload(f),id=val(f,'id');const details={...flat,plans:collectPlans()};delete details.name;delete details.description;delete details.neighborhood;delete details.city;delete details.delivery_date;delete details.published;let developerId=null;if(flat.developer){const found=await db.from('crm_developers').select('id').eq('company_id',window.__VERSUS_TENANT__.companyId).ilike('name',flat.developer).maybeSingle();if(found.error)throw found.error;developerId=found.data?.id||null;}const row={company_id:window.__VERSUS_TENANT__.companyId,name:flat.name,property_type:flat.category||null,description:flat.description,address:flat.address,neighborhood:flat.neighborhood,city:flat.city,price:flat.starting_price,delivery_date:flat.delivery_date,photos:flat.gallery_urls,published:flat.published,details,developer_id:developerId,updated_at:new Date().toISOString()};const res=id?await db.from('crm_launches').update(row).eq('company_id',window.__VERSUS_TENANT__.companyId).eq('id',id).select('id').single():await db.from('crm_launches').insert(row).select('id').single();if(res.error)throw res.error;f.elements.id.value=res.data.id;message(msg,'Lançamento salvo.');await loadList();}catch(err){console.error(err);message(msg,'Erro ao salvar: '+(err.message||err),true);}finally{btn.disabled=false;}});
