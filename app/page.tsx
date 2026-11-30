@@ -157,11 +157,15 @@ export default function Page() {
     setSaving(true)
     if (editingCompany) {
       setNotice('Salvando alterações do cliente...')
-      const { data: { session: currentSession } } = await supabase.auth.getSession()
+      let { data: { session: currentSession } } = await supabase.auth.getSession()
       if (!currentSession?.access_token) {
-        setNotice('Sua sessão administrativa expirou. Entre novamente.')
-        setSaving(false)
-        return
+        const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession()
+        currentSession = refreshed.session
+        if (refreshError || !currentSession?.access_token) {
+          setNotice('Sua sessão administrativa não está mais válida. Faça login novamente e tente salvar o cliente.')
+          setSaving(false)
+          return
+        }
       }
       const response = await fetch('/api/admin/update-client', {
         method: 'POST',
@@ -188,11 +192,15 @@ export default function Page() {
       return
     }
     setNotice('Criando empresa e assinatura...')
-    const { data: { session: currentSession } } = await supabase.auth.getSession()
+    let { data: { session: currentSession } } = await supabase.auth.getSession()
     if (!currentSession?.access_token) {
-      setNotice('Sua sessão administrativa expirou. Entre novamente e tente de novo.')
-      setSaving(false)
-      return
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession()
+      currentSession = refreshed.session
+      if (refreshError || !currentSession?.access_token) {
+        setNotice('Sua sessão administrativa não está mais válida. Faça login novamente e tente criar o cliente.')
+        setSaving(false)
+        return
+      }
     }
 
     const { data: existingSlugs, error: slugsError } = await supabase.from('crm_companies').select('slug')
