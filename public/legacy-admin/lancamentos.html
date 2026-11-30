@@ -92,7 +92,7 @@ body.vsn-sidebar-collapsed .sidebar-sub a:before{content:none!important}
 <div class="import-hero"><div><span class="eyebrow">IMPORTAÇÃO INTELIGENTE</span><h2>Transforme o book em um lançamento</h2><p>Envie o PDF comercial. Vamos ler o conteúdo, identificar dados técnicos, plantas, lazer e condições e preencher o cadastro para sua revisão.</p></div><div class="import-icon"><i class="fa fa-file-pdf-o"></i></div></div>
 <div class="pdf-drop" id="pdfDrop"><input id="launchPdf" type="file" accept="application/pdf,.pdf" hidden><i class="fa fa-cloud-upload"></i><b>Arraste o book em PDF para cá</b><span>ou</span><button type="button" class="secondary" id="choosePdf">Selecionar PDF</button><small>PDF com texto selecionável. Documentos digitalizados podem exigir OCR e conferência manual.</small></div>
 <div id="pdfProgress" class="pdf-progress" hidden><div class="pdf-progress-head"><b id="pdfStatus">Preparando análise...</b><span id="pdfPercent">0%</span></div><div class="progress-track"><span id="pdfProgressBar"></span></div></div>
-<div id="pdfResult" class="pdf-result" hidden><div class="pdf-result-head"><div><b id="pdfFileName"></b><p id="pdfSummary" class="muted"></p></div><span class="pill" id="pdfPages"></span></div><div class="pdf-metrics" id="pdfMetrics"></div><div class="notice" id="pdfNotice"></div><div class="pdf-actions"><button type="button" class="secondary" id="showExtracted">Ver texto extraído</button><button type="button" class="secondary" id="applyPdfData">Preencher cadastro</button><button type="button" class="secondary" id="clearPdf">Remover PDF</button></div><textarea id="pdfExtractedText" class="pdf-text" hidden readonly></textarea></div>
+<div id="pdfResult" class="pdf-result" hidden><div class="pdf-result-head"><div><b id="pdfFileName"></b><p id="pdfSummary" class="muted"></p></div><span class="pill" id="pdfPages"></span></div><div class="pdf-metrics" id="pdfMetrics"></div><div class="notice" id="pdfNotice"></div><div class="pdf-actions"><button type="button" class="secondary" id="clearPdf">Limpar análise</button></div></div>
 <div class="notice import-note"><b>Você continua no controle.</b> A importação nunca publica automaticamente. Depois de preencher, revise as seis etapas, corrija o que for necessário e salve como rascunho ou publique quando estiver pronto.</div>
 </section>
 <section class="pane" data-pane="main"><div class="grid">
@@ -175,8 +175,8 @@ async function processLaunchPdf(file){
   $('#pdfFileName').textContent=file.name;$('#pdfSummary').textContent=(file.size/1024/1024).toFixed(1)+' MB · '+pdf.numPages+' páginas · '+parsedPdfData.chars.toLocaleString('pt-BR')+' caracteres extraídos';
   $('#pdfPages').textContent=pdf.numPages+' páginas';
   $('#pdfMetrics').innerHTML=[['Dados identificados',parsedPdfData.evidence.length],['Áreas/planta',parsedPdfData.areas],['Plantas sugeridas',parsedPdfData.plans],['Diferenciais',parsedPdfData.amenities]].map(x=>'<div class="pdf-metric"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
-  $('#pdfNotice').textContent=parsedPdfData.evidence.length+' campos encontrados automaticamente. A extração é uma sugestão inicial: confira os valores e complete o que não estiver no PDF. Se o documento for digitalizado como imagem, a leitura de texto pode ser limitada.';
-  $('#pdfResult').hidden=false;$('#pdfExtractedText').value=importedPdfText;
+  $('#pdfNotice').textContent='Análise concluída. Os campos reconhecidos foram distribuídos automaticamente nas etapas correspondentes. Confira os dados e complete o que não foi encontrado.';
+  $('#pdfResult').hidden=false;applyParsedPdf();
   importedPdfUrl=''; // O PDF é temporário: usado apenas para extrair informações, nunca armazenado.
  }catch(err){console.error(err);$('#pdfStatus').textContent='Não foi possível analisar o PDF';$('#pdfPercent').textContent='';$('#pdfNotice').textContent=err.message||String(err);$('#pdfResult').hidden=false;}
 }
@@ -186,8 +186,8 @@ function applyParsedPdf(){
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
  if(!currentPlans.length&&d.plans?.length){d.plans.forEach(p=>addPlan(p));}
- activateTab('main');message($('#formMsg'),'PDF analisado. '+filled.length+' campos principais preenchidos; revise as demais abas antes de salvar.');
- $('#pdfNotice').textContent='Dados aplicados ao formulário sem sobrescrever campos já preenchidos. Revise especialmente plantas e valores antes de salvar.';
+ message($('#formMsg'),'PDF analisado e aplicado automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
+ $('#pdfNotice').textContent='Os dados reconhecidos foram distribuídos nos respectivos campos. Campos que já tinham conteúdo foram preservados. Confira plantas, valores e informações sinalizadas antes de salvar.';
 }
 function resetForm(){ $('#launchForm').reset();$('#launchForm').elements.id.value='';currentPlans=[];renderPlans();renderAmenities();activateTab('import');$('#formMsg').textContent='';}
 function setForm(d){resetForm();const f=$('#launchForm');Object.entries(d).forEach(([k,v])=>{const el=f.elements.namedItem(k);if(!el||v==null)return;if(el.type==='checkbox')el.checked=!!v;else if(el.type==='date')el.value=String(v).slice(0,10);else if(k==='gallery_urls')el.value=Array.isArray(v)?v.join('\n'):'';else el.value=Array.isArray(v)?v.join(', '):v;});f.elements.id.value=d.id||'';renderAmenities(d.amenities||[]);(d.plans||[]).forEach(addPlan);renderPlans();activateTab('main');}
@@ -202,8 +202,6 @@ $('#launchPdf').addEventListener('change',e=>{if(e.target.files?.[0])processLaun
 $('#pdfDrop').addEventListener('dragover',e=>{e.preventDefault();$('#pdfDrop').classList.add('dragover');});
 $('#pdfDrop').addEventListener('dragleave',()=>$('#pdfDrop').classList.remove('dragover'));
 $('#pdfDrop').addEventListener('drop',e=>{e.preventDefault();$('#pdfDrop').classList.remove('dragover');if(e.dataTransfer.files?.[0])processLaunchPdf(e.dataTransfer.files[0]);});
-$('#showExtracted').addEventListener('click',()=>{$('#pdfExtractedText').hidden=!$('#pdfExtractedText').hidden;});
-$('#applyPdfData').addEventListener('click',applyParsedPdf);
 $('#clearPdf').addEventListener('click',()=>{importedPdfText='';parsedPdfData=null;$('#launchPdf').value='';$('#pdfResult').hidden=true;$('#pdfProgress').hidden=true;});
 $('#addPlan').addEventListener('click',()=>addPlan());
 $('#newBtn').addEventListener('click',resetForm);$('#resetBtn').addEventListener('click',resetForm);
