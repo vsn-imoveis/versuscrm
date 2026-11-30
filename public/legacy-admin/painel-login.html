@@ -157,6 +157,7 @@ body>#app.wrap{position:fixed!important;inset:var(--versus-header-height) 0 0 va
 <a class="sidebar-link " href="painel-login.html#usuarios"><span class="sidebar-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2z"/></svg></span><span>Usuários</span></a>
 <a class="sidebar-link " href="solicitacoes-proprietario.html"><span class="sidebar-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><span>Solicitações</span></a>
 <div class="sidebar-group">
+<a class="sidebar-link " href="painel-login.html#meu-plano"><span class="sidebar-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg></span><span>Meu plano</span></a>
 <a class="sidebar-link" href="perfil-site.html"><span class="sidebar-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8a8 8 0 0 1-2.8 0l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4-1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8a8 8 0 0 1 2.8 0l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2z"/></svg></span><span>Configurar Site</span></a>
 </div>
 </nav><script id="versus-single-shell-nav">(function(){
@@ -180,13 +181,14 @@ function openScreen(url,anchor){
  var hash=parsed.hash;
  // Clientes, Usuários e Configurar Site são seções do próprio painel.
  // Não carregar painel-login.html dentro de um iframe dele mesmo.
- if(file==='painel-login.html'&&['#clientes','#usuarios','#configuracoes-site'].includes(hash)){
+ if(file==='painel-login.html'&&['#clientes','#usuarios','#configuracoes-site','#meu-plano'].includes(hash)){
    hideAllViews();
    history.pushState({versusMenu:hash,versusUrl:parsed.pathname+hash},'',location.pathname+hash);
    setActive(anchor);
    if(hash==='#clientes'&&typeof openClientsSection==='function')openClientsSection();
    else if(hash==='#usuarios'&&typeof openUserManagement==='function')openUserManagement();
    else if(hash==='#configuracoes-site'&&typeof openSettingsSection==='function')openSettingsSection('site');
+   else if(hash==='#meu-plano'&&typeof openMyPlanSection==='function')openMyPlanSection();
    return;
  }
  hideAllViews();
@@ -537,6 +539,27 @@ async function openUserManagement(){
     '</div>';
   document.querySelectorAll('[data-settings-nav]').forEach(a=>a.classList.remove('active'));
   await loadUserAdmin();
+  return false;
+}
+async function openMyPlanSection(){
+  const role=String(window.__VERSUS_CONFIG?.membershipRole||currentProfile?.role||'').toLowerCase();
+  if(!['owner','admin'].includes(role)&&currentProfile?.role!=='admin'){
+    toast('Somente o proprietário ou administrador pode consultar o plano.','err');
+    return false;
+  }
+  A.innerHTML='<div id="myPlanPage"><div class="head"><div><h1>Meu plano</h1><p>Consulte seu plano contratado e os limites disponíveis para sua imobiliária.</p></div></div><div class="card"><div id="myPlanContent"><p class="muted">Carregando informações do plano...</p></div></div></div>';
+  document.querySelectorAll('[data-settings-nav]').forEach(a=>a.classList.remove('active'));
+  const el=document.getElementById('myPlanContent');
+  try{
+    const result=await teamAdminAction('team-list');
+    const plan=result.subscription||{};
+    if(!plan.planName){el.innerHTML='<p class="muted">Não encontramos uma assinatura vinculada a esta imobiliária. Entre em contato com o suporte.</p>';return false;}
+    const money=Number(plan.monthlyPrice||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    const item=(label,value)=>'<div style="padding:18px;border:1px solid #e7eaed;border-radius:12px;background:#fff"><div class="muted" style="font-size:13px;margin-bottom:7px">'+label+'</div><strong style="font-size:22px;color:#0b2233">'+value+'</strong></div>';
+    el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px"><div><span class="profile-role">Plano contratado</span><h2 style="font-size:30px;margin:10px 0 4px">'+esc(plan.planName)+'</h2>'+(plan.planNumber?'<p class="muted">Plano nº '+Number(plan.planNumber)+'</p>':'')+'</div><span class="profile-role">'+esc(plan.status==='active'?'Assinatura ativa':(plan.status||'Status não informado'))+'</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">'+item('Mensalidade',money)+item('Usuários utilizados',Number(plan.usedUsers||0)+' de '+Number(plan.userLimit||0))+item('Vagas disponíveis',String(Number(plan.availableUsers||0)))+item('Limite de imóveis',Number(plan.propertyLimit||0).toLocaleString('pt-BR'))+item('Fotos por imóvel',Number(plan.photoLimit||0).toLocaleString('pt-BR'))+'</div><p class="muted" style="margin-top:20px">Para alterar seu plano ou consultar opções de upgrade, entre em contato com o suporte Versus CRM.</p></div>';
+  }catch(error){
+    el.innerHTML='<p class="muted">Não foi possível carregar seu plano agora. '+esc(error?.message||'Tente novamente mais tarde.')+'</p>';
+  }
   return false;
 }
 function previewSiteShare(e){const file=e.target.files?.[0];if(!file)return;if(file.size>8*1024*1024){toast('A imagem de compartilhamento deve ter no máximo 8 MB.','err');e.target.value='';return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Use JPG, PNG ou WebP.','err');e.target.value='';return}const img=document.getElementById('siteSharePreview');if(img){img.src=URL.createObjectURL(file);img.style.display='block'}}
