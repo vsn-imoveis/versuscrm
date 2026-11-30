@@ -208,7 +208,7 @@ export default function Page() {
         name, slug, contactName: contact, email: contactEmail,
         phone: form.contact_phone.trim() || null,
         accountStatus: form.account_status, subscriptionStatus: form.subscription_status,
-        monthlyPrice: price, propertyLimit: properties, photoLimit: photos,
+        planName: form.plan_name, monthlyPrice: price, propertyLimit: properties, photoLimit: photos,
       }),
     })
     const provision = await response.json().catch(() => ({}))
