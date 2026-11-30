@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const { data: profile, error: profileError } = await admin.from('profiles').select('role').eq('id', authData.user.id).maybeSingle()
   if (profileError || profile?.role !== 'admin') return NextResponse.json({ error: 'Somente o administrador do VersusCRM pode editar clientes.' }, { status: 403 })
 
-  let body: { companyId?: string; name?: string; slug?: string; contactName?: string; email?: string; phone?: string | null; accountStatus?: string; subscriptionStatus?: string; monthlyPrice?: number; propertyLimit?: number; photoLimit?: number }
+  let body: { companyId?: string; name?: string; slug?: string; contactName?: string; email?: string; phone?: string | null; accountStatus?: string; subscriptionStatus?: string; monthlyPrice?: number; propertyLimit?: number; photoLimit?: number; planName?: string }
   try { body = await request.json() } catch { return NextResponse.json({ error: 'Requisição inválida.' }, { status: 400 }) }
 
   const companyId = String(body.companyId || '').trim()
@@ -33,6 +33,8 @@ export async function POST(request: NextRequest) {
   const monthlyPrice = Number(body.monthlyPrice)
   const propertyLimit = Number(body.propertyLimit)
   const photoLimit = Number(body.photoLimit)
+  const planName = body.planName === 'Pro' ? 'Pro' : 'Essencial'
+  const planCode = planName.toLowerCase()
   const accountStatus = body.accountStatus === 'inactive' ? 'inactive' : 'active'
   const subscriptionStatus = body.subscriptionStatus === 'inactive' ? 'inactive' : 'active'
   if (!companyId || !name || !slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !contactName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || ![monthlyPrice, propertyLimit, photoLimit].every(Number.isFinite) || monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1) {
@@ -69,10 +71,10 @@ export async function POST(request: NextRequest) {
 
   const { data: subscription, error: subscriptionLookupError } = await admin.from('crm_subscriptions').select('id').eq('company_id', companyId).maybeSingle()
   if (subscriptionLookupError) return NextResponse.json({ error: 'Dados do cliente atualizados, mas não foi possível consultar a assinatura: ' + subscriptionLookupError.message }, { status: 500 })
-  const subscriptionValues = { monthly_price: monthlyPrice, property_limit: propertyLimit, photo_limit: photoLimit, status: subscriptionStatus }
+  const subscriptionValues = { plan_code: planCode, plan_name: planName, monthly_price: monthlyPrice, property_limit: propertyLimit, photo_limit: photoLimit, status: subscriptionStatus }
   const subscriptionResult = subscription
     ? await admin.from('crm_subscriptions').update(subscriptionValues).eq('company_id', companyId)
-    : await admin.from('crm_subscriptions').insert({ company_id: companyId, plan_code: 'essencial', plan_name: 'Essencial', ...subscriptionValues })
+    : await admin.from('crm_subscriptions').insert({ company_id: companyId, ...subscriptionValues })
   if (subscriptionResult.error) return NextResponse.json({ error: 'Dados do cliente atualizados, mas houve erro na assinatura: ' + subscriptionResult.error.message }, { status: 400 })
 
   return NextResponse.json({ ok: true, companyId, slug, previousSlug: company.slug, redirected: slug !== company.slug })
