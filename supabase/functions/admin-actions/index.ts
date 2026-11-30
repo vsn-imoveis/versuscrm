@@ -29,11 +29,25 @@ Deno.serve(async req => {
    const {data:callerMembership,error:callerError}=await db.from("crm_memberships").select("role").eq("company_id",companyId).eq("user_id",u.user.id).maybeSingle();
    if(callerError||!callerMembership||!["owner","admin"].includes(callerMembership.role)) return out({error:"Somente o proprietário ou administrador desta imobiliária pode gerenciar a equipe."},403);
    const isOwner=callerMembership.role==="owner";
-   const {data:subscription,error:subscriptionError}=await db.from("crm_subscriptions").select("plan_code,plan_name,status").eq("company_id",companyId).order("created_at",{ascending:false}).limit(1).maybeSingle();
-   if(subscriptionError)return out({error:"Não foi possível consultar o plano da imobiliária."},500);
-   const planCode=String(subscription?.plan_code||"start").toLowerCase();
-   // Start = proprietário; Essencial/Pro = proprietário + 1 corretor; Imobiliária = proprietário + 5 corretores.
-   const userLimit=planCode==="imobiliaria"?6:(["essencial","pro"].includes(planCode)?2:1);
+   const {data:subscription,error:subscriptionError}=await db.from("crm_subscriptions").select("plan_code,plan_name,status,monthly_price,user_limit,property_limit,photo_limit").eq("company_id",companyId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+   if(subscriptionError)return out({error:"Não foi possível consultar a assinatura da imobiliária."},500);
+   // Resolve o plano pelo catálogo central. O nome é fallback para registros antigos
+   // cujo plan_code foi gravado incorretamente antes da integração com crm_plans.
+   let catalogPlan:any=null;
+   if(subscription?.plan_code){
+    const {data}=await db.from("crm_plans").select("id,plan_number,code,name,description,monthly_price,user_limit,property_limit,photo_limit,active").eq("code",subscription.plan_code).maybeSingle();
+    catalogPlan=data;
+   }
+   if(!catalogPlan&&subscription?.plan_name){
+    const {data}=await db.from("crm_plans").select("id,plan_number,code,name,description,monthly_price,user_limit,property_limit,photo_limit,active").ilike("name",subscription.plan_name).maybeSingle();
+    catalogPlan=data;
+   }
+   const planCode=String(catalogPlan?.code||subscription?.plan_code||"start").toLowerCase();
+   const planName=String(catalogPlan?.name||subscription?.plan_name||"Start");
+   const userLimit=Number(catalogPlan?.user_limit??subscription?.user_limit??1);
+   const propertyLimit=Number(catalogPlan?.property_limit??subscription?.property_limit??0);
+   const photoLimit=Number(catalogPlan?.photo_limit??subscription?.photo_limit??35);
+   const monthlyPrice=Number(catalogPlan?.monthly_price??subscription?.monthly_price??0);
    if(action==="team-list") {
     const {data:members,error}=await db.from("crm_memberships").select("user_id,role,created_at").eq("company_id",companyId).order("created_at",{ascending:true});
     if(error) return out({error:"Não foi possível carregar a equipe."},500);
