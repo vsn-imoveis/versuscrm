@@ -664,7 +664,9 @@ async function loadUserAdmin(){
   adminCanManageAdmins=!!result.canManageAdmins;
   const rows=adminUsers.map(u=>{
    const protectedMember=u.role==='owner'||u.user_id===result.currentUserId;
-   const actions=protectedMember?'<span class="muted">—</span>':'<div class="crm-user-row-actions"><button type="button" class="btn gray" onclick="openTeamUserEdit(&quot;'+esc(u.user_id)+'&quot;)">Editar</button><button type="button" class="btn gray" style="padding:7px 10px;font-size:11px" onclick="removeTeamMember(&quot;'+esc(u.user_id)+'&quot;)">Remover</button></div>';
+   const dependencyTotal=Number(u.assigned_properties||0)+Number(u.assigned_contacts||0)+Number(u.assigned_leads||0)+Number(u.assigned_requests||0);
+   const transferSelect=dependencyTotal?'<label style="display:block;font-size:11px;color:#68737d;margin:5px 0">Transferir registros para</label><select id="teamTransfer_'+esc(u.user_id)+'" class="input" style="min-width:155px;padding:7px;font-size:12px"><option value="">Selecione usuário...</option>'+adminUsers.filter(x=>x.user_id!==u.user_id).map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.full_name||x.email||'Usuário')+'</option>').join('')+'</select><small style="display:block;color:#68737d;font-size:10px;margin-top:4px">'+Number(u.assigned_properties||0)+' imóveis · '+Number(u.assigned_contacts||0)+' clientes · '+Number(u.assigned_leads||0)+' leads · '+Number(u.assigned_requests||0)+' solicitações</small>':'';
+   const actions=protectedMember?'<span class="muted">—</span>':'<div class="crm-user-row-actions"><button type="button" class="btn gray" onclick="openTeamUserEdit(&quot;'+esc(u.user_id)+'&quot;)">Editar</button>'+transferSelect+'<button type="button" class="btn gray" style="padding:7px 10px;font-size:11px" onclick="removeTeamMember(&quot;'+esc(u.user_id)+'&quot;)">Remover</button></div>';
    return '<tr style="border-top:1px solid #edf0f2"><td style="padding:13px 12px"><strong>'+esc(u.full_name||'Usuário')+'</strong><div class="user-admin-email">'+esc(u.email||'')+'</div></td><td style="padding:13px 12px"><span class="profile-role">'+esc(teamRoleLabel(u.role))+'</span></td><td style="padding:13px 12px">'+esc(u.phone||'—')+'</td><td style="padding:13px 12px">'+Number(u.assigned_leads||0)+'</td><td style="padding:13px 12px">'+(u.created_at?new Date(u.created_at).toLocaleDateString('pt-BR'):'—')+'</td><td style="padding:13px 12px">'+actions+'</td></tr>';
   }).join('');
   const plan=result.subscription||{planName:"Plano atual",userLimit:adminUsers.length,usedUsers:adminUsers.length,availableUsers:0};
@@ -774,12 +776,14 @@ async function changeTeamRole(userId,role){
 }
 async function removeTeamMember(userId){
  const member=adminUsers.find(x=>x.user_id===userId);if(!member)return;
+ const counts={imóveis:Number(member.assigned_properties||0),clientes:Number(member.assigned_contacts||0),leads:Number(member.assigned_leads||0),solicitações:Number(member.assigned_requests||0)};
+ const total=Object.values(counts).reduce((sum,n)=>sum+n,0);
  const transferTo=document.getElementById('teamTransfer_'+userId)?.value||'';
- if(Number(member.assigned_leads||0)>0&&!transferTo){alert('Selecione o novo responsável para transferir os '+member.assigned_leads+' lead(s) antes da remoção.');return;}
+ if(total&&!transferTo){alert('Este corretor ainda possui dependências:\n'+counts.imóveis+' imóvel(is)\n'+counts.clientes+' cliente(s)\n'+counts.leads+' lead(s)\n'+counts.solicitações+' solicitação(ões).\n\nSelecione outro usuário para transferir os registros antes da remoção.');return;}
  const recipient=adminUsers.find(x=>x.user_id===transferTo);
- const detail=Number(member.assigned_leads||0)>0?' Os '+member.assigned_leads+' lead(s) serão transferidos para '+(recipient?.full_name||recipient?.email||'o membro selecionado')+'.':'';
+ const detail=total?' Os '+total+' registros vinculados ('+counts.imóveis+' imóveis, '+counts.clientes+' clientes, '+counts.leads+' leads e '+counts.solicitações+' solicitações) serão transferidos para '+(recipient?.full_name||recipient?.email||'o usuário selecionado')+'.':' Este usuário não possui imóveis, clientes, leads ou solicitações vinculados.';
  if(!confirm('Remover '+(member.full_name||member.email)+' desta imobiliária?'+detail+' A conta global e o histórico serão preservados.'))return;
- try{const result=await teamAdminAction('team-remove',{userId,transferTo});toast('Membro removido. '+Number(result.transferredLeads||0)+' lead(s) transferidos.','ok');await loadUserAdmin();}
+ try{const result=await teamAdminAction('team-remove',{userId,transferTo});toast('Membro removido. Registros transferidos com sucesso.','ok');await loadUserAdmin();}
  catch(e){alert('Não foi possível remover o membro: '+e.message);await loadUserAdmin();}
 }
 function toggleTeamInvite(force){const panel=document.getElementById("teamInvitePanel");if(!panel)return;const show=typeof force==="boolean"?force:panel.style.display==="none";panel.style.display=show?"block":"none";if(show)document.getElementById("teamInviteName")?.focus();}
