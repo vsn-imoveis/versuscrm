@@ -30,12 +30,15 @@ export async function POST(request: NextRequest) {
   const contactName = String(body.contactName || '').trim()
   const email = String(body.email || '').trim().toLowerCase()
   const phone = String(body.phone || '').trim() || null
-  const monthlyPrice = Number(body.monthlyPrice)
-  const propertyLimit = Number(body.propertyLimit)
-  const photoLimit = Number(body.photoLimit)
-  const userLimit = Number(body.userLimit ?? 2)
-  const planName = String(body.planName || 'Essencial').trim()
+  const planName = String(body.planName || '').trim()
   const planCode = planName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') .replace(/^-|-$/g, '')
+  const { data: selectedPlan, error: planError } = await admin.from('crm_plans').select('code,name,monthly_price,property_limit,photo_limit,user_limit,active').eq('name', planName).eq('active', true).maybeSingle()
+  if (planError || !selectedPlan) return NextResponse.json({ error: 'Plano não encontrado ou inativo. Atualize o catálogo de planos.' }, { status: 400 })
+  const monthlyPrice = Number(selectedPlan.monthly_price)
+  const propertyLimit = Number(selectedPlan.property_limit)
+  const photoLimit = Number(selectedPlan.photo_limit)
+  const userLimit = Number(selectedPlan.user_limit)
+  const planCode = selectedPlan.code
   const accountStatus = body.accountStatus === 'inactive' ? 'inactive' : 'active'
   const subscriptionStatus = body.subscriptionStatus === 'inactive' ? 'inactive' : 'active'
   if (!companyId || !name || !slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !contactName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || ![monthlyPrice, propertyLimit, photoLimit].every(Number.isFinite) || monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1 || !Number.isInteger(userLimit) || userLimit < 1) {
@@ -72,7 +75,7 @@ export async function POST(request: NextRequest) {
 
   const { data: subscription, error: subscriptionLookupError } = await admin.from('crm_subscriptions').select('id').eq('company_id', companyId).maybeSingle()
   if (subscriptionLookupError) return NextResponse.json({ error: 'Dados do cliente atualizados, mas não foi possível consultar a assinatura: ' + subscriptionLookupError.message }, { status: 500 })
-  const subscriptionValues = { plan_code: planCode, plan_name: planName, monthly_price: monthlyPrice, property_limit: propertyLimit, photo_limit: photoLimit, user_limit: userLimit, status: subscriptionStatus }
+  const subscriptionValues = { plan_code: planCode, plan_name: selectedPlan.name, monthly_price: monthlyPrice, property_limit: propertyLimit, photo_limit: photoLimit, user_limit: userLimit, status: subscriptionStatus }
   const subscriptionResult = subscription
     ? await admin.from('crm_subscriptions').update(subscriptionValues).eq('company_id', companyId)
     : await admin.from('crm_subscriptions').insert({ company_id: companyId, ...subscriptionValues })
