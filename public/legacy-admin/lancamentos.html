@@ -270,7 +270,8 @@ async function processLaunchPdf(file){
   let text='',pageTexts=[];
   for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),content=await page.getTextContent();const pageText=content.items.map(x=>x.str).join(' ');pageTexts.push({page:n,text:pageText});text+='\n[PÁGINA '+n+']\n'+pageText;pdfSetProgress(5+75*n/pdf.numPages,'Lendo página '+n+' de '+pdf.numPages+'...');}
   importedPdfText=normalizePdfText(text);parsedPdfData=parseLaunchBook(importedPdfText);
-  const extractedPlanImages=await extractPlanImages(pdf,pageTexts);\n  const extractedGalleryImages=await extractPdfGalleryImages(pdf,pageTexts);
+  const extractedPlanImages=await extractPlanImages(pdf,pageTexts);
+  const extractedGalleryImages=await extractPdfGalleryImages(pdf,pageTexts);
   if(Array.isArray(parsedPdfData.data.plans)){parsedPdfData.data.plans=parsedPdfData.data.plans.map(plan=>{const match=extractedPlanImages.find(item=>Math.abs(Number(item.area)-Number(plan.area))<0.02);return match?{...plan,floorplan_image_url:match.url}:plan;});}
   parsedPdfData.planImages=extractedPlanImages;parsedPdfData.galleryImages=extractedGalleryImages;
   pdfSetProgress(100,'Análise concluída');
@@ -287,7 +288,9 @@ function applyParsedPdf(){
  const allowed=['name','developer','address','cep','neighborhood','city','state','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price','land_area','built_area'];
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($$('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
- if(!currentPlans.length&&Array.isArray(d.plans)&&d.plans.length){d.plans.forEach(p=>{const match=(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(p.area))<0.02);addPlan(match?{...p,floorplan_image_url:match.url}:p);});}\n const gallery=(parsedPdfData.galleryImages||[]).map(x=>x.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\\n');const status=f.querySelector('[data-file-status="gallery_files"]');if(status)status.textContent=gallery.length+' imagens extraídas do PDF e adicionadas à galeria.';}\n const cover=parsedPdfData.galleryImages?.[0]?.url;if(cover&&!val(f,'cover_image_url'))f.elements.namedItem('cover_image_url').value=cover;
+ if(!currentPlans.length&&Array.isArray(d.plans)&&d.plans.length){d.plans.forEach(p=>{const match=(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(p.area))<0.02);addPlan(match?{...p,floorplan_image_url:match.url}:p);});}
+ const gallery=(parsedPdfData.galleryImages||[]).map(x=>x.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\\n');const status=f.querySelector('[data-file-status="gallery_files"]');if(status)status.textContent=gallery.length+' imagens extraídas do PDF e adicionadas à galeria.';}
+ const cover=parsedPdfData.galleryImages?.[0]?.url;if(cover&&!val(f,'cover_image_url'))f.elements.namedItem('cover_image_url').value=cover;
  message($('#formMsg'),'PDF analisado e aplicado automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
  $('#pdfNotice').textContent='Os dados reconhecidos foram distribuídos nos respectivos campos. Campos que já tinham conteúdo foram preservados. Confira plantas, valores e informações sinalizadas antes de salvar.';
 }
