@@ -217,10 +217,10 @@ async function extractPlanImages(pdf,pageTexts){
  if(!companyId)return [];
  const candidates=(Array.isArray(pageTexts)?pageTexts:[]).map(item=>{
   const text=String(item?.text||'');
-  const areaMatch=text.match(/(\\d{2,3}(?:[,.]\\d{1,2})?)\\s*m\\s*(?:²|2)\\b/i);
-  const titleMatch=text.match(/planta\\s+(?:tipo|baixa)\\s*([A-Z])?/i);
+  const areaMatch=text.match(/(\d{2,3}(?:[,.]\d{1,2})?)\s*m\s*(?:²|2)/i);
+  const titleMatch=text.match(/planta\s+(?:tipo|baixa)\s*([A-Z])?/i);
   if(!titleMatch||!areaMatch)return null;
-  const bedsMatch=text.match(/(\\d)\\s*dorm(?:it[oó]rios?|s?\\b)/i);
+  const bedsMatch=text.match(/(\d)\s*dorm(?:it[oó]rios?|s?\b)/i);
   return {page:Number(item.page),area:Number(areaMatch[1].replace(',','.')),type:titleMatch[1]||'',bedrooms:bedsMatch?Number(bedsMatch[1]):null};
  }).filter(Boolean);
  const unique=candidates.filter((item,index,list)=>list.findIndex(other=>other.area===item.area)===index);
@@ -231,7 +231,7 @@ async function extractPlanImages(pdf,pageTexts){
    const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
    const ctx=canvas.getContext('2d');if(!ctx)continue;
    await page.render({canvasContext:ctx,viewport}).promise;
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.92));canvas.width=0;canvas.height=0;
+   const crop=document.createElement('canvas');crop.width=Math.floor(canvas.width*0.64);crop.height=Math.floor(canvas.height*0.70);const cropCtx=crop.getContext('2d');if(!cropCtx)continue;cropCtx.drawImage(canvas,Math.floor(canvas.width*0.06),Math.floor(canvas.height*0.15),crop.width,crop.height,0,0,crop.width,crop.height);canvas.width=0;canvas.height=0;const blob=await new Promise(resolve=>crop.toBlob(resolve,'image/jpeg',0.94));crop.width=0;crop.height=0;
    if(!blob)continue;
    const path=companyId+'/launch-plans/pdf-'+Date.now()+'-'+crypto.randomUUID()+'.jpg';
    const up=await db.storage.from('crm-site-assets').upload(path,blob,{contentType:'image/jpeg',upsert:false});
