@@ -157,7 +157,7 @@ function parseLaunchBook(text){
  const planMatches=[];
  for(const area of uniqueAreas.slice(0,30)){const idx=t.search(new RegExp(area.toString().replace('.','[,.]')+'\s*m[²2]','i'));const context=idx>=0?t.slice(Math.max(0,idx-180),Math.min(t.length,idx+220)):'';const beds=context.match(/(\d)\s+(?:dormit[oó]rios?|quartos?)/i),suites=context.match(/(\d)\s+s[uú]ites?/i),parking=context.match(/(\d)\s+vagas?/i);planMatches.push({name:(beds?beds[1]+' dormitório(s)':'Planta')+' · '+area.toLocaleString('pt-BR')+' m²',area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,parking:parking?Number(parking[1]):null,description:context.trim()||null});}
  data.plans=planMatches;
- data.description=lines.slice(0,12).join(' ').slice(0,1000);
+ data.description='';
  return {data,evidence,pages:importedPdfPages,areas:uniqueAreas.length,amenities:data.amenities.length,plans:planMatches.length,chars:t.length};
 }
 async function processLaunchPdf(file){
@@ -192,7 +192,7 @@ function applyParsedPdf(){
  activateTab('main');message($('#formMsg'),'PDF analisado. '+filled.length+' campos principais preenchidos; revise as demais abas antes de salvar.');
  $('#pdfNotice').textContent='Dados aplicados ao formulário sem sobrescrever campos já preenchidos. Revise especialmente plantas e valores antes de salvar.';
 }
-function resetForm(){ $('#launchForm').reset();$('#launchForm').elements.id.value='';currentPlans=[];renderPlans();renderAmenities();activateTab('main');$('#formMsg').textContent='';}
+function resetForm(){ $('#launchForm').reset();$('#launchForm').elements.id.value='';currentPlans=[];renderPlans();renderAmenities();activateTab('import');$('#formMsg').textContent='';}
 function setForm(d){resetForm();const f=$('#launchForm');Object.entries(d).forEach(([k,v])=>{const el=f.elements.namedItem(k);if(!el||v==null)return;if(el.type==='checkbox')el.checked=!!v;else if(el.type==='date')el.value=String(v).slice(0,10);else if(k==='gallery_urls')el.value=Array.isArray(v)?v.join('\n'):'';else el.value=Array.isArray(v)?v.join(', '):v;});f.elements.id.value=d.id||'';renderAmenities(d.amenities||[]);(d.plans||[]).forEach(addPlan);renderPlans();activateTab('main');}
 function val(f,k){return String(f.elements.namedItem(k)?.value||'').trim();}
 function num(f,k){const v=val(f,k);return v===''?null:Number(v);}
