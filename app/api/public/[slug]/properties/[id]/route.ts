@@ -19,6 +19,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   if (!data) return NextResponse.json({ error: "Imóvel não encontrado." }, { status: 404 });
 
   return NextResponse.json({ property: data }, {
-    headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600" },
+    headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
   });
 }
