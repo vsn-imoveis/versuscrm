@@ -180,19 +180,36 @@ Deno.serve(async req => {
    }
    if(action==="team-remove") {
     const transferTo=String(b?.transferTo||"").trim();
-    const {data:assigned,error:assignedError}=await db.from("crm_leads").select("id").eq("company_id",companyId).eq("assigned_to",targetId);
-    if(assignedError)return out({error:"Não foi possível verificar os leads do corretor."},500);
-    if((assigned||[]).length&&!transferTo)return out({error:"Este membro possui "+assigned.length+" lead(s). Escolha outro responsável para transferi-los antes da remoção."},409);
-    if(transferTo){
-      if(transferTo===targetId)return out({error:"O novo responsável deve ser outro membro."},400);
-      const {data:recipient,error:recipientError}=await db.from("crm_memberships").select("user_id").eq("company_id",companyId).eq("user_id",transferTo).maybeSingle();
-      if(recipientError||!recipient)return out({error:"O novo responsável não pertence a esta imobiliária."},400);
-      const {error:transferError}=await db.from("crm_leads").update({assigned_to:transferTo,updated_at:new Date().toISOString()}).eq("company_id",companyId).eq("assigned_to",targetId);
-      if(transferError)return out({error:"A transferência dos leads falhou; o membro continua na equipe. "+transferError.message},500);
+    if(transferTo===targetId)return out({error:"O novo responsável deve ser outro membro."},400);
+    const {data:recipient,error:recipientError}=transferTo?await db.from("crm_memberships").select("user_id").eq("company_id",companyId).eq("user_id",transferTo).maybeSingle():{data:null,error:null};
+    if(transferTo&&(recipientError||!recipient))return out({error:"O novo responsável não pertence a esta imobiliária."},400);
+    const [leads,properties,contacts,requests]=await Promise.all([
+     db.from("crm_leads").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("assigned_to",targetId),
+     db.from("properties").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("created_by",targetId),
+     db.from("crm_contacts").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("created_by",targetId),
+     db.from("crm_requests").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("assigned_to",targetId)
+    ]);
+    if([leads,properties,contacts,requests].some(x=>x.error))return out({error:"Não foi possível verificar todas as dependências do corretor. Nenhum vínculo foi removido."},500);
+    const dependencies={leads:leads.count||0,properties:properties.count||0,contacts:contacts.count||0,requests:requests.count||0};
+    const total=Object.values(dependencies).reduce((sum,n)=>sum+n,0);
+    if(total&&!transferTo)return out({error:"Este corretor possui dependências: "+dependencies.properties+" imóvel(is), "+dependencies.contacts+" cliente(s), "+dependencies.leads+" lead(s) e "+dependencies.requests+" solicitação(ões). Selecione outro usuário para transferir tudo antes da remoção.",dependencies},409);
+    if(total&&transferTo){
+     const now=new Date().toISOString();
+     const transfers=[
+      {table:"properties",column:"created_by",count:dependencies.properties,patch:{created_by:transferTo,updated_at:now},label:"imóveis"},
+      {table:"crm_contacts",column:"created_by",count:dependencies.contacts,patch:{created_by:transferTo,updated_at:now},label:"clientes"},
+      {table:"crm_leads",column:"assigned_to",count:dependencies.leads,patch:{assigned_to:transferTo,assigned_by:u.user.id,assigned_at:now,updated_at:now},label:"leads"},
+      {table:"crm_requests",column:"assigned_to",count:dependencies.requests,patch:{assigned_to:transferTo},label:"solicitações"}
+     ];
+     for(const transfer of transfers){
+      if(!transfer.count)continue;
+      const {error}=await db.from(transfer.table).update(transfer.patch).eq("company_id",companyId).eq(transfer.column,targetId);
+      if(error)return out({error:"A transferência de "+transfer.label+" falhou. O corretor continua na equipe. Nenhum vínculo foi removido. Detalhe: "+error.message},500);
+     }
     }
     const {error:removeError}=await db.from("crm_memberships").delete().eq("company_id",companyId).eq("user_id",targetId);
-    if(removeError)return out({error:"Os leads foram transferidos, mas não foi possível remover o vínculo: "+removeError.message},500);
-    return out({ok:true,transferredLeads:(assigned||[]).length,removed:true});
+    if(removeError)return out({error:"As dependências foram transferidas, mas não foi possível remover o vínculo. "+removeError.message},500);
+    return out({ok:true,transferred:dependencies,removed:true});
    }
   }
 
