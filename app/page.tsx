@@ -6,7 +6,7 @@ import { Building2, Bell, Check, CreditCard, ClipboardList, ExternalLink, Globe2
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://xmwkakimyifmspzoziji.supabase.co', process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_Ulvr8RljdGaSS1dqlBijkg_vIC4wT4C')
 type Company = { id: string; name: string; slug: string; contact_name: string; contact_email: string; contact_phone: string | null; status: string; max_properties: number; max_photos_per_property: number; created_at: string }
-type Subscription = { company_id: string; plan_name: string; monthly_price: number; property_limit: number; photo_limit: number; status: string }
+type Subscription = { company_id: string; plan_name: string; monthly_price: number; property_limit: number; photo_limit: number; user_limit: number; status: string }
 type PublicLead = { id: string; nome: string; telefone: string; email: string; interesse: string; mensagem: string; status: string; origem_url: string | null; campanha: string | null; converted_company_id: string | null; created_at: string }
 type LeadAlert = { id: string; title: string; message: string; status: string; created_at: string; lead_request_id: string | null; company_id: string | null; request_id?: string | null; entity_type?: string | null; action?: string | null }
 type BrokerRequest = { id: string; company_id: string; contact_name: string; email: string | null; phone: string | null; request_type: string; subject: string; message: string | null; status: string; source: string | null; created_at: string; assigned_to: string | null; created_by?: string | null; company_name?: string | null; admin_response?: string | null; responded_at?: string | null }
