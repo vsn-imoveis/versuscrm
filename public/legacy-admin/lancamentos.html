@@ -229,27 +229,34 @@ async function uploadPdfPageImage(pdf,pageNumber,folder){
 }
 async function extractPlanImages(pdf,pageTexts,plans=[]){
  const pages=Array.isArray(pageTexts)?pageTexts:[];
- const targetAreas=[...new Set((Array.isArray(plans)?plans:[]).map(p=>Number(p?.area)).filter(n=>Number.isFinite(n)&&n>=20&&n<=1000))];
+ const planList=Array.isArray(plans)?plans:[];
+ const targetAreas=[...new Set(planList.map(p=>Number(p?.area)).filter(n=>Number.isFinite(n)&&n>=20&&n<=1000))];
  const candidates=[];
  for(const item of pages){
   const pageText=String(item?.text||'');
-  // A metragem pode estar no rodapé ou numa página diferente do texto "planta".
+  const hasPlantLabel=/(?:planta|plantas|planta baixa|planta tipo|planta ilustrativa|tipologia)/i.test(pageText);
+  const hasUnitContext=/(?:apartamento|unidade|dorm|su[ií]te|living|cozinha|terra[cç]o)/i.test(pageText);
   const areaMatches=[...pageText.matchAll(/(\d{2,3}(?:[,.]\d{1,2})?)\s*m\s*(?:²|2)/gi)];
-  for(const m of areaMatches){
-   const area=Number(m[1].replace(',','.'));
-   if(!Number.isFinite(area)||area<20||area>1000)continue;
-   const isTarget=targetAreas.some(n=>Math.abs(n-area)<0.02);
-   const hasPlanContext=/(?:planta|tipologia|apartamento|unidade|dorm|su[ií]te)/i.test(pageText);
-   if(!isTarget&&!hasPlanContext)continue;
-   const beds=pageText.match(/(\d)\s*(?:dormit[oó]rios?|dorms?\.?)/i);
-   const suites=pageText.match(/(\d)\s*su[ií]tes?/i);
-   const hasPlantLabel=/planta|planta ilustrativa|planta baixa/i.test(pageText);candidates.push({page:Number(item.page),area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,priority:(isTarget?2:0)+(hasPlanContext?1:0)+(hasPlantLabel?2:0)});
-  }
+  if(!hasPlantLabel&&!hasUnitContext&&!areaMatches.length)continue;
+  const matchedAreas=areaMatches.map(m=>Number(m[1].replace(',','.'))).filter(n=>Number.isFinite(n)&&n>=20&&n<=1000);
+  const exactArea=targetAreas.find(n=>matchedAreas.some(a=>Math.abs(n-a)<0.02));
+  const score=(exactArea?100:0)+(hasPlantLabel?30:0)+(hasUnitContext?10:0)+(matchedAreas.length?5:0);
+  candidates.push({page:Number(item.page),area:exactArea??matchedAreas[0]??null,priority:score,hasPlantLabel,hasUnitContext});
  }
- const unique=candidates.filter((item,index,list)=>list.findIndex(other=>other.page===item.page&&Math.abs(other.area-item.area)<0.02)===index).sort((a,b)=>b.priority-a.priority).slice(0,40);
+ // First use exact area matches. If the book contains image-only floorplan pages,
+ // include explicitly labeled plan pages and associate them by their order.
+ candidates.sort((a,b)=>b.priority-a.priority||a.page-b.page);
+ const selected=[];
+ for(const plan of planList){
+  const area=Number(plan?.area);
+  let match=Number.isFinite(area)?candidates.find(c=>c.area!=null&&Math.abs(c.area-area)<0.02&&!selected.some(x=>x.page===c.page)):null;
+  if(!match)match=candidates.find(c=>c.hasPlantLabel&&!selected.some(x=>x.page===c.page));
+  if(match)selected.push({...match,planArea:Number.isFinite(area)?area:match.area});
+ }
+ // If no plan label exists in selectable text, don't attach unrelated pages.
  const uploaded=[],errors=[];
- for(const item of unique){
-  try{const url=await uploadPdfPageImage(pdf,item.page,'plantas');if(url)uploaded.push({...item,url});}
+ for(const item of selected.slice(0,30)){
+  try{const url=await uploadPdfPageImage(pdf,item.page,'plantas');if(url)uploaded.push({page:item.page,area:item.planArea,url});}
   catch(err){errors.push('Página '+item.page+': '+(err?.message||String(err)));console.error('Falha ao extrair/enviar imagem da planta na página '+item.page,err);}
  }
  uploaded.errors=errors;
@@ -295,7 +302,10 @@ function applyParsedPdf(){
  const allowed=['name','developer','address','cep','neighborhood','city','state','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price','land_area','built_area'];
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($$('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
- if(!currentPlans.length&&Array.isArray(d.plans)&&d.plans.length){d.plans.forEach(p=>{const match=(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(p.area))<0.02);addPlan(match?{...p,floorplan_image_url:match.url}:p);});}
+ if(Array.isArray(d.plans)&&d.plans.length){
+  if(!currentPlans.length){d.plans.forEach(p=>{const match=(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(p.area))<0.02);addPlan(match?{...p,floorplan_image_url:match.url}:p);});}
+  else{currentPlans=currentPlans.map((existing,index)=>{const parsed=d.plans.find(p=>Number(p.area)>0&&Math.abs(Number(p.area)-Number(existing.area))<0.02)||d.plans[index];if(!parsed)return existing;const match=(parsedPdfData.planImages||[]).find(img=>Math.abs(Number(img.area)-Number(parsed.area))<0.02);return {...parsed,...existing,_key:existing._key,floorplan_image_url:existing.floorplan_image_url||match?.url||parsed.floorplan_image_url||''};});renderPlans();}
+ }
  const gallery=(parsedPdfData.galleryImages||[]).map(x=>x.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\\n');const status=f.querySelector('[data-file-status="gallery_files"]');if(status)status.textContent=gallery.length+' imagens extraídas do PDF e adicionadas à galeria.';}
  const cover=parsedPdfData.galleryImages?.[0]?.url;if(cover&&!val(f,'cover_image_url'))f.elements.namedItem('cover_image_url').value=cover;
  message($('#formMsg'),'PDF analisado e aplicado automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
