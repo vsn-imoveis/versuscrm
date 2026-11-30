@@ -150,15 +150,28 @@ function parseLaunchBook(text){
  capture('total_units','Unidades',[/(?:total|quantidade|n[uú]mero)\s+de\s+unidades\s*[:\-]?\s*(\d{1,5})/i,/(?:unidades totais)\s*[:\-]\s*(\d{1,5})\b/i]);
  capture('elevators','Elevadores',[/(\d{1,2})\s+elevadores?/i]);
  capture('delivery_date','Previsão de entrega',[/(?:previs[aã]o de entrega|entrega prevista|entrega)\s*[:\-]?\s*((?:\d{1,2}\s+de\s+)?[A-ZÀ-Úa-zà-ú]+\s*(?:de\s*)?20\d{2}|\d{2}\/\d{2}\/20\d{2})/i]);
- const areas=[...t.matchAll(/(?:área privativa|área útil|área total|planta|apartamento)[^\n]{0,80}?(\d{2,3}(?:[,.]\d{1,2})?)\s*m[²2]/gi)].map(m=>Number(m[1].replace(',','.'))).filter(n=>n>=20&&n<=1000);
- const uniqueAreas=[...new Set(areas)];
- const amenityMap=[['Piscina adulto',/piscina(?! infantil)/i],['Piscina infantil',/piscina infantil/i],['Academia',/academia|fitness/i],['Salão de festas',/sal[aã]o de festas/i],['Espaço gourmet',/gourmet/i],['Brinquedoteca',/brinquedoteca/i],['Coworking',/coworking/i],['Pet place',/pet place|espa[cç]o pet/i],['Quadra esportiva',/quadra/i],['Portaria 24h',/portaria 24 ?h|seguran[cç]a 24 ?h/i],['Áreas verdes',/pra[cç]a|bosque|paisagismo|[áa]rea verde/i],['Playground',/playground/i],['Sauna',/sauna/i],['Spa',/spa/i],['Espaço delivery',/delivery/i]];
- data.amenities=amenityMap.filter(x=>x[1].test(t)).map(x=>x[0]);
- const prices=[...t.matchAll(/R\$\s*([\d.]+,\d{2}|[\d.]+)/g)].map(m=>Number(m[1].replace(/\./g,'').replace(',','.'))).filter(n=>n>=50000&&n<=100000000);
- if(prices.length)data.starting_price=Math.min(...prices);
+ // Plantas: só considerar áreas associadas explicitamente a tipologia/planta/área privativa.
+ // Excluir área de terreno/construída e não despejar parágrafos inteiros na descrição da planta.
  const planMatches=[];
- for(const area of uniqueAreas.slice(0,30)){const idx=t.search(new RegExp(area.toString().replace('.','[,.]')+'\s*m[²2]','i'));const context=idx>=0?t.slice(Math.max(0,idx-180),Math.min(t.length,idx+220)):'';const beds=context.match(/(\d)\s+(?:dormit[oó]rios?|quartos?)/i),suites=context.match(/(\d)\s+s[uú]ites?/i),parking=context.match(/(\d)\s+vagas?/i);planMatches.push({name:(beds?beds[1]+' dormitório(s)':'Planta')+' · '+area.toLocaleString('pt-BR')+' m²',area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,parking:parking?Number(parking[1]):null,description:context.trim()||null});}
- data.plans=planMatches;
+ const areaRe=/(?:planta|tipologia|apartamento|área privativa|área útil)\\s*(?:tipo)?[^\\n]{0,100}?(\\d{2,3}(?:[,.]\\d{1,2})?)\\s*m[²2]/gi;
+ const seenPlanAreas=new Set();
+ for(const m of t.matchAll(areaRe)){
+  const area=Number(m[1].replace(',','.'));
+  if(!Number.isFinite(area)||area<20||area>1000||seenPlanAreas.has(area))continue;
+  const idx=m.index??0,context=t.slice(Math.max(0,idx-120),Math.min(t.length,idx+160));
+  if(/(?:terreno|constru[ií]da|total do lote)/i.test(context))continue;
+  seenPlanAreas.add(area);
+  const beds=context.match(/(\\d)\\s+(?:dormit[oó]rios?|quartos?)/i);
+  const suites=context.match(/(\\d)\\s+s[uú]ites?/i);
+  const parking=context.match(/(\\d)\\s+vagas?/i);
+  const features=[];
+  if(beds)features.push(beds[1]+' dormitório(s)');
+  if(suites)features.push(suites[1]+' suíte(s)');
+  if(parking)features.push(parking[1]+' vaga(s)');
+  planMatches.push({name:(features[0]||'Planta')+' · '+area.toLocaleString('pt-BR')+' m²',area,bedrooms:beds?Number(beds[1]):null,suites:suites?Number(suites[1]):null,parking:parking?Number(parking[1]):null,description:features.join(' · ')});
+ }
+ data.plans=planMatches.slice(0,20);
+ data.amenities=amenityMap.filter(x=>new RegExp('(?:^|[\\n.;:])\\\\s*'+x[0].replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')+'(?:$|[\\n.;:,])','i').test(t)).map(x=>x[0]);
  data.description='';
  return {data,evidence,pages:importedPdfPages,areas:uniqueAreas.length,amenities:data.amenities.length,plans:planMatches.length,chars:t.length};
 }
