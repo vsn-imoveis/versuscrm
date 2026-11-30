@@ -128,7 +128,7 @@ function renderPlans(){const box=$('#plansContainer');if(!currentPlans.length){b
 box.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{currentPlans=currentPlans.filter(p=>p._key!==b.dataset.remove);renderPlans();}));
 }
 function collectPlans(){return $$('.plan').map((el,i)=>{const o={id:el.dataset.key.startsWith('new_')?null:el.dataset.key,sort_order:i,active:true};el.querySelectorAll('[data-field]').forEach(input=>{let v=input.value.trim();if(['area','bedrooms','suites','bathrooms','parking','starting_price'].includes(input.dataset.field))v=v===''?null:Number(v);o[input.dataset.field]=v===''?null:v;});return o;});}
-let importedPdfText='',importedPdfUrl='',importedPdfName='',importedPdfPages=0,parsedPdfData=null;
+let importedPdfText='',importedPdfName='',importedPdfPages=0,parsedPdfData=null;
 function pdfSetProgress(p,label){$('#pdfProgress').hidden=false;$('#pdfStatus').textContent=label;$('#pdfPercent').textContent=Math.round(p)+'%';$('#pdfProgressBar').style.width=p+'%';}
 function normalizePdfText(s){return String(s||'').replace(/[\u00a0\t]+/g,' ').replace(/ +/g,' ').replace(/\r/g,'\n').replace(/\n{3,}/g,'\n\n').trim();}
 function findPdfValue(text,patterns){for(const re of patterns){const m=text.match(re);if(m&&m[1])return m[1].trim().replace(/[.,;:]+$/,'');}return '';}
@@ -177,10 +177,7 @@ async function processLaunchPdf(file){
   $('#pdfMetrics').innerHTML=[['Dados identificados',parsedPdfData.evidence.length],['Áreas/planta',parsedPdfData.areas],['Plantas sugeridas',parsedPdfData.plans],['Diferenciais',parsedPdfData.amenities]].map(x=>'<div class="pdf-metric"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
   $('#pdfNotice').textContent=parsedPdfData.evidence.length+' campos encontrados automaticamente. A extração é uma sugestão inicial: confira os valores e complete o que não estiver no PDF. Se o documento for digitalizado como imagem, a leitura de texto pode ser limitada.';
   $('#pdfResult').hidden=false;$('#pdfExtractedText').value=importedPdfText;
-  const storagePath=window.__VERSUS_TENANT__.companyId+'/launch-books/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-  const upload=await db.storage.from('crm-site-assets').upload(storagePath,file,{contentType:'application/pdf',upsert:false});
-  if(!upload.error){const pub=db.storage.from('crm-site-assets').getPublicUrl(storagePath);importedPdfUrl=pub.data.publicUrl;const brochure=$('#launchForm').elements.namedItem('brochure_url');if(brochure)brochure.value=importedPdfUrl;}
-  else {console.warn('PDF analisado, mas não foi possível arquivar o original:',upload.error.message);$('#pdfNotice').textContent+=' O PDF foi analisado, mas o armazenamento do original falhou: '+upload.error.message;}
+  importedPdfUrl=''; // O PDF é temporário: usado apenas para extrair informações, nunca armazenado.
  }catch(err){console.error(err);$('#pdfStatus').textContent='Não foi possível analisar o PDF';$('#pdfPercent').textContent='';$('#pdfNotice').textContent=err.message||String(err);$('#pdfResult').hidden=false;}
 }
 function applyParsedPdf(){
@@ -207,7 +204,7 @@ $('#pdfDrop').addEventListener('dragleave',()=>$('#pdfDrop').classList.remove('d
 $('#pdfDrop').addEventListener('drop',e=>{e.preventDefault();$('#pdfDrop').classList.remove('dragover');if(e.dataTransfer.files?.[0])processLaunchPdf(e.dataTransfer.files[0]);});
 $('#showExtracted').addEventListener('click',()=>{$('#pdfExtractedText').hidden=!$('#pdfExtractedText').hidden;});
 $('#applyPdfData').addEventListener('click',applyParsedPdf);
-$('#clearPdf').addEventListener('click',()=>{importedPdfText='';parsedPdfData=null;importedPdfUrl='';$('#launchPdf').value='';$('#pdfResult').hidden=true;$('#pdfProgress').hidden=true;});
+$('#clearPdf').addEventListener('click',()=>{importedPdfText='';parsedPdfData=null;$('#launchPdf').value='';$('#pdfResult').hidden=true;$('#pdfProgress').hidden=true;});
 $('#addPlan').addEventListener('click',()=>addPlan());
 $('#newBtn').addEventListener('click',resetForm);$('#resetBtn').addEventListener('click',resetForm);
 $('#launchForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,btn=$('#saveBtn'),msg=$('#formMsg');btn.disabled=true;message(msg,'Salvando lançamento...');try{const flat=makePayload(f),id=val(f,'id');const details={...flat,plans:collectPlans()};delete details.name;delete details.description;delete details.neighborhood;delete details.city;delete details.delivery_date;delete details.published;let developerId=null;if(flat.developer){const found=await db.from('crm_developers').select('id').eq('company_id',window.__VERSUS_TENANT__.companyId).ilike('name',flat.developer).maybeSingle();if(found.error)throw found.error;developerId=found.data?.id||null;}const row={company_id:window.__VERSUS_TENANT__.companyId,name:flat.name,property_type:flat.category||null,description:flat.description,address:flat.address,neighborhood:flat.neighborhood,city:flat.city,price:flat.starting_price,delivery_date:flat.delivery_date,photos:flat.gallery_urls,published:flat.published,details,developer_id:developerId,updated_at:new Date().toISOString()};const res=id?await db.from('crm_launches').update(row).eq('company_id',window.__VERSUS_TENANT__.companyId).eq('id',id).select('id').single():await db.from('crm_launches').insert(row).select('id').single();if(res.error)throw res.error;f.elements.id.value=res.data.id;message(msg,'Lançamento salvo.');await loadList();}catch(err){console.error(err);message(msg,'Erro ao salvar: '+(err.message||err),true);}finally{btn.disabled=false;}});
