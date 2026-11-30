@@ -33,8 +33,9 @@ export async function POST(request: NextRequest) {
   const monthlyPrice = Number(body.monthlyPrice)
   const propertyLimit = Number(body.propertyLimit)
   const photoLimit = Number(body.photoLimit)
-  const planName = body.planName === 'Pro' ? 'Pro' : 'Essencial'
-  const planCode = planName.toLowerCase()
+  const allowedPlans = ['Start', 'Essencial', 'Pro', 'Imobiliária'] as const
+  const planName = allowedPlans.includes(body.planName as typeof allowedPlans[number]) ? body.planName as typeof allowedPlans[number] : 'Essencial'
+  const planCode = planName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
   const accountStatus = body.accountStatus === 'inactive' ? 'inactive' : 'active'
   const subscriptionStatus = body.subscriptionStatus === 'inactive' ? 'inactive' : 'active'
   if (!companyId || !name || !slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !contactName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || ![monthlyPrice, propertyLimit, photoLimit].every(Number.isFinite) || monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1) {
