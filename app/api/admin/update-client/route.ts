@@ -31,7 +31,6 @@ export async function POST(request: NextRequest) {
   const email = String(body.email || '').trim().toLowerCase()
   const phone = String(body.phone || '').trim() || null
   const planName = String(body.planName || '').trim()
-  const planCode = planName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') .replace(/^-|-$/g, '')
   const { data: selectedPlan, error: planError } = await admin.from('crm_plans').select('code,name,monthly_price,property_limit,photo_limit,user_limit,active').eq('name', planName).eq('active', true).maybeSingle()
   if (planError || !selectedPlan) return NextResponse.json({ error: 'Plano não encontrado ou inativo. Atualize o catálogo de planos.' }, { status: 400 })
   const monthlyPrice = Number(selectedPlan.monthly_price)
