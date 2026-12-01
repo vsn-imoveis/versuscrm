@@ -333,7 +333,7 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  data.towers=numberFrom(/(\d{1,2})\s*torres?/i);
  data.floors=numberFrom(/(\d{1,3})\s*(?:andares|pavimentos)/i);
  data.land_area=numberFrom(/(?:terreno|área do terreno)\s*:?\s*([\d.]+(?:,\d+)?)\s*m(?:²|2)/i);
- const developer=(name.match(/[-·]\s*([^|]+)$/)||[])[1]||"";
+ const developer=(name.match(/[-·]\s*([^|]+)/)||[])[1]||"";
  data.developer=developer.trim()||null;
  const bedrooms=buildingText.match(/(\d+)\s*(?:a\s*\d+\s*)?(?:quartos?|dormitórios?)/i);
  const suites=buildingText.match(/(\d+)\s*(?:a\s*\d+\s*)?su[ií]tes?/i);
@@ -445,6 +445,14 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  assignIf("city",["city","cidade"]);
  assignIf("state",["state","estado","uf"]);
  // Normalize Órulo's one-line address, e.g. "Rua Michigan 575. Brooklin Paulista - São Paulo/SP".
+ // Use the full address displayed on the Órulo page even when the JSON endpoint only returns the street.
+ if(addressMatch){
+  if(!data.address)data.address=addressMatch[1].trim();
+  if(!data.number)data.number=addressMatch[2].trim();
+  if(!data.neighborhood)data.neighborhood=addressMatch[3].trim();
+  if(!data.city)data.city=addressMatch[4].trim();
+  if(!data.state)data.state=addressMatch[5].toUpperCase();
+ }
  const rawAddress=String(data.address||"").replace(/\s+/g," ").trim();
  if(rawAddress){
   const match=rawAddress.match(/^(.+?)\s+(\d+[A-Za-z]?)\s*[,.]\s*(.+?)\s*[-–]\s*(.+?)\/([A-Za-z]{2})$/);
