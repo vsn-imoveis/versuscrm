@@ -349,7 +349,7 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
   }
  }
  if(!uniqueSpecs.length&&minArea)uniqueSpecs.push({name:"Tipologia",area:minArea,bedrooms:bedrooms?Number(bedrooms[1]):null,suites:suites?Number(suites[1]):null,parking:parking?Number(parking[1]):null});
- if(minArea)data.built_area=minArea===maxArea?minArea:minArea;
+ if(minArea&&data.built_area==null)data.built_area=minArea;
  if(startPrice)data.starting_price=Number(startPrice.replace(/[^\d,]/g,"").replace(/\./g,"").replace(",","."))||null;
  const amenityWords=["piscina","academia","fitness","sauna","quadra","playground","brinquedoteca","salão de festas","espaco gourmet","espaço gourmet","coworking","spa","churrasqueira","bicicletário","pet place","lavanderia","jardim"];
  data.amenities=[...new Set(amenityWords.filter(w=>norm(buildingText).includes(norm(w))).map(w=>w.replace(/\b\w/g,c=>c.toUpperCase())))];
@@ -381,24 +381,82 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  const floorCandidates=all.filter(x=>/(planta|floor.?plan|tipologia|plantas|layout)/i.test(x.context+" "+x.url.href));
  const chosen=floorCandidates.length?floorCandidates:all.filter(x=>/(planta|floor.?plan)/i.test(x.url.href));
  const planErrors=[];
- let officialFloorPlans=[];
- try{
-  const endpoint=new URL("https://www.orulo.com.br/api/portal/buildings/"+encodeURIComponent(id)+"/floor_plans");
-  ["520x280","1024x1024","2280x1800"].forEach(size=>endpoint.searchParams.append("dimensions[]",size));
+ const oruloJson=async(path)=>{
+  const endpoint=new URL("https://www.orulo.com.br"+path);
   const resolved=await resolvePublicTarget(endpoint);
-  const payload=await new Promise((resolve,reject)=>{
-   const request=https.get(endpoint,{headers:{"User-Agent":"Mozilla/5.0 VersusCRM Importer","Accept":"application/json","Accept-Language":"pt-BR,pt;q=0.9"},timeout:12000,lookup:(_h,options,cb)=>options&&options.all?cb(null,[resolved]):cb(null,resolved.address,resolved.family)},response=>{
-    if(response.statusCode<200||response.statusCode>=300){response.resume();return reject(new Error("Órulo floor_plans HTTP "+response.statusCode));}
+  return await new Promise((resolve,reject)=>{
+   const request=https.get(endpoint,{headers:{"User-Agent":"Mozilla/5.0 VersusCRM Importer","Accept":"application/json, text/plain, */*","Accept-Language":"pt-BR,pt;q=0.9"},timeout:12000,lookup:(_h,options,cb)=>options&&options.all?cb(null,[resolved]):cb(null,resolved.address,resolved.family)},response=>{
+    if(response.statusCode<200||response.statusCode>=300){response.resume();return reject(new Error("Órulo HTTP "+response.statusCode+" em "+path));}
     let body="";response.setEncoding("utf8");
-    response.on("data",chunk=>{body+=chunk;if(body.length>2000000)request.destroy(new Error("Resposta de plantas muito grande."));});
-    response.on("end",()=>{try{resolve(JSON.parse(body));}catch(_){reject(new Error("Resposta JSON inválida do endpoint de plantas."));}});
+    response.on("data",chunk=>{body+=chunk;if(body.length>4000000)request.destroy(new Error("Resposta da Órulo excedeu o limite."));});
+    response.on("end",()=>{try{resolve(JSON.parse(body));}catch(_){reject(new Error("Resposta JSON inválida em "+path));}});
     response.on("error",reject);
    });
-   request.on("timeout",()=>request.destroy(new Error("Tempo limite ao consultar plantas da Órulo.")));
+   request.on("timeout",()=>request.destroy(new Error("Tempo limite da Órulo em "+path)));
    request.on("error",reject);
   });
+ };
+ let buildingPayload=null,oruloImages=[];
+ try{buildingPayload=await oruloJson("/api/portal/buildings/"+encodeURIComponent(id));}catch(error){planErrors.push("Ficha JSON: "+error.message);}
+ try{
+  const imageQuery=new URLSearchParams();
+  ["520x280","1024x1024","2280x1800"].forEach(size=>imageQuery.append("dimensions[]",size));
+  const imagePayload=await oruloJson("/api/portal/buildings/"+encodeURIComponent(id)+"/images?"+imageQuery.toString());
+  oruloImages=Array.isArray(imagePayload?.images)?imagePayload.images:[];
+ }catch(error){planErrors.push("Galeria de imagens: "+error.message);}
+ const jsonObjects=[];
+ const collectObjects=(value,depth=0)=>{
+  if(!value||typeof value!=="object"||depth>14)return;
+  if(Array.isArray(value)){value.slice(0,2000).forEach(item=>collectObjects(item,depth+1));return;}
+  jsonObjects.push(value);
+  Object.values(value).forEach(item=>collectObjects(item,depth+1));
+ };
+ collectObjects(buildingPayload);
+ const keyNorm=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/gi,"").toLowerCase();
+ const lookupValue=(aliases)=>{
+  const keys=new Set(aliases.map(keyNorm));
+  for(const obj of jsonObjects){
+   for(const [key,value] of Object.entries(obj)){
+    if(keys.has(keyNorm(key))&&value!=null&&value!==""&&typeof value!=="object")return value;
+   }
+  }
+  return null;
+ };
+ const asNumber=value=>{
+  if(value==null)return null;
+  const match=String(value).replace(/\s/g,"").match(/[\d.]+(?:,\d+)?/);
+  if(!match)return null;
+  const parsed=Number(match[0].replace(/\./g,"").replace(",","."));
+  return Number.isFinite(parsed)?parsed:null;
+ };
+ const assignIf=(field,aliases,convert=value=>value)=>{
+  const value=lookupValue(aliases);
+  if(value!=null&&data[field]==null)data[field]=convert(value);
+ };
+ assignIf("name",["name","nome","building_name","empreendimento"]);
+ assignIf("developer",["developer","developer_name","incorporadora","construtora","builder"]);
+ assignIf("address",["address","formatted_address","endereco"]);
+ assignIf("cep",["cep","zip_code","postal_code"]);
+ assignIf("neighborhood",["neighborhood","bairro"]);
+ assignIf("city",["city","cidade"]);
+ assignIf("state",["state","estado","uf"]);
+ assignIf("delivery_date",["delivery_date","data_entrega","previsao_entrega"]);
+ assignIf("total_units",["total_units","units_count","number_of_units","quantidade_unidades"],asNumber);
+ assignIf("towers",["towers","tower_count","number_of_towers","quantidade_torres"],asNumber);
+ assignIf("floors",["floors","floor_count","number_of_floors","quantidade_andares"],asNumber);
+ assignIf("land_area",["land_area","plot_area","site_area","area_terreno"],asNumber);
+ assignIf("starting_price",["starting_price","price_from","min_price","preco_inicial"],asNumber);
+ assignIf("built_area",["built_area","min_area","area_minima","minimum_area"],asNumber);
+ const amenityValues=[];
+ for(const obj of jsonObjects)for(const [key,value] of Object.entries(obj))if(/amenit|feature|leisure|lazer|diferencial/i.test(key)&&Array.isArray(value))amenityValues.push(...value);
+ if(amenityValues.length)data.amenities=[...new Set([...data.amenities,...amenityValues.map(v=>typeof v==="string"?v:(v?.name||v?.description||"")).filter(Boolean)])];
+ let officialFloorPlans=[];
+ try{
+  const query=new URLSearchParams();
+  ["520x280","1024x1024","2280x1800"].forEach(size=>query.append("dimensions[]",size));
+  const payload=await oruloJson("/api/portal/buildings/"+encodeURIComponent(id)+"/floor_plans?"+query.toString());
   officialFloorPlans=Array.isArray(payload?.floor_plans)?payload.floor_plans:[];
- }catch(error){planErrors.push("Endpoint oficial de plantas: "+(error.message||"não disponível"));}
+ }catch(error){planErrors.push("Plantas: "+error.message);}
  const planRows=officialFloorPlans.length?officialFloorPlans.map(item=>({
   url:item["2280x1800"]||item["1024x1024"]||item["520x280"],
   description:String(item.description||"Planta").trim(),
@@ -412,11 +470,13 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
    const {error}=await admin.storage.from("crm-site-assets").upload(path,img.buffer,{contentType:img.mime,upsert:true,cacheControl:"31536000"});
    if(error)throw error;
    const publicUrl=admin.storage.from("crm-site-assets").getPublicUrl(path).data.publicUrl;
-   const match=String(item.description||item.context||"").match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
+   const match=String(item.description||item.context||"").match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m\s*(?:²|2)/i);
    const area=match?Number(match[1].replace(/\./g,"").replace(",",".")):null;
    const descBedrooms=(item.description.match(/(\d+)\s*(?:dorm|quartos?)/i)||[])[1];
+   const descSuites=(item.description.match(/(\d+)\s*su[ií]tes?/i)||[])[1];
+   const descParking=(item.description.match(/(\d+)\s*vagas?/i)||[])[1];
    const spec=area?uniqueSpecs.find(x=>x.area===area):uniqueSpecs[data.plans.length];
-   data.plans.push({name:item.description||spec?.name||"Planta",area:area||spec?.area||null,bedrooms:descBedrooms?Number(descBedrooms):(spec?.bedrooms??null),suites:spec?.suites??null,parking:spec?.parking??null,bathrooms:null,floorplan_image_url:publicUrl,description:item.description||spec?.name||"Planta importada da Órulo",availability_status:"available"});
+   data.plans.push({name:item.description||spec?.name||"Planta",area:area||spec?.area||null,bedrooms:descBedrooms?Number(descBedrooms):(spec?.bedrooms??null),suites:descSuites?Number(descSuites):(spec?.suites??null),parking:descParking?Number(descParking):(spec?.parking??null),bathrooms:null,floorplan_image_url:publicUrl,description:item.description||spec?.name||"Planta importada da Órulo",availability_status:"available"});
   }catch(e){planErrors.push(String(item.description||item.url||"imagem").slice(0,100)+": "+(e.message||"falha ao importar")); }
  }
  const warnings=[];
