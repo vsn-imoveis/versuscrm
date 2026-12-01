@@ -369,11 +369,11 @@ async function importLaunchBook(req,res){
       description:description?plain(description):null
      };
      const address=field(["ENDEREÇO","ENDERECO"],"([^\n]+)");
-     const land=field(["ÁREA TERRENO","AREA TERRENO"],"([\\d.,]+\s*m(?:²|2)?)");
-     const towers=field(["TORRES"],"(\\d+)");
+     const land=field(["ÁREA TERRENO","AREA TERRENO"],"([\d.,]+\s*m(?:²|2)?)");
+     const towers=field(["TORRES"],"(\d+)");
      const floors=field(["PAVIMENTOS"],"([^\n]+)");
-     const unitsPerFloor=field(["UNIDADES POR ANDAR"],"(\\d+)");
-     const totalUnits=field(["TOTAL DE UNIDADES"],"(\\d+)");
+     const unitsPerFloor=field(["UNIDADES POR ANDAR"],"(\d+)");
+     const totalUnits=field(["TOTAL DE UNIDADES"],"(\d+)");
      const technical=[];
      if(address)data.address=address.replace(/\s*[–-]\s*.*$/,"").trim();
      if(land)data.land_area=numeric(land);
@@ -381,29 +381,31 @@ async function importLaunchBook(req,res){
      if(floors){const firstNumber=floors.match(/(\d+)/);if(firstNumber)data.floors=Number(firstNumber[1]);technical.push("Pavimentos: "+floors);}
      if(unitsPerFloor)technical.push("Unidades por andar: "+unitsPerFloor);
      if(totalUnits)data.total_units=numeric(totalUnits);
-     const section=(label,next)=>{const a=norm(normalized).indexOf(norm(label));if(a<0)return "";const b=next?norm(normalized).indexOf(norm(next),a+label.length):-1;return normalized.slice(a+label.length,b<0?Math.min(normalized.length,a+1800):b).replace(/^[\\s:]+/,"").trim();};
+     const normalizedForSections=norm(normalized);
+     const section=(label,next)=>{const a=normalizedForSections.indexOf(norm(label));if(a<0)return "";const b=next?normalizedForSections.indexOf(norm(next),a+label.length):-1;return normalized.slice(a+label.length,b<0?Math.min(normalized.length,a+1800):b).replace(/^[\s:]+/,"").trim();};
      const common=section("ÁREAS COMUNS","TIPO:");
      const amenityNames=["Hall Social","Espaço delivery","Salão de festas","Beauty room","Sala de massagem","Piscina coberta com raia de 25m","Piscina infantil coberta","Vitality pool","Recovery pool","Sauna a vapor","Sauna seca","Pilates","Fitness","Miniquadra infantil","Playground","Brinquedoteca","Sala de reunião","Espaço Omakase","Quadra de tênis rápida"];
      const foundAmenities=amenityNames.filter(x=>norm(common).includes(norm(x)));
-     const typeSection=section("TIPO:","REALIZAÇÃO:");
-     const plantSpecs=[];
-     const typeRe=/(TIPO|DUPLEX)\s*:?\s*([\s\S]*?)(?=REALIZAÇÃO|REALIZACAO|$)/i;
-     const typeMatch=normalized.match(typeRe);
-     const specSource=typeMatch?typeMatch[0]:normalized;
-     const specRe=/(TIPO|DUPLEX)\s*:?\s*([\s\S]*?)(?=REALIZAÇÃO|REALIZACAO|$)/i;
-     const rows=[...specSource.matchAll(/(\d{2,4}(?:[.,]\d{1,2})?)\s*M(?:²|2)\s*(?:-|–)?\s*(\\d+)\s*vagas?/gi)];
      const planLabels=[];
-     for(const m of rows){const area=Number(m[1].replace(".","").replace(",","."));const label=(m[0].toLowerCase().includes("duplex")||/DUPLEX/i.test(specSource.slice(Math.max(0,m.index-35),m.index))?"Duplex ":"Tipo ")+String(area).replace(".",",")+" m²";if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:Number(m[2]),label});}
+     for(const m of normalized.matchAll(/(TIPO|DUPLEX)[^\n]{0,100}?(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)[^\n]{0,70}?(\d+)\s*vagas?/gi)){
+      const area=Number(m[2].replace(".","").replace(",","."));const duplex=/duplex/i.test(m[1]);
+      if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:Number(m[3]),label:(duplex?"Duplex ":"Tipo ")+String(area).replace(".",",")+" m²"});
+     }
      if(!planLabels.length){
-      for(const m of normalized.matchAll(/(\d{2,4}(?:[.,]\d{1,2})?)\s*M(?:²|2)([^\n]{0,50})/gi)){const area=Number(m[1].replace(".","").replace(",","."));if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:numeric((m[2].match(/(\d+)\s*vagas?/i)||[])[1]),label:m[2].toLowerCase().includes("duplex")?"Duplex "+m[1]+" m²":"Planta "+m[1]+" m²"});}
+      for(const m of normalized.matchAll(/(duplex|tipo)?[^\n]{0,35}?(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)[^\n]{0,60}/gi)){
+       const area=Number(m[2].replace(".","").replace(",","."));if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:numeric((m[0].match(/(\d+)\s*vagas?/i)||[])[1]),label:/duplex/i.test(m[1]||m[0])?"Duplex "+m[2]+" m²":"Planta "+m[2]+" m²"});
+      }
      }
      const planLinks=[],seenPlans=new Set();
      const addPlan=(raw,ctx)=>{
-      let target;try{target=new URL(decode(String(raw||"").replace(/\\\\\\//g,"/")),downloaded.url);}catch(_){return;}
-      if(!/^https?:$/.test(target.protocol)||!/\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
+      let value=decode(String(raw||"").replace(/\\\//g,"/").replace(/&amp;/g,"&")).replace(/^url\(["']?|["']?\)$/g,"");
+      let target;try{target=new URL(value,downloaded.url);}catch(_){return;}
+      if(!/^https?:$/.test(target.protocol))return;
       const context=String(ctx||"");
-      if(!/plantas?|slide-plantas|data-metragem|floor.?plan/i.test(context+" "+target.href))return;
-      if(seenPlans.has(target.href))return;seenPlans.add(target.href);
+      const path=target.pathname.toLowerCase();
+      if(!/plantas?|slide-plantas|floor.?plan|data-metragem/i.test(context+" "+path))return;
+      if(seenPlans.has(target.href))return;
+      seenPlans.add(target.href);
       const metric=(context.match(/data-metragem=["']([^"']+)["']/i)||[])[1]||"";
       const alt=(context.match(/(?:alt|title)=["']([^"']+)["']/i)||[])[1]||"";
       const label=metric||alt||target.pathname.split("/").pop();
@@ -412,28 +414,21 @@ async function importLaunchBook(req,res){
       const spec=planLabels.find(x=>x.area===area);
       planLinks.push({target,label:spec?spec.label:label,area:area||spec?.area||null,parking:spec?.parking??null});
      };
-     // Prioriza imagens que estejam dentro do próprio bloco/slide da planta.
-     const blocks=html.match(/<[^>]+(?:class|id)=["'][^"']*(?:slide-plantas|plantas|floor.?plan)[^"']*["'][^>]*>[\s\S]*?(?=<\/(?:div|li|section)>)/gi)||[];
-     for(const block of blocks){
-      const urls=[...block.matchAll(/(?:src|data-src|data-lazy-src|data-original|background-image\s*:\s*url)\s*[:=]\s*["']?(?:url\()?["']?([^"')\s]+)["']?\)?/gi)];
-      for(const u of urls)addPlan(u[1],block);
-      const css=[...block.matchAll(/url\(["']?([^"')]+)["']?\)/gi)];
-      for(const u of css)addPlan(u[1],block);
+     // O site Lindenberg associa cada planta ao atributo data-metragem; procura os assets dentro do mesmo bloco.
+     const metricRe=/data-metragem=["']([^"']+)["']/gi;let metricMatch;
+     while((metricMatch=metricRe.exec(html))){
+      const from=Math.max(0,metricMatch.index-1800),to=Math.min(html.length,metricMatch.index+2600);
+      const context=html.slice(from,to);
+      const candidates=[...context.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)|(?:src|data-src|data-lazy-src|data-original)\s*=\s*["']([^"']+)["']/gi)];
+      for(const candidate of candidates)addPlan(candidate[1]||candidate[2],context);
      }
-     // Fallback semântico: URL só é aceita se o entorno imediato identifica uma planta.
-     const urlRe=/(?:https?:)?(?:\\\/\\\/|\/\/)[^"'<> \t\r\n]+?\.(?:jpe?g|png|webp|avif)(?:\?[^"'<> \t\r\n]*)?|\/[^"'<> \t\r\n]+?\.(?:jpe?g|png|webp|avif)(?:\?[^"'<> \t\r\n]*)?/gi;
-     let um;
-     while((um=urlRe.exec(html))){const from=Math.max(0,um.index-1600),to=Math.min(html.length,um.index+900);addPlan(um[0],html.slice(from,to));}
-     const plans=[],errors=[];
-     for(const item of planLinks.slice(0,20)){
-      try{
-       const image=await downloadImage(item.target);
-       const filePath=companyId+"/planta-link-"+Date.now()+"-"+require("node:crypto").randomUUID()+"."+image.ext;
-       const {error:upError}=await admin.storage.from("crm-site-assets").upload(filePath,image.buffer,{contentType:image.mime,upsert:false,cacheControl:"31536000"});
-       if(upError)throw upError;
-       const {data:{publicUrl}}=admin.storage.from("crm-site-assets").getPublicUrl(filePath);
-       plans.push({name:item.label||"Planta",area:item.area,bedrooms:null,suites:null,parking:item.parking,floorplan_image_url:publicUrl,description:item.label,availability_status:"available"});
-      }catch(error){errors.push(String(item.label||item.target.pathname).slice(0,100)+": "+error.message);}
+     // Fallback: imagens com caminho /plantas/ mesmo quando o HTML não expõe extensão no atributo.
+     const pathRe=/(https?:)?\/\/[^"'<> \t\r\n]+|\/[^"'<> \t\r\n]+/gi;let pathMatch;
+     while((pathMatch=pathRe.exec(html))){
+      const value=pathMatch[0];
+      if(!/\/plantas?\//i.test(value))continue;
+      const from=Math.max(0,pathMatch.index-1200),to=Math.min(html.length,pathMatch.index+1000);
+      addPlan(value,html.slice(from,to));
      }
      const realization=field(["REALIZAÇÃO","REALIZACAO"],"([^\n]+)");
      const incorporation=field(["INCORPORAÇÃO E CONSTRUÇÃO","INCORPORACAO E CONSTRUCAO"],"([^\n]+)");
