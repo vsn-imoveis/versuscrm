@@ -68,9 +68,18 @@ export default async function PublicLaunchPage({ params }: Props) {
   ].filter((x) => x[1] !== null && x[1] !== undefined && x[1] !== "");
   const price = launch.price || d.starting_price;
   return <main style={{minHeight:"100vh",background:"#fff",color:"#0b2940",fontFamily:"Arial, sans-serif"}}>
-    <header style={{height:76,background:"#061d2d",color:"#fff",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 5%",gap:16}}>
-      <a href={"/"+encodeURIComponent(slug)} style={{color:tenant.primary_color||"#d3aa62",font:"34px Georgia,serif",textDecoration:"none"}}>{tenant.name}</a>
-      {wa ? <a href={wa} target="_blank" rel="noreferrer" style={{background:"#d3aa62",color:"#061d2d",padding:"13px 20px",borderRadius:24,fontWeight:800,textDecoration:"none"}}>Fale pelo WhatsApp</a> : null}
+    <header className="site-header" style={{height:72,background:"#061d2d",color:"#fff",display:"flex",alignItems:"center",padding:"0 4.7%",gap:28}}>
+      <a className="brand" href={"/"+encodeURIComponent(slug)} aria-label={tenant.name} style={{width:112,minWidth:112,height:62,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",color:tenant.primary_color||"#d3aa62",textDecoration:"none",lineHeight:1}}>
+        {tenant.logo_url ? <img src={tenant.logo_url} alt={tenant.name} style={{maxWidth:112,maxHeight:54,objectFit:"contain"}}/> : <><b style={{font:"40px Georgia,serif",letterSpacing:-1}}>{tenant.name}</b><small style={{fontSize:7,letterSpacing:4,color:"#fff",marginTop:8}}>IMÓVEIS</small></>}
+      </a>
+      <form action={"/"+encodeURIComponent(slug)} method="get" className="header-search" style={{flex:1,maxWidth:720,margin:"0 auto",position:"relative"}}>
+        <input name="q" placeholder="Buscar imóvel — Bairro, cidade, código ou condomínio" style={{width:"100%",height:42,border:0,borderRadius:24,padding:"0 52px 0 20px",background:"#fff",color:"#263746",fontSize:13,outline:"none"}}/>
+        <button type="submit" aria-label="Buscar" style={{position:"absolute",right:5,top:5,width:32,height:32,border:0,borderRadius:"50%",background:tenant.primary_color||"#d3aa62",color:"#061d2d",fontSize:16,cursor:"pointer"}}>⌕</button>
+      </form>
+      <div className="header-actions" style={{display:"flex",alignItems:"center",gap:12}}>
+        {wa ? <a className="header-btn gold" href={wa} target="_blank" rel="noreferrer" style={{background:tenant.primary_color||"#d3aa62",color:"#111",textDecoration:"none",fontWeight:800,fontSize:12,padding:"12px 22px",borderRadius:24,whiteSpace:"nowrap"}}>Fale comigo</a> : <a href={"/"+encodeURIComponent(slug)} style={{color:"#fff",textDecoration:"none"}}>Início</a>}
+        <a className="header-btn login" href={"/"+encodeURIComponent(slug)} style={{color:"#fff",textDecoration:"none",fontWeight:800,fontSize:12,padding:"12px 4px",whiteSpace:"nowrap"}}>Entrar</a>
+      </div>
     </header>
     <div style={{maxWidth:1240,margin:"auto",padding:"28px 22px 80px"}}>
       <div style={{fontSize:12,color:"#7b8790",marginBottom:18}}><a href={"/"+encodeURIComponent(slug)} style={{color:"inherit"}}>Início</a>　›　Lançamentos　›　<strong>{launch.name}</strong></div>
@@ -117,6 +126,6 @@ export default async function PublicLaunchPage({ params }: Props) {
       </section>
     </div>
     <footer style={{background:"#061d2d",color:"#d8e0e5",padding:"28px 5%",fontSize:12}}>© {new Date().getFullYear()} {tenant.name}. Todos os direitos reservados.</footer>
-    <style>{`@media(max-width:760px){main>div>section:last-of-type{grid-template-columns:1fr!important}main>div>section:first-of-type{height:260px!important}main aside{position:static!important}main header{padding:0 16px!important}main header a:first-child{font-size:24px!important}}`}</style>
+    <style>{`@media(max-width:760px){main>div>section:last-of-type{grid-template-columns:1fr!important}main>div>section:first-of-type{height:260px!important}main aside{position:static!important}main header.site-header{padding:0 16px!important;gap:12px!important}main header .brand{width:76px!important;min-width:76px!important}main header .brand b{font-size:25px!important}main header .header-search{display:none}main header .header-actions{margin-left:auto}main header .header-btn{font-size:11px!important;padding:10px 12px!important}}`}</style>
   </main>;
 }
