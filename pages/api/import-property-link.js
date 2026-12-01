@@ -441,7 +441,8 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  assignIf("developer",["developer","developer_name","incorporadora","construtora","builder"]);
  assignIf("address",["address","formatted_address","endereco"]);
  assignIf("cep",["cep","zip_code","postal_code"]);
- assignIf("neighborhood",["neighborhood","bairro"]);
+ assignIf("neighborhood",["neighborhood","neighborhood_name","address_neighborhood","district","subdistrict","bairro","bairro_nome"]);
+ assignIf("region",["region","regional","zone","zona","administrative_region"]);
  assignIf("city",["city","cidade"]);
  assignIf("state",["state","estado","uf"]);
  // Normalize Órulo's one-line address, e.g. "Rua Michigan 575. Brooklin Paulista - São Paulo/SP".
