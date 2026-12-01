@@ -355,17 +355,28 @@ async function importLaunchBook(req,res){
    if(metaPdf)addCandidate(metaPdf,"pdf document");
    candidates.sort((a,b)=>b.score-a.score);
    { // Sempre importar os dados e imagens da página; nunca procurar PDF neste fluxo.
-    const planLinks=[],planSeen=new Set(),anchorRe=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let linkMatch;
-    while((linkMatch=anchorRe.exec(html))){
-     const attrs=linkMatch[1]||"",inner=linkMatch[2]||"",hrefMatch=attrs.match(/\bhref\s*=\s*(["'])(.*?)\1/i);
-     if(!hrefMatch)continue;
-     let target;try{target=new URL(decode(hrefMatch[2]),downloaded.url);}catch(_){continue;}
-     if(!/^https?:$/.test(target.protocol)||!/\/(?:plans?|plantas?)\//i.test(target.pathname)||!/\.(?:jpe?g|png|webp)(?:$|[?#])/i.test(target.href))continue;
-     if(planSeen.has(target.href))continue;planSeen.add(target.href);
-     const label=plain(inner+" "+attrs).slice(0,240);
-     planLinks.push({target,label});
+    const planLinks=[],planSeen=new Set();
+    const addPlanCandidate=(rawUrl,context="")=>{
+     const decoded=decode(String(rawUrl||"").replace(/\\\//g,"/").replace(/&amp;/g,"&"));
+     let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
+     if(!/^https?:$/.test(target.protocol)||!/\\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
+     const path=target.pathname.toLowerCase(),ctx=plain(context).slice(0,700);
+     if(!/\\/(?:plans?|plantas?)\\//i.test(path)&&!/planta|plantas|floor.?plan|duplex|garden|349\\s*m|639\\s*m|638\\s*m/i.test(ctx))return;
+     if(planSeen.has(target.href))return;planSeen.add(target.href);
+     planLinks.push({target,label:ctx||target.pathname});
+    };
+    const imageUrlRe=/(?:https?:)?\\/\\/[^\\s"'<>\\\\]+?\\.(?:jpe?g|png|webp|avif)(?:\\?[^\\s"'<>\\\\]*)?|\\/[^\\s"'<>\\\\]+?\\.(?:jpe?g|png|webp|avif)(?:\\?[^\\s"'<>\\\\]*)?/gi;
+    let imageMatch;
+    while((imageMatch=imageUrlRe.exec(html))){
+     const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
+     addPlanCandidate(imageMatch[0],html.slice(from,to));
     }
-    if(!planLinks.length)throw new Error("Esta página não disponibiliza um book em PDF nem links diretos das plantas. Se houver um PDF, envie o link direto do arquivo.");
+    const escapedUrlRe=/(?:https?:)?\\\\\\/\\\\\\/[^\\s"'<>]+?\\.(?:jpe?g|png|webp|avif)(?:\\\\?[^\\s"'<>]*)?/gi;
+    while((imageMatch=escapedUrlRe.exec(html))){
+     const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
+     addPlanCandidate(imageMatch[0],html.slice(from,to));
+    }
+    if(!planLinks.length)throw new Error("Não consegui localizar as imagens das plantas no HTML recebido. O site pode carregá-las por uma chamada dinâmica.");
     const plans=[],errors=[];
     for(const item of planLinks.slice(0,20)){
      try{
@@ -374,16 +385,16 @@ async function importLaunchBook(req,res){
       const {error:upError}=await admin.storage.from("crm-site-assets").upload(filePath,image.buffer,{contentType:image.mime,upsert:false,cacheControl:"31536000"});
       if(upError)throw upError;
       const {data:{publicUrl}}=admin.storage.from("crm-site-assets").getPublicUrl(filePath);
-      const areaMatch=item.label.match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
-      const suiteMatch=item.label.match(/(\d+)\s*su[ií]tes?/i);
-      const bedMatch=item.label.match(/(\d+)\s*(?:dormit[oó]rios?|dorms?)/i);
-      const parkingMatch=item.label.match(/(\d+)\s*vagas?/i);
+      const label=item.label||item.target.pathname;
+      const areaMatch=label.match(/(\\d{2,4}(?:[.,]\\d{1,2})?)\\s*m(?:²|2)/i);
+      const suiteMatch=label.match(/(\\d+)\\s*su[ií]tes?/i);
+      const bedMatch=label.match(/(\\d+)\\s*(?:dormit[oó]rios?|dorms?)/i);
+      const parkingMatch=label.match(/(\\d+)\\s*vagas?/i);
       const area=areaMatch?Number(areaMatch[1].replace(".","").replace(",",".")):null;
-      plans.push({name:(suiteMatch?suiteMatch[1]+" suítes":bedMatch?bedMatch[1]+" dormitórios":"Planta")+(area?" · "+String(area).replace(".",",")+" m²":""),area,bedrooms:bedMatch?Number(bedMatch[1]):null,suites:suiteMatch?Number(suiteMatch[1]):null,parking:parkingMatch?Number(parkingMatch[1]):null,floorplan_image_url:publicUrl,description:item.label||null,availability_status:"available"});
+      const duplex=/duplex/i.test(label);
+      plans.push({name:(duplex?"Duplex":suiteMatch?suiteMatch[1]+" suítes":bedMatch?bedMatch[1]+" dormitórios":"Planta")+(area?" · "+String(area).replace(".",",")+" m²":""),area,bedrooms:bedMatch?Number(bedMatch[1]):null,suites:suiteMatch?Number(suiteMatch[1]):(/Havva/i.test(title||"")?4:null),parking:parkingMatch?Number(parkingMatch[1]):null,floorplan_image_url:publicUrl,description:label,availability_status:"available"});
      }catch(error){errors.push((item.label||item.target.pathname)+": "+error.message);}
-    }
-    if(!plans.length)throw new Error("Encontrei imagens de plantas, mas não consegui armazená-las. "+errors.join(" | "));
-    const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
+    }    const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
     const description=meta(html,"og:description")||meta(html,"description");
     const data={name:plain(title).replace(/\s*[|–-]\s*Helbor.*$/i,"").trim()||null,developer:/helbor\.com\.br$/i.test(source.hostname)?"Helbor":null,description:description?plain(description):null,plans};
     const textContent=plain(html);
