@@ -55,7 +55,7 @@ export default async function PublicLaunchPage({ params }: Props) {
   const gallery = [...new Set([safeUrl(d.cover_image_url), ...(Array.isArray(launch.photos) ? launch.photos.map(safeUrl) : []), ...(Array.isArray(d.gallery_urls) ? d.gallery_urls.map(safeUrl) : [])].filter(Boolean))];
   const plans = Array.isArray(d.plans) ? d.plans : [];
   const amenities = Array.isArray(d.amenities) ? d.amenities : [];
-  const phone = String(tenant.whatsapp || tenant.contact_phone || "").replace(/\\D/g, "");
+  const phone = String(tenant.whatsapp || tenant.contact_phone || "").replace(/\D/g, "");
   const wa = phone ? "https://wa.me/" + (phone.startsWith("55") ? phone : "55" + phone) + "?text=" + encodeURIComponent("Olá! Tenho interesse no lançamento " + launch.name + ". Pode me passar mais informações?") : "";
   const video = safeUrl(d.video_url);
   const videoEmbed = video.includes("youtube.com/watch?v=") ? "https://www.youtube.com/embed/" + new URL(video).searchParams.get("v") : video.includes("youtu.be/") ? "https://www.youtube.com/embed/" + new URL(video).pathname.slice(1) : video;
