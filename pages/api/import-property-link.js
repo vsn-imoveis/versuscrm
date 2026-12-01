@@ -443,7 +443,20 @@ async function importLaunchBook(req,res){
      data.developer=realization||incorporation||null;
      const design=[incorporation&&"Incorporação e construção: "+incorporation,architecture&&"Arquitetura: "+architecture,landscaping&&"Paisagismo: "+landscaping,interiors&&"Interiores: "+interiors,technical.join(" · ")].filter(Boolean);
      if(design.length)data.description=[data.description,design.join("\n")].filter(Boolean).join("\n\n");
-     data.amenities=foundAmenities;
+     const amenityMap=[
+      ["Piscina adulto",["piscina coberta com raia de 25m","vitality pool","recovery pool"]],
+      ["Piscina infantil",["piscina infantil coberta"]],
+      ["Academia",["fitness","pilates"]],
+      ["Salão de festas",["salão de festas"]],
+      ["Espaço delivery",["espaço delivery"]],
+      ["Brinquedoteca",["brinquedoteca"]],
+      ["Playground",["playground","miniquadra infantil"]],
+      ["Sauna",["sauna a vapor","sauna seca"]],
+      ["Quadra esportiva",["quadra de tênis rápida"]]
+     ];
+     data.amenities=[...new Set(amenityMap.filter(([option,terms])=>terms.some(term=>foundAmenities.some(x=>norm(x)===norm(term)))).map(([option])=>option))];
+     const extraCommon=foundAmenities.length?"Áreas comuns do empreendimento: "+foundAmenities.join(", "):"";
+     if(extraCommon)data.description=[data.description,extraCommon].filter(Boolean).join("\n\n");
      data.plans=plans;
     return send(res,200,{sourceType:"plans",fileName:plain(title)||"Importação por link",data,planCount:plans.length,errors});
    }
