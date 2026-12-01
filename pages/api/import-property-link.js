@@ -400,12 +400,15 @@ async function importLaunchBook(req,res){
        if(spec){planLinks[i].label=spec.label;planLinks[i].area=spec.area;planLinks[i].parking=spec.parking;planLinks[i].suites=spec.suites;}
       }
      }
+     const plantHeading=norm(normalized).indexOf("plantas");
+     const tourHeading=norm(normalized).indexOf("tour virtual",plantHeading+1);
+     const plantText=plantHeading>=0?normalized.slice(plantHeading,tourHeading>plantHeading?tourHeading:undefined):normalized;
      const planSpecs=[];
      const planSpecRe=/(Garden|Duplex|Tipo|Apartamento|Planta)?[^\n]{0,45}?(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)(?:\s*(?:privativos?|de área))?/gi;
-     for(const m of normalized.matchAll(planSpecRe)){
+     for(const m of plantText.matchAll(planSpecRe)){
       const area=Number(m[2].replace(".","").replace(",","."));if(!Number.isFinite(area)||area<20||area>3000)continue;
-      const around=normalized.slice(Math.max(0,m.index-100),Math.min(normalized.length,m.index+180));
-      const kind=(m[1]||(/duplex/i.test(around)?"Duplex":/garden/i.test(around)?"Garden":"Planta")).trim();
+      const around=plantText.slice(Math.max(0,m.index-100),Math.min(plantText.length,m.index+180));
+      const kind=/duplex[^\\n]{0,35}inferior/i.test(around)?"Duplex inferior":/duplex[^\\n]{0,35}superior/i.test(around)?"Duplex superior":(m[1]||(/duplex/i.test(around)?"Duplex":/garden/i.test(around)?"Garden":"Planta")).trim();
       const suites=numeric((around.match(/(\d+)\s*su[ií]tes?/i)||[])[1]);
       const parking=numeric((around.match(/(\d+)\s*vagas?/i)||[])[1]);
       const spec={area,kind,suites,parking,label:kind+" "+String(area).replace(".",",")+" m²"};
