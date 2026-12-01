@@ -291,7 +291,7 @@ async function fetchRemoteBuffer(target,maxBytes,redirects=0){
    if(length>maxBytes){rp.resume();return reject(new Error("O arquivo excede o limite de "+Math.round(maxBytes/1024/1024)+" MB."));}
    const chunks=[];let size=0;
    rp.on("data",chunk=>{size+=chunk.length;if(size>maxBytes){rq.destroy(new Error("O arquivo excede o limite de "+Math.round(maxBytes/1024/1024)+" MB."));rp.destroy();}else chunks.push(chunk);});
-   rp.on("end",()=>resolve({buffer:Buffer.concat(chunks),type,url:target}));
+   rp.on("end",()=>resolve({buffer:Buffer.concat(chunks),type,url:target,headers:rp.headers}));
    rp.on("error",reject);
   });
   rq.on("timeout",()=>rq.destroy(new Error("Tempo limite ao baixar o arquivo.")));
@@ -375,7 +375,8 @@ async function importLaunchBook(req,res){
 
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Método não permitido."});
- if(req.body?.action==="import_images")return importImages(req,res);\n if(req.body?.action==="import_launch_pdf"||req.body?.action==="delete_launch_pdf")return importLaunchBook(req,res);
+ if(req.body?.action==="import_images")return importImages(req,res);
+ if(req.body?.action==="import_launch_pdf"||req.body?.action==="delete_launch_pdf")return importLaunchBook(req,res);
  try{
   const raw=String(req.body?.url||"").trim();let u;try{u=new URL(raw);}catch(_){return send(res,400,{error:"Informe um link válido."});}
   if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return send(res,400,{error:"O link deve usar HTTP ou HTTPS."});
