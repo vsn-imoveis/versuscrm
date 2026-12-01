@@ -396,7 +396,10 @@ async function processLaunchPdf(file){
  }catch(err){console.error(err);$('#pdfStatus').textContent='Não foi possível concluir a leitura do PDF';$('#pdfPercent').textContent='';$('#pdfNotice').textContent=err.message||String(err);$('#pdfResult').hidden=false;}
 }
 function applyParsedPdf(){
- if(!parsedPdfData)return;const f=$('#launchForm'),d=parsedPdfData.data,filled=[];
+ if(!parsedPdfData)return;
+ // Compatibilidade: versões anteriores guardavam {errors:[]} em planImages, mas o fluxo usa array.
+ if(!Array.isArray(parsedPdfData.planImages)){parsedPdfData.planImageErrors=parsedPdfData.planImageErrors||(parsedPdfData.planImages&&Array.isArray(parsedPdfData.planImages.errors)?parsedPdfData.planImages.errors:[]);parsedPdfData.planImages=[];}
+ const f=$('#launchForm'),d=parsedPdfData.data,filled=[];
  const allowed=['name','developer','address','cep','neighborhood','city','state','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price','land_area','built_area'];
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($$('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
