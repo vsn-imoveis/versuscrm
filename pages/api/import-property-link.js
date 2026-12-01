@@ -488,7 +488,7 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  if(launchDateValue)data.launch_date=parseOruloDate(launchDateValue);
  if(deliveryDateValue)data.delivery_date=parseOruloDate(deliveryDateValue);
  assignIf("launch_date",["launch_date","launch_at","launching_date","launching_at","release_date","data_lancamento","date_launch"],parseOruloDate);
- assignIf("delivery_date",["delivery_date","delivery_at","expected_delivery_date","estimated_delivery_date","handover_date","data_entrega","previsao_entrega"],parseOruloDate);
+ assignIf("delivery_date",["delivery_date","delivery_at","expected_delivery_date","estimated_delivery_date","handover_date","opening_date","data_entrega","previsao_entrega"],parseOruloDate);
  assignIf("total_units",["total_units","units_count","number_of_units","quantidade_unidades"],asNumber);
  assignIf("towers",["towers","tower_count","number_of_towers","quantidade_torres"],asNumber);
  assignIf("floors",["floors","floor_count","number_of_floors","quantidade_andares"],asNumber);
