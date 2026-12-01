@@ -356,27 +356,27 @@ async function importLaunchBook(req,res){
    candidates.sort((a,b)=>b.score-a.score);
    { // Sempre importar os dados e imagens da página; nunca procurar PDF neste fluxo.
     const planLinks=[],planSeen=new Set();
-    const addPlanCandidate=(rawUrl,context="")=>{
-     const decoded=decode(String(rawUrl||"").replace(/\\\//g,"/").replace(/&amp;/g,"&"));
-     let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
-     if(!/^https?:$/.test(target.protocol)||!/\\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
-     const path=target.pathname.toLowerCase(),ctx=plain(context).slice(0,700);
-     if(!/\\/(?:plans?|plantas?)\\//i.test(path)&&!/planta|plantas|floor.?plan|duplex|garden|349\\s*m|639\\s*m|638\\s*m/i.test(ctx))return;
-     if(planSeen.has(target.href))return;planSeen.add(target.href);
-     planLinks.push({target,label:ctx||target.pathname});
-    };
-    const imageUrlRe=/(?:https?:)?\/\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?|\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?/gi;
-    let imageMatch;
-    while((imageMatch=imageUrlRe.exec(html))){
-     const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
-     addPlanCandidate(imageMatch[0],html.slice(from,to));
-    }
-    const escapedUrlRe=/(?:https?:)?\\\/\\\/[^\s"'<>]+?\.(?:jpe?g|png|webp|avif)(?:\\?[^\s"'<>]*)?/gi;
-    while((imageMatch=escapedUrlRe.exec(html))){
-     const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
-     addPlanCandidate(imageMatch[0],html.slice(from,to));
-    }
-    if(!planLinks.length)throw new Error("Não consegui localizar as imagens das plantas no HTML recebido. O site pode carregá-las por uma chamada dinâmica.");
+     const addPlanCandidate=(rawUrl,context="")=>{
+      const decoded=decode(String(rawUrl||"").replace(/\\\//g,"/").replace(/&amp;/g,"&"));
+      let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
+      if(!/^https?:$/.test(target.protocol)||!/\\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
+      const path=target.pathname.toLowerCase(),ctx=plain(context).slice(0,700);
+      if(!/\/(?:plans?|plantas?)\//i.test(path)&&!/planta|plantas|floor.?plan|duplex|garden|349\s*m|639\s*m|638\s*m/i.test(ctx))return;
+      if(planSeen.has(target.href))return;planSeen.add(target.href);
+      planLinks.push({target,label:ctx||target.pathname});
+     };
+     const imageUrlRe=/(?:https?:)?\/\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?|\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?/gi;
+     let imageMatch;
+     while((imageMatch=imageUrlRe.exec(html))){
+      const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
+      addPlanCandidate(imageMatch[0],html.slice(from,to));
+     }
+     const escapedUrlRe=/(?:https?:)?\\\/\\\/[^\s"'<>]+?\.(?:jpe?g|png|webp|avif)(?:\\?[^\s"'<>]*)?/gi;
+     while((imageMatch=escapedUrlRe.exec(html))){
+      const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
+      addPlanCandidate(imageMatch[0],html.slice(from,to));
+     }
+     if(!planLinks.length)throw new Error("Não consegui localizar as imagens das plantas no HTML recebido. O site pode carregá-las por uma chamada dinâmica.");
     const plans=[],errors=[];
     for(const item of planLinks.slice(0,20)){
      try{
