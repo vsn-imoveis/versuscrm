@@ -387,6 +387,19 @@ async function importLaunchBook(req,res){
     const description=meta(html,"og:description")||meta(html,"description");
     const data={name:plain(title).replace(/\s*[|–-]\s*Helbor.*$/i,"").trim()||null,developer:/helbor\.com\.br$/i.test(source.hostname)?"Helbor":null,description:description?plain(description):null,plans};
     const textContent=plain(html);
+    // Converte apenas diferenciais explicitamente encontrados no conteúdo da página para as opções do formulário.
+    const amenityRules=[
+     ["Piscina adulto",/heated\\s+pool|piscina(?:\\s+adult[oa])?/i],
+     ["Piscina infantil",/piscina\\s+infantil|kids\\s+pool/i],
+     ["Academia",/\\bfitness\\b|\\bacademia\\b|fitness\\s+center/i],
+     ["Salão de festas",/sal[aã]o\\s+de\\s+festas|party\\s+room/i],
+     ["Espaço gourmet",/espa[cç]o\\s+gourmet|gourmet\\s+(?:lounge|room|terrace)|\\bgourmet\\b/i],
+     ["Brinquedoteca",/brinquedoteca|kids?\\s+area|children.?s\\s+area/i],
+     ["Playground",/playground/i],
+     ["Sauna",/\\bsauna\\b/i],
+     ["Spa",/\\bspa\\b/i]
+    ];
+    data.amenities=amenityRules.filter(([,re])=>re.test(textContent)).map(([name])=>name);
     const addressMatch=textContent.match(/((?:Rua|Avenida|Av\.?|Alameda|Praça)\s+[^|]{4,100})\s*\|\s*([A-ZÀ-Ú][^|]{2,60})/i);
     if(addressMatch){data.address=addressMatch[1].trim();data.neighborhood=addressMatch[2].trim();}
     if(/São Paulo/i.test(textContent)){data.city="São Paulo";data.state="SP";}
