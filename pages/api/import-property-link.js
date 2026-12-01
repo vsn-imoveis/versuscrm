@@ -359,7 +359,7 @@ async function importLaunchBook(req,res){
      const addPlanCandidate=(rawUrl,context="")=>{
       const decoded=decode(String(rawUrl||"").replace(/\\\//g,"/").replace(/&amp;/g,"&"));
       let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
-      if(!/^https?:$/.test(target.protocol)||!/\\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
+      if(!/^https?:$/.test(target.protocol)||! /\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
       const path=target.pathname.toLowerCase(),ctx=plain(context).slice(0,700);
       if(!/\/(?:plans?|plantas?)\//i.test(path)&&!/planta|plantas|floor.?plan|duplex|garden|349\s*m|639\s*m|638\s*m/i.test(ctx))return;
       if(planSeen.has(target.href))return;planSeen.add(target.href);
