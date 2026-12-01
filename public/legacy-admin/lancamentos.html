@@ -467,10 +467,11 @@ $('#importPdfLink').addEventListener('click',async()=>{
  let parsed;try{parsed=new URL(raw);}catch(_){status.textContent='Informe um endereço válido, começando com https:// ou http://.';status.classList.add('error');return;}
  if(!['http:','https:'].includes(parsed.protocol)){status.textContent='O link precisa começar com http:// ou https://.';status.classList.add('error');return;}
  btn.disabled=true;btn.textContent='Localizando o PDF...';status.classList.remove('error');status.textContent='Acessando o endereço e procurando o book em PDF...';
- let uploadedPath='';
+ let uploadedPath='',cleanupToken='';
  try{
   const {data:{session}}=await db.auth.getSession();
   if(!session?.access_token)throw new Error('Sua sessão expirou. Entre novamente no painel.');
+  cleanupToken=session.access_token;
   const response=await fetch('/api/import-property-link',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'import_launch_pdf',url:raw,companyId:window.__VERSUS_TENANT__?.companyId})});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||'Não foi possível localizar o PDF neste link.');
@@ -487,7 +488,10 @@ $('#importPdfLink').addEventListener('click',async()=>{
   await processLaunchPdf(file);
   if(uploadedPath){fetch('/api/import-property-link',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'delete_launch_pdf',companyId:window.__VERSUS_TENANT__?.companyId,path:uploadedPath})}).catch(()=>{});uploadedPath='';}
  }catch(err){console.error('Importação de PDF por link:',err);status.textContent=err.message||'Falha ao importar o PDF pelo link.';status.classList.add('error');}
- finally{btn.disabled=false;btn.innerHTML='<i class="fa fa-download"></i> Importar pelo link';}
+ finally{
+  if(uploadedPath&&cleanupToken){fetch('/api/import-property-link',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cleanupToken},body:JSON.stringify({action:'delete_launch_pdf',companyId:window.__VERSUS_TENANT__?.companyId,path:uploadedPath})}).catch(()=>{});}
+  btn.disabled=false;btn.innerHTML='<i class="fa fa-download"></i> Importar pelo link';
+ }
 });
 $('#pdfDrop').addEventListener('dragover',e=>{e.preventDefault();$('#pdfDrop').classList.add('dragover');});
 $('#pdfDrop').addEventListener('dragleave',()=>$('#pdfDrop').classList.remove('dragover'));
