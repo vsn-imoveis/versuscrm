@@ -418,7 +418,7 @@ function applyParsedPdf(){
  }
  const gallery=(parsedPdfData.galleryImages||[]).map(x=>x.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\\n');const status=f.querySelector('[data-file-status="gallery_files"]');if(status)status.textContent=gallery.length+' imagens extraídas do PDF e adicionadas à galeria.';}
  const cover=parsedPdfData.galleryImages?.[0]?.url;if(cover&&!val(f,'cover_image_url'))f.elements.namedItem('cover_image_url').value=cover;
- message($('#formMsg'),'PDF analisado e aplicado automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
+ message($('#formMsg'),'Importação analisada e aplicada automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
  const importedPlans=Array.isArray(d.plans)?d.plans:[];
  const linked=importedPlans.filter(p=>p.floorplan_image_url||(parsedPdfData.planImages||[]).some(img=>Number(img.page)===Number(p.source_page))).length;
  const extractionErrors=parsedPdfData.planImages?.errors||[];
@@ -476,6 +476,21 @@ $('#importPdfLink').addEventListener('click',async()=>{
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||'Não foi possível localizar o PDF neste link.');
   uploadedPath=payload.path||'';
+  if(payload.sourceType==='plans'){
+   const plans=Array.isArray(payload.data?.plans)?payload.data.plans:[];
+   if(!plans.length)throw new Error('A página foi acessada, mas não encontramos plantas para importar.');
+   parsedPdfData={data:payload.data,planImages:{errors:payload.errors||[]},galleryImages:[],pagesRead:0,pagesWithText:0,chars:0,areas:plans.filter(p=>p.area).length,plans:plans.length,amenities:0};
+   $('#pdfFileName').textContent=payload.fileName||'Página do empreendimento';
+   $('#pdfSummary').textContent=plans.length+' plantas encontradas · imagens importadas diretamente da página';
+   $('#pdfPages').textContent='Importação por link';
+   $('#pdfMetrics').innerHTML=[['Plantas importadas',plans.length],['Imagens vinculadas',plans.filter(p=>p.floorplan_image_url).length],['Áreas identificadas',plans.filter(p=>p.area).length],['Dados do empreendimento',Object.entries(payload.data||{}).filter(([k,v])=>k!=='plans'&&v).length],['Falhas', (payload.errors||[]).length]].map(x=>'<div class="pdf-metric"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+   $('#pdfResult').hidden=false;
+   applyParsedPdf();
+   pdfSetProgress(100,'Importação por link concluída: '+plans.length+' plantas processadas.');
+   status.textContent='Página importada. '+plans.length+' plantas e imagens foram adicionadas ao cadastro.';
+   if(payload.errors?.length)status.textContent+=' Algumas imagens não puderam ser importadas: '+payload.errors.join(' | ');
+   return;
+  }
   status.textContent='PDF localizado: '+(payload.fileName||'book.pdf')+'. Baixando para análise...';
   const pdfResponse=await fetch(payload.signedUrl);
   if(!pdfResponse.ok)throw new Error('O PDF foi localizado, mas não foi possível baixá-lo para leitura.');
