@@ -299,7 +299,7 @@ async function fetchRemoteBuffer(target,maxBytes,redirects=0){
  });
 }
 
-async function importOruloLaunchPage({html,downloaded,source,companyId,admin}){
+async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin}){
  const id=(source.pathname.match(/(?:empreendimentos\/|\/a\/[^/]+\/)(\d+)/i)||source.pathname.match(/(\d+)/)||[])[1]||null;
  const decodeText=v=>plain(String(v||"").replace(/<br\s*\/?>/gi,"\n"));
  const text=decodeText(html.replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/section|\/tr|\/article)\b[^>]*>/gi,"\n"));
@@ -465,7 +465,7 @@ async function importLaunchBook(req,res){
    if(!/html|xhtml/i.test(downloaded.type))throw new Error("O endereço não retornou um PDF nem uma página com link para o PDF.");
    if(downloaded.buffer.length>4*1024*1024)throw new Error("A página do empreendimento é muito grande para analisar.");
    const html=downloaded.buffer.toString("utf8");
-   if(/(^|\.)orulo\.com\.br$/i.test(source.hostname))return await importOruloLaunchPage({html,downloaded,source,companyId,admin});
+   if(/(^|\.)orulo\.com\.br$/i.test(source.hostname))return await importOruloLaunchPage({res,html,downloaded,source,companyId,admin});
    const candidates=[],seen=new Set();
    const addCandidate=(rawHref,context="")=>{
     const decoded=decode(rawHref);let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
