@@ -57,8 +57,8 @@ async function importImages(req,res){
  if(!authorization.startsWith("Bearer "))return send(res,401,{error:"Sessão não autenticada."});
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const anon=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
- const service=process.env.SUPABASE_SERVICE_ROLE_KEY;
- if(!url||!anon||!service)return send(res,503,{error:"Configuração do Supabase incompleta."});
+ const service=process.env.SUPABASE_SECRET_KEY;
+ if(!url||!anon||!service)return send(res,503,{error:!service?"Configure SUPABASE_SECRET_KEY nas variáveis de ambiente da Vercel usando uma Secret API Key do Supabase.": "Configuração do Supabase incompleta."});
  const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:authorization}}});
  const {data:{user},error:authError}=await auth.auth.getUser();
  if(authError||!user)return send(res,401,{error:"Sessão expirada. Entre novamente."});
@@ -303,7 +303,7 @@ async function importLaunchBook(req,res){
  if(!authorization.startsWith("Bearer "))return send(res,401,{error:"Sessão não autenticada."});
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const anon=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
- const service=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ const service=process.env.SUPABASE_SECRET_KEY;
  if(!supabaseUrl||!anon||!service)return send(res,503,{error:"Configuração do Supabase incompleta."});
  const auth=createClient(supabaseUrl,anon,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:authorization}}});
  const {data:{user},error:authError}=await auth.auth.getUser();
