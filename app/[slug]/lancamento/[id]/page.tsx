@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getPublicTenant } from "@/lib/tenant";
 import { createClient } from "@supabase/supabase-js";
 
 type Props = { params: Promise<{ slug: string; id: string }> };
@@ -12,19 +11,27 @@ type Launch = {
 };
 
 async function loadLaunch(slug: string, id: string) {
-  const tenant = await getPublicTenant(slug);
-  if (!tenant) return { tenant: null, launch: null };
-  // A página é pública. Não reutilize os cookies do painel: uma sessão
-  // autenticada sem membership pode perder acesso à policy pública (anon).
+  // Toda a leitura pública usa o mesmo cliente anônimo, sem cookies do painel.
+  // Isso evita que a sessão autenticada interfira nas políticas públicas do Supabase.
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !supabaseKey) throw new Error("Supabase público não configurado para a página do lançamento.");
   const supabase = createClient(supabaseUrl, supabaseKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
+  const { data: tenantData, error: tenantError } = await supabase.rpc("get_public_tenant_by_slug", { p_slug: slug });
+  if (tenantError) {
+    console.error("[public-launch] tenant lookup failed", { slug, code: tenantError.code, message: tenantError.message });
+    throw new Error("Não foi possível carregar os dados públicos da imobiliária.");
+  }
+  const tenant = Array.isArray(tenantData) ? tenantData[0] : tenantData;
+  if (!tenant || tenant.status !== "active") return { tenant: null, launch: null };
   const { data, error } = await supabase.from("crm_launches").select("*")
     .eq("company_id", tenant.id).eq("id", id).eq("published", true).maybeSingle();
-  if (error) console.error("[public-launch]", { slug, id, message: error.message });
+  if (error) {
+    console.error("[public-launch] launch lookup failed", { slug, id, code: error.code, message: error.message });
+    throw new Error("Não foi possível carregar os dados públicos do lançamento.");
+  }
   return { tenant, launch: (data as Launch | null) ?? null };
 }
 const money = (v: unknown) => {
