@@ -440,6 +440,20 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  assignIf("neighborhood",["neighborhood","bairro"]);
  assignIf("city",["city","cidade"]);
  assignIf("state",["state","estado","uf"]);
+ // Normalize Órulo's one-line address, e.g. "Rua Michigan 575. Brooklin Paulista - São Paulo/SP".
+ const rawAddress=String(data.address||"").replace(/\s+/g," ").trim();
+ if(rawAddress){
+  const match=rawAddress.match(/^(.+?)\s+(\d+[A-Za-z]?)\s*[,.]\s*(.+?)\s*[-–]\s*(.+?)\/([A-Za-z]{2})$/);
+  if(match){
+   data.address=match[1].trim()+", "+match[2].trim();
+   if(!data.neighborhood)data.neighborhood=match[3].trim();
+   if(!data.city)data.city=match[4].trim();
+   if(!data.state)data.state=match[5].toUpperCase();
+  }else{
+   const streetNumber=rawAddress.match(/^((?:Rua|Avenida|Av\.?|Alameda|Travessa|Estrada|Praça|Rodovia)\s+.+?)\s+(\d+[A-Za-z]?)\b/i);
+   if(streetNumber)data.address=streetNumber[1].trim()+", "+streetNumber[2];
+  }
+ }
  assignIf("delivery_date",["delivery_date","data_entrega","previsao_entrega"]);
  assignIf("total_units",["total_units","units_count","number_of_units","quantidade_unidades"],asNumber);
  assignIf("towers",["towers","tower_count","number_of_towers","quantidade_torres"],asNumber);
