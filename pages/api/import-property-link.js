@@ -469,10 +469,15 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
   }
  }
  const parseOruloDate=(value)=>{
-  const raw=String(value||"").trim();
-  let m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(value==null||value==="")return null;
+  if(typeof value==="number"){
+   const date=new Date(value>100000000000?value:value*1000);
+   return Number.isNaN(date.getTime())?null:date.toISOString().slice(0,10);
+  }
+  const raw=String(value).trim();
+  let m=raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
-  m=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  m=raw.match(/(\d{4})-(\d{2})-(\d{2})/);
   return m?m[1]+"-"+m[2]+"-"+m[3]:null;
  };
  const launchDateMatch=flatPageText.match(/lançamento\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
@@ -481,7 +486,8 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  const deliveryDateValue=deliveryDateMatch?.[1]||valueAfter(["Entrega"]);
  if(launchDateValue)data.launch_date=parseOruloDate(launchDateValue);
  if(deliveryDateValue)data.delivery_date=parseOruloDate(deliveryDateValue);
- assignIf("delivery_date",["delivery_date","data_entrega","previsao_entrega"],parseOruloDate);
+ assignIf("launch_date",["launch_date","launch_at","launching_date","launching_at","release_date","data_lancamento","date_launch"],parseOruloDate);
+ assignIf("delivery_date",["delivery_date","delivery_at","expected_delivery_date","estimated_delivery_date","handover_date","data_entrega","previsao_entrega"],parseOruloDate);
  assignIf("total_units",["total_units","units_count","number_of_units","quantidade_unidades"],asNumber);
  assignIf("towers",["towers","tower_count","number_of_towers","quantidade_torres"],asNumber);
  assignIf("floors",["floors","floor_count","number_of_floors","quantidade_andares"],asNumber);
