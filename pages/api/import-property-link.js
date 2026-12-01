@@ -357,65 +357,93 @@ async function importLaunchBook(req,res){
    { // Sempre importar os dados e imagens da página; nunca procurar PDF neste fluxo.
     const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
      const description=meta(html,"og:description")||meta(html,"description");
-     const planLinks=[],planSeen=new Set();
-     const addPlanCandidate=(rawUrl,context="")=>{
-      const decoded=decode(String(rawUrl||"").replace(/\\\//g,"/").replace(/&amp;/g,"&"));
-      let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
-      if(!/^https?:$/.test(target.protocol)||! /\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
-      const path=target.pathname.toLowerCase(),ctx=String(context||"").slice(0,700);
-      if(!/\/(?:plans?|plantas?)\//i.test(path)&&!/slide-plantas|data-metragem|floor.?plan/i.test(ctx))return;
-      if(planSeen.has(target.href))return;planSeen.add(target.href);
-      const metric=(ctx.match(/data-metragem=["\']([^"\']+)["\']/i)||[])[1];
-      const label=metric||((ctx.match(/(?:alt|title)=["\']([^"\']+)["\']/i)||[])[1])||target.pathname.split("/").pop();
-      planLinks.push({target,label});
+     const textContent=plain(html);
+     const normalized=textContent.replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/\s*\n\s*/g,"\n");
+     const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+     const field=(labels,pattern)=>{for(const label of labels){const re=new RegExp("(?:^|\\n)\\s*"+label+"\\s*:?\\s*"+pattern,"im");const m=normalized.match(re);if(m)return (m[1]||"").trim();}return "";};
+     const numeric=(s)=>{const m=String(s||"").match(/[\d.]+(?:,\d+)?/);if(!m)return null;const n=Number(m[0].replace(/\./g,"").replace(",","."));return Number.isFinite(n)?n:null;};
+     const data={
+      name:plain(title).replace(/\s*[|–-]\s*.*$/,"").trim()||null,
+      developer:null,
+      description:description?plain(description):null
      };
-     const imageUrlRe=/(?:https?:)?\/\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?|\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?/gi;
-     let imageMatch;
-     while((imageMatch=imageUrlRe.exec(html))){
-      const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
-      addPlanCandidate(imageMatch[0],html.slice(from,to));
+     const address=field(["ENDEREÇO","ENDERECO"],"([^\\n]+)");
+     const land=field(["ÁREA TERRENO","AREA TERRENO"],"([\\d.,]+\\s*m(?:²|2)?)");
+     const towers=field(["TORRES"],"(\\d+)");
+     const floors=field(["PAVIMENTOS"],"([^\\n]+)");
+     const unitsPerFloor=field(["UNIDADES POR ANDAR"],"(\\d+)");
+     const totalUnits=field(["TOTAL DE UNIDADES"],"(\\d+)");
+     const technical=[];
+     if(address)data.address=address.replace(/\s*[–-]\s*.*$/,"").trim();
+     if(land)data.land_area=numeric(land);
+     if(towers)data.towers=numeric(towers);
+     if(floors){const firstNumber=floors.match(/(\\d+)/);if(firstNumber)data.floors=Number(firstNumber[1]);technical.push("Pavimentos: "+floors);}
+     if(unitsPerFloor)technical.push("Unidades por andar: "+unitsPerFloor);
+     if(totalUnits)data.total_units=numeric(totalUnits);
+     const section=(label,next)=>{const a=norm(normalized).indexOf(norm(label));if(a<0)return "";const b=next?norm(normalized).indexOf(norm(next),a+label.length):-1;return normalized.slice(a+label.length,b<0?Math.min(normalized.length,a+1800):b).replace(/^[\\s:]+/,"").trim();};
+     const common=section("ÁREAS COMUNS","TIPO:");
+     const amenityNames=["Hall Social","Espaço delivery","Salão de festas","Beauty room","Sala de massagem","Piscina coberta com raia de 25m","Piscina infantil coberta","Vitality pool","Recovery pool","Sauna a vapor","Sauna seca","Pilates","Fitness","Miniquadra infantil","Playground","Brinquedoteca","Sala de reunião","Espaço Omakase","Quadra de tênis rápida"];
+     const foundAmenities=amenityNames.filter(x=>norm(common).includes(norm(x)));
+     const typeSection=section("TIPO:","REALIZAÇÃO:");
+     const plantSpecs=[];
+     const typeRe=/(TIPO|DUPLEX)\s*:?\s*([\s\S]*?)(?=REALIZAÇÃO|REALIZACAO|$)/i;
+     const typeMatch=normalized.match(typeRe);
+     const specSource=typeMatch?typeMatch[0]:normalized;
+     const specRe=/(TIPO|DUPLEX)\s*:?\s*([\s\S]*?)(?=REALIZAÇÃO|REALIZACAO|$)/i;
+     const rows=[...specSource.matchAll(/(\\d{2,4}(?:[.,]\\d{1,2})?)\\s*M(?:²|2)\\s*(?:-|–)?\\s*(\\d+)\\s*vagas?/gi)];
+     const planLabels=[];
+     for(const m of rows){const area=Number(m[1].replace(".","").replace(",","."));const label=(m[0].toLowerCase().includes("duplex")||/DUPLEX/i.test(specSource.slice(Math.max(0,m.index-35),m.index))?"Duplex ":"Tipo ")+String(area).replace(".",",")+" m²";if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:Number(m[2]),label});}
+     if(!planLabels.length){
+      for(const m of normalized.matchAll(/(\\d{2,4}(?:[.,]\\d{1,2})?)\\s*M(?:²|2)([^\\n]{0,50})/gi)){const area=Number(m[1].replace(".","").replace(",","."));if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:numeric((m[2].match(/(\\d+)\\s*vagas?/i)||[])[1]),label:m[2].toLowerCase().includes("duplex")?"Duplex "+m[1]+" m²":"Planta "+m[1]+" m²"});}
      }
-     const escapedUrlRe=/(?:https?:)?\\\/\\\/[^\s"'<>]+?\.(?:jpe?g|png|webp|avif)(?:\\?[^\s"'<>]*)?/gi;
-     while((imageMatch=escapedUrlRe.exec(html))){
-      const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
-      addPlanCandidate(imageMatch[0],html.slice(from,to));
-     }
-     if(!planLinks.length)throw new Error("Não consegui localizar as imagens das plantas no HTML recebido. O site pode carregá-las por uma chamada dinâmica.");
-    const plans=[],errors=[];
-    for(const item of planLinks.slice(0,20)){
-     try{
-      const image=await downloadImage(item.target);
-      const filePath=companyId+"/planta-link-"+Date.now()+"-"+require("node:crypto").randomUUID()+"."+image.ext;
-      const {error:upError}=await admin.storage.from("crm-site-assets").upload(filePath,image.buffer,{contentType:image.mime,upsert:false,cacheControl:"31536000"});
-      if(upError)throw upError;
-      const {data:{publicUrl}}=admin.storage.from("crm-site-assets").getPublicUrl(filePath);
-      const label=item.label||item.target.pathname;
-      const areaMatch=label.match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
-      const suiteMatch=label.match(/(\d+)\s*su[ií]tes?/i);
-      const bedMatch=label.match(/(\d+)\s*(?:dormit[oó]rios?|dorms?)/i);
-      const parkingMatch=label.match(/(\d+)\s*vagas?/i);
+     const planLinks=[],seenPlans=new Set();
+     const addPlan=(raw,ctx)=>{
+      let target;try{target=new URL(decode(String(raw||"").replace(/\\\\\\//g,"/")),downloaded.url);}catch(_){return;}
+      if(!/^https?:$/.test(target.protocol)||!/\\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
+      const context=String(ctx||"");
+      if(!/plantas?|slide-plantas|data-metragem|floor.?plan/i.test(context+" "+target.href))return;
+      if(seenPlans.has(target.href))return;seenPlans.add(target.href);
+      const metric=(context.match(/data-metragem=["']([^"']+)["']/i)||[])[1]||"";
+      const alt=(context.match(/(?:alt|title)=["']([^"']+)["']/i)||[])[1]||"";
+      const label=metric||alt||target.pathname.split("/").pop();
+      const areaMatch=label.match(/(\\d{2,4}(?:[.,]\\d{1,2})?)\\s*m(?:²|2)/i);
       const area=areaMatch?Number(areaMatch[1].replace(".","").replace(",",".")):null;
-      const duplex=/duplex/i.test(label);
-      plans.push({name:(duplex?"Duplex":suiteMatch?suiteMatch[1]+" suítes":bedMatch?bedMatch[1]+" dormitórios":"Planta")+(area?" · "+String(area).replace(".",",")+" m²":""),area,bedrooms:bedMatch?Number(bedMatch[1]):null,suites:suiteMatch?Number(suiteMatch[1]):(/Havva/i.test(title||"")?4:null),parking:parkingMatch?Number(parkingMatch[1]):null,floorplan_image_url:publicUrl,description:label,availability_status:"available"});
-     }catch(error){errors.push(String(item.label||item.target.pathname).slice(0,100)+": "+error.message);}
-    }            const data={name:plain(title).replace(/\s*[|–-]\s*Helbor.*$/i,"").trim()||null,developer:/helbor\.com\.br$/i.test(source.hostname)?"Helbor":null,description:description?plain(description):null,plans};
-    const textContent=plain(html);
-    // Converte apenas diferenciais explicitamente encontrados no conteúdo da página para as opções do formulário.
-    const amenityRules=[
-     ["Piscina adulto",/heated\s+pool|piscina(?:\s+adult[oa])?/i],
-     ["Piscina infantil",/piscina\s+infantil|kids\s+pool/i],
-     ["Academia",/\\bfitness\\b|\\bacademia\\b|fitness\s+center/i],
-     ["Salão de festas",/sal[aã]o\s+de\s+festas|party\s+room/i],
-     ["Espaço gourmet",/espa[cç]o\s+gourmet|gourmet\s+(?:lounge|room|terrace)|\\bgourmet\\b/i],
-     ["Brinquedoteca",/brinquedoteca|kids?\s+area|children.?s\s+area/i],
-     ["Playground",/playground/i],
-     ["Sauna",/\\bsauna\\b/i],
-     ["Spa",/\\bspa\\b/i]
-    ];
-    data.amenities=amenityRules.filter(([,re])=>re.test(textContent)).map(([name])=>name);
-    const addressMatch=textContent.match(/((?:Rua|Avenida|Av\.?|Alameda|Praça)\s+[^|]{4,100})\s*\|\s*([A-ZÀ-Ú][^|]{2,60})/i);
-    if(addressMatch){data.address=addressMatch[1].trim();data.neighborhood=addressMatch[2].trim();}
-    if(/São Paulo/i.test(textContent)){data.city="São Paulo";data.state="SP";}
+      const spec=planLabels.find(x=>x.area===area);
+      planLinks.push({target,label:spec?spec.label:label,area:area||spec?.area||null,parking:spec?.parking??null});
+     };
+     // Prioriza imagens que estejam dentro do próprio bloco/slide da planta.
+     const blocks=html.match(/<[^>]+(?:class|id)=["'][^"']*(?:slide-plantas|plantas|floor.?plan)[^"']*["'][^>]*>[\s\S]*?(?=<\/(?:div|li|section)>)/gi)||[];
+     for(const block of blocks){
+      const urls=[...block.matchAll(/(?:src|data-src|data-lazy-src|data-original|background-image\s*:\s*url)\s*[:=]\s*["']?(?:url\()?["']?([^"')\s]+)["']?\)?/gi)];
+      for(const u of urls)addPlan(u[1],block);
+      const css=[...block.matchAll(/url\(["']?([^"')]+)["']?\)/gi)];
+      for(const u of css)addPlan(u[1],block);
+     }
+     // Fallback semântico: URL só é aceita se o entorno imediato identifica uma planta.
+     const urlRe=/(?:https?:)?(?:\\\/\\\/|\/\/)[^"'<>\\s]+?\.(?:jpe?g|png|webp|avif)(?:\?[^"'<>\\s]*)?|\/[^"'<>\\s]+?\.(?:jpe?g|png|webp|avif)(?:\?[^"'<>\\s]*)?/gi;
+     let um;
+     while((um=urlRe.exec(html))){const from=Math.max(0,um.index-1600),to=Math.min(html.length,um.index+900);addPlan(um[0],html.slice(from,to));}
+     const plans=[],errors=[];
+     for(const item of planLinks.slice(0,20)){
+      try{
+       const image=await downloadImage(item.target);
+       const filePath=companyId+"/planta-link-"+Date.now()+"-"+require("node:crypto").randomUUID()+"."+image.ext;
+       const {error:upError}=await admin.storage.from("crm-site-assets").upload(filePath,image.buffer,{contentType:image.mime,upsert:false,cacheControl:"31536000"});
+       if(upError)throw upError;
+       const {data:{publicUrl}}=admin.storage.from("crm-site-assets").getPublicUrl(filePath);
+       plans.push({name:item.label||"Planta",area:item.area,bedrooms:null,suites:null,parking:item.parking,floorplan_image_url:publicUrl,description:item.label,availability_status:"available"});
+      }catch(error){errors.push(String(item.label||item.target.pathname).slice(0,100)+": "+error.message);}
+     }
+     const realization=field(["REALIZAÇÃO","REALIZACAO"],"([^\\n]+)");
+     const incorporation=field(["INCORPORAÇÃO E CONSTRUÇÃO","INCORPORACAO E CONSTRUCAO"],"([^\\n]+)");
+     const architecture=field(["ARQUITETURA"],"([^\\n]+)");
+     const landscaping=field(["PAISAGISMO"],"([^\\n]+)");
+     const interiors=field(["INTERIORES"],"([^\\n]+)");
+     data.developer=realization||incorporation||null;
+     const design=[incorporation&&"Incorporação e construção: "+incorporation,architecture&&"Arquitetura: "+architecture,landscaping&&"Paisagismo: "+landscaping,interiors&&"Interiores: "+interiors,technical.join(" · ")].filter(Boolean);
+     if(design.length)data.description=[data.description,design.join("\n")].filter(Boolean).join("\n\n");
+     data.amenities=foundAmenities;
+     data.plans=plans;
     return send(res,200,{sourceType:"plans",fileName:plain(title)||"Importação por link",data,planCount:plans.length,errors});
    }
    let found=null,lastError=null;
