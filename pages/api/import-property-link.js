@@ -300,28 +300,27 @@ async function fetchRemoteBuffer(target,maxBytes,redirects=0){
 }
 
 async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin}){
- const id=(source.pathname.match(/(?:empreendimentos\\/|\\/a\\/[^/]+\\/)(\\d+)/i)||source.pathname.match(/(\\d+)/)||[])[1]||null;
+ const id=(source.pathname.match(/(?:empreendimentos\/|\/a\/[^/]+\/)(\d+)/i)||source.pathname.match(/(\d+)/)||[])[1]||null;
  // A página Órulo entrega a ficha completa em chunks do Next.js Flight.
  // Decodifica os chunks e recupera o objeto building mesmo quando a API pública falha.
  const extractFlightBuilding=(markup)=>{
-  const chunks=[];const push=/self\\.__next_f\\.push\\(\\s*(\\[[\\s\\S]*?\\])\\s*\\)\\s*;?/g;let match;
+  const chunks=[];const push=/self\.__next_f\.push\(\s*(\[[\s\S]*?\])\s*\)\s*;?/g;let match;
   while((match=push.exec(markup))){try{const row=JSON.parse(match[1]);if(Array.isArray(row))for(const item of row)if(typeof item==="string")chunks.push(item);}catch(_){}}
-  const sourceText=chunks.join("\\n");
-  const markers=[/"building"\\s*:\\s*/g, /\\"building\\"\\s*:\\s*/g];
-  const parseAt=(start)=>{
-   let i=start;while(/\\s/.test(sourceText[i]||""))i++;
-   if(sourceText[i]!=="{")return null;
+  const sourceText=chunks.join("\n");
+  const markers=/"building"\s*:\s*/g;
+  let m;
+  while((m=markers.exec(sourceText))){
+   let i=m.index+m[0].length;while(/\s/.test(sourceText[i]||""))i++;
+   if(sourceText[i]!=="{")continue;
    let depth=0,inString=false,escaped=false;
    for(let j=i;j<sourceText.length;j++){
     const ch=sourceText[j];
-    if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}
+    if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
     if(ch==='"'){inString=true;continue;}
     if(ch==="{")depth++;
-    else if(ch==="}"&&--depth===0){try{return JSON.parse(sourceText.slice(i,j+1));}catch(_){return null;}}
+    else if(ch==="}"){depth--;if(depth===0){try{const value=JSON.parse(sourceText.slice(i,j+1));if(value&&typeof value==="object"&&value.id)return value;}catch(_){}break;}}
    }
-   return null;
-  };
-  for(const marker of markers){marker.lastIndex=0;let m;while((m=marker.exec(sourceText))){const value=parseAt(m.index+m[0].length);if(value&&typeof value==="object"&&value.id)return value;}}
+  }
   return null;
  };
  const flightBuilding=extractFlightBuilding(html);
