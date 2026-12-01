@@ -97,7 +97,7 @@ body.vsn-sidebar-collapsed .sidebar-sub a:before{content:none!important}
  <div class="import-source link-source"><div class="source-title"><i class="fa fa-link"></i><div><b>Importar por link</b><small>Cole o link do book ou da página do empreendimento</small></div></div>
   <label for="launchPdfUrl">Link do PDF ou da página</label><input id="launchPdfUrl" type="url" placeholder="https://site.com.br/empreendimento ou book.pdf" autocomplete="url">
   <button type="button" class="primary" id="importPdfLink"><i class="fa fa-download"></i> Importar pelo link</button>
-  <small>Vamos localizar o PDF no endereço informado e usar o mesmo processamento inteligente.</small>
+  <small>Vamos ler a página do empreendimento, identificar os dados e importar as imagens das plantas.</small>
   <div id="linkImportStatus" class="link-import-status" aria-live="polite"></div>
  </div>
 </div>
@@ -469,7 +469,7 @@ $('#importPdfLink').addEventListener('click',async()=>{
  if(!raw){status.textContent='Cole o link do PDF ou da página do empreendimento.';status.classList.add('error');input.focus();return;}
  let parsed;try{parsed=new URL(raw);}catch(_){status.textContent='Informe um endereço válido, começando com https:// ou http://.';status.classList.add('error');return;}
  if(!['http:','https:'].includes(parsed.protocol)){status.textContent='O link precisa começar com http:// ou https://.';status.classList.add('error');return;}
- btn.disabled=true;btn.textContent='Localizando o PDF...';status.classList.remove('error');status.textContent='Acessando o endereço e procurando o book em PDF...';
+ btn.disabled=true;btn.textContent='Lendo página...';status.classList.remove('error');status.textContent='Acessando o site e identificando plantas e imagens do empreendimento...';
  let uploadedPath='',cleanupToken='';
  try{
   const {data:{session}}=await db.auth.getSession();
