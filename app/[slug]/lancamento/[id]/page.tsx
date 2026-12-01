@@ -37,7 +37,7 @@ async function loadLaunch(slug: string, requested: string) {
   const requestedCode = isUuid ? "" : cleanRequested.split("-")[0];
   let query = supabase.from("crm_launches").select("*")
     .eq("company_id", tenant.id).eq("published", true);
-  query = isUuid ? query.eq("id", cleanRequested) : query.eq("code", requestedCode);
+  query = isUuid ? query.eq("id", cleanRequested) : query.ilike("code", requestedCode);
   const { data, error } = await query.maybeSingle();
   if (error) {
     console.error("[public-launch] launch lookup failed", { slug, requested, code: error.code, message: error.message });
