@@ -82,9 +82,9 @@ export default async function PublicLaunchPage({ params }: Props) {
   ].filter((x) => x[1] !== null && x[1] !== undefined && x[1] !== "");
   const price = launch.price || d.starting_price;
   return <main style={{minHeight:"100vh",background:"#fff",color:"#0b2940",fontFamily:"Arial, sans-serif"}}>
-    <header className="site-header" style={{height:72,background:"#061d2d",color:"#fff",display:"flex",alignItems:"center",padding:"0 4.7%",gap:28}}>
-      <a className="brand" href={"/"+encodeURIComponent(slug)} aria-label={tenant.name} style={{width:112,minWidth:112,height:62,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",color:tenant.primary_color||"#d3aa62",textDecoration:"none",lineHeight:1}}>
-        {tenant.logo_url ? <img src={tenant.logo_url} alt={tenant.name} style={{maxWidth:112,maxHeight:54,objectFit:"contain"}}/> : <><b style={{font:"40px Georgia,serif",letterSpacing:-1}}>{tenant.name}</b><small style={{fontSize:7,letterSpacing:4,color:"#fff",marginTop:8}}>IMÓVEIS</small></>}
+    <header className="site-header" style={{minHeight:82,height:"auto",background:"#061d2d",color:"#fff",display:"flex",alignItems:"center",padding:"8px 4.7%",gap:28,boxSizing:"border-box"}}>
+      <a className="brand" href={"/"+encodeURIComponent(slug)} aria-label={tenant.name} style={{width:200,minWidth:200,height:66,display:"flex",flexDirection:"column",alignItems:"flex-start",justifyContent:"center",color:tenant.primary_color||"#d3aa62",textDecoration:"none",lineHeight:.92,overflow:"hidden"}}>
+        {tenant.logo_url ? <img src={tenant.logo_url} alt={tenant.name} style={{display:"block",width:"100%",maxWidth:190,maxHeight:64,objectFit:"contain",objectPosition:"left center"}}/> : <><b style={{font:"32px Georgia,serif",letterSpacing:-.8,maxWidth:190,whiteSpace:"normal"}}>{tenant.name}</b><small style={{fontSize:7,letterSpacing:4,color:"#fff",marginTop:5}}>IMÓVEIS</small></>}
       </a>
       <form action={"/"+encodeURIComponent(slug)} method="get" className="header-search" style={{flex:1,maxWidth:720,margin:"0 auto",position:"relative"}}>
         <input name="q" placeholder="Buscar imóvel — Bairro, cidade, código ou condomínio" style={{width:"100%",height:42,border:0,borderRadius:24,padding:"0 52px 0 20px",background:"#fff",color:"#263746",fontSize:13,outline:"none"}}/>
