@@ -361,24 +361,24 @@ async function importLaunchBook(req,res){
      const visibleText=decode(html.replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/section|\/tr)\b[^>]*>/gi,"\n").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," "));
      const normalized=visibleText.replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/ *\n */g,"\n");
      const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-     const field=(labels,pattern)=>{for(const label of labels){const re=new RegExp("(?:^|\\n)\\s*"+label+"\\s*:?\\s*"+pattern,"im");const m=normalized.match(re);if(m)return (m[1]||"").trim();}return "";};
+     const field=(labels,pattern)=>{for(const label of labels){const re=new RegExp("(?:^|\\n)\s*"+label+"\s*:?\s*"+pattern,"im");const m=normalized.match(re);if(m)return (m[1]||"").trim();}return "";};
      const numeric=(s)=>{const m=String(s||"").match(/[\d.]+(?:,\d+)?/);if(!m)return null;const n=Number(m[0].replace(/\./g,"").replace(",","."));return Number.isFinite(n)?n:null;};
      const data={
       name:plain(title).replace(/\s*[|–-]\s*.*$/,"").trim()||null,
       developer:null,
       description:description?plain(description):null
      };
-     const address=field(["ENDEREÇO","ENDERECO"],"([^\\n]+)");
-     const land=field(["ÁREA TERRENO","AREA TERRENO"],"([\\d.,]+\\s*m(?:²|2)?)");
+     const address=field(["ENDEREÇO","ENDERECO"],"([^\n]+)");
+     const land=field(["ÁREA TERRENO","AREA TERRENO"],"([\\d.,]+\s*m(?:²|2)?)");
      const towers=field(["TORRES"],"(\\d+)");
-     const floors=field(["PAVIMENTOS"],"([^\\n]+)");
+     const floors=field(["PAVIMENTOS"],"([^\n]+)");
      const unitsPerFloor=field(["UNIDADES POR ANDAR"],"(\\d+)");
      const totalUnits=field(["TOTAL DE UNIDADES"],"(\\d+)");
      const technical=[];
      if(address)data.address=address.replace(/\s*[–-]\s*.*$/,"").trim();
      if(land)data.land_area=numeric(land);
      if(towers)data.towers=numeric(towers);
-     if(floors){const firstNumber=floors.match(/(\\d+)/);if(firstNumber)data.floors=Number(firstNumber[1]);technical.push("Pavimentos: "+floors);}
+     if(floors){const firstNumber=floors.match(/(\d+)/);if(firstNumber)data.floors=Number(firstNumber[1]);technical.push("Pavimentos: "+floors);}
      if(unitsPerFloor)technical.push("Unidades por andar: "+unitsPerFloor);
      if(totalUnits)data.total_units=numeric(totalUnits);
      const section=(label,next)=>{const a=norm(normalized).indexOf(norm(label));if(a<0)return "";const b=next?norm(normalized).indexOf(norm(next),a+label.length):-1;return normalized.slice(a+label.length,b<0?Math.min(normalized.length,a+1800):b).replace(/^[\\s:]+/,"").trim();};
@@ -391,23 +391,23 @@ async function importLaunchBook(req,res){
      const typeMatch=normalized.match(typeRe);
      const specSource=typeMatch?typeMatch[0]:normalized;
      const specRe=/(TIPO|DUPLEX)\s*:?\s*([\s\S]*?)(?=REALIZAÇÃO|REALIZACAO|$)/i;
-     const rows=[...specSource.matchAll(/(\\d{2,4}(?:[.,]\\d{1,2})?)\\s*M(?:²|2)\\s*(?:-|–)?\\s*(\\d+)\\s*vagas?/gi)];
+     const rows=[...specSource.matchAll(/(\d{2,4}(?:[.,]\d{1,2})?)\s*M(?:²|2)\s*(?:-|–)?\s*(\\d+)\s*vagas?/gi)];
      const planLabels=[];
      for(const m of rows){const area=Number(m[1].replace(".","").replace(",","."));const label=(m[0].toLowerCase().includes("duplex")||/DUPLEX/i.test(specSource.slice(Math.max(0,m.index-35),m.index))?"Duplex ":"Tipo ")+String(area).replace(".",",")+" m²";if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:Number(m[2]),label});}
      if(!planLabels.length){
-      for(const m of normalized.matchAll(/(\\d{2,4}(?:[.,]\\d{1,2})?)\\s*M(?:²|2)([^\\n]{0,50})/gi)){const area=Number(m[1].replace(".","").replace(",","."));if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:numeric((m[2].match(/(\\d+)\\s*vagas?/i)||[])[1]),label:m[2].toLowerCase().includes("duplex")?"Duplex "+m[1]+" m²":"Planta "+m[1]+" m²"});}
+      for(const m of normalized.matchAll(/(\d{2,4}(?:[.,]\d{1,2})?)\s*M(?:²|2)([^\n]{0,50})/gi)){const area=Number(m[1].replace(".","").replace(",","."));if(!planLabels.some(x=>x.area===area))planLabels.push({area,parking:numeric((m[2].match(/(\d+)\s*vagas?/i)||[])[1]),label:m[2].toLowerCase().includes("duplex")?"Duplex "+m[1]+" m²":"Planta "+m[1]+" m²"});}
      }
      const planLinks=[],seenPlans=new Set();
      const addPlan=(raw,ctx)=>{
       let target;try{target=new URL(decode(String(raw||"").replace(/\\\\\\//g,"/")),downloaded.url);}catch(_){return;}
-      if(!/^https?:$/.test(target.protocol)||!/\\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
+      if(!/^https?:$/.test(target.protocol)||!/\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
       const context=String(ctx||"");
       if(!/plantas?|slide-plantas|data-metragem|floor.?plan/i.test(context+" "+target.href))return;
       if(seenPlans.has(target.href))return;seenPlans.add(target.href);
       const metric=(context.match(/data-metragem=["']([^"']+)["']/i)||[])[1]||"";
       const alt=(context.match(/(?:alt|title)=["']([^"']+)["']/i)||[])[1]||"";
       const label=metric||alt||target.pathname.split("/").pop();
-      const areaMatch=label.match(/(\\d{2,4}(?:[.,]\\d{1,2})?)\\s*m(?:²|2)/i);
+      const areaMatch=label.match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
       const area=areaMatch?Number(areaMatch[1].replace(".","").replace(",",".")):null;
       const spec=planLabels.find(x=>x.area===area);
       planLinks.push({target,label:spec?spec.label:label,area:area||spec?.area||null,parking:spec?.parking??null});
@@ -421,7 +421,7 @@ async function importLaunchBook(req,res){
       for(const u of css)addPlan(u[1],block);
      }
      // Fallback semântico: URL só é aceita se o entorno imediato identifica uma planta.
-     const urlRe=/(?:https?:)?(?:\\\/\\\/|\/\/)[^"'<>\\s]+?\.(?:jpe?g|png|webp|avif)(?:\?[^"'<>\\s]*)?|\/[^"'<>\\s]+?\.(?:jpe?g|png|webp|avif)(?:\?[^"'<>\\s]*)?/gi;
+     const urlRe=/(?:https?:)?(?:\\\/\\\/|\/\/)[^"'<> \t\r\n]+?\.(?:jpe?g|png|webp|avif)(?:\?[^"'<> \t\r\n]*)?|\/[^"'<> \t\r\n]+?\.(?:jpe?g|png|webp|avif)(?:\?[^"'<> \t\r\n]*)?/gi;
      let um;
      while((um=urlRe.exec(html))){const from=Math.max(0,um.index-1600),to=Math.min(html.length,um.index+900);addPlan(um[0],html.slice(from,to));}
      const plans=[],errors=[];
@@ -435,11 +435,11 @@ async function importLaunchBook(req,res){
        plans.push({name:item.label||"Planta",area:item.area,bedrooms:null,suites:null,parking:item.parking,floorplan_image_url:publicUrl,description:item.label,availability_status:"available"});
       }catch(error){errors.push(String(item.label||item.target.pathname).slice(0,100)+": "+error.message);}
      }
-     const realization=field(["REALIZAÇÃO","REALIZACAO"],"([^\\n]+)");
-     const incorporation=field(["INCORPORAÇÃO E CONSTRUÇÃO","INCORPORACAO E CONSTRUCAO"],"([^\\n]+)");
-     const architecture=field(["ARQUITETURA"],"([^\\n]+)");
-     const landscaping=field(["PAISAGISMO"],"([^\\n]+)");
-     const interiors=field(["INTERIORES"],"([^\\n]+)");
+     const realization=field(["REALIZAÇÃO","REALIZACAO"],"([^\n]+)");
+     const incorporation=field(["INCORPORAÇÃO E CONSTRUÇÃO","INCORPORACAO E CONSTRUCAO"],"([^\n]+)");
+     const architecture=field(["ARQUITETURA"],"([^\n]+)");
+     const landscaping=field(["PAISAGISMO"],"([^\n]+)");
+     const interiors=field(["INTERIORES"],"([^\n]+)");
      data.developer=realization||incorporation||null;
      const design=[incorporation&&"Incorporação e construção: "+incorporation,architecture&&"Arquitetura: "+architecture,landscaping&&"Paisagismo: "+landscaping,interiors&&"Interiores: "+interiors,technical.join(" · ")].filter(Boolean);
      if(design.length)data.description=[data.description,design.join("\n")].filter(Boolean).join("\n\n");
