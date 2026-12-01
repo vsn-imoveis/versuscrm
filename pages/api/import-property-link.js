@@ -445,7 +445,8 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  if(rawAddress){
   const match=rawAddress.match(/^(.+?)\s+(\d+[A-Za-z]?)\s*[,.]\s*(.+?)\s*[-–]\s*(.+?)\/([A-Za-z]{2})$/);
   if(match){
-   data.address=match[1].trim()+", "+match[2].trim();
+   data.address=match[1].trim();
+   if(!data.number)data.number=match[2].trim();
    if(!data.neighborhood)data.neighborhood=match[3].trim();
    if(!data.city)data.city=match[4].trim();
    if(!data.state)data.state=match[5].toUpperCase();
