@@ -355,15 +355,19 @@ async function importLaunchBook(req,res){
    if(metaPdf)addCandidate(metaPdf,"pdf document");
    candidates.sort((a,b)=>b.score-a.score);
    { // Sempre importar os dados e imagens da página; nunca procurar PDF neste fluxo.
-    const planLinks=[],planSeen=new Set();
+    const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
+     const description=meta(html,"og:description")||meta(html,"description");
+     const planLinks=[],planSeen=new Set();
      const addPlanCandidate=(rawUrl,context="")=>{
       const decoded=decode(String(rawUrl||"").replace(/\\\//g,"/").replace(/&amp;/g,"&"));
       let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
       if(!/^https?:$/.test(target.protocol)||! /\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
-      const path=target.pathname.toLowerCase(),ctx=plain(context).slice(0,700);
+      const path=target.pathname.toLowerCase(),ctx=String(context||"").slice(0,700);
       if(!/\/(?:plans?|plantas?)\//i.test(path)&&!/planta|plantas|floor.?plan|duplex|garden|349\s*m|639\s*m|638\s*m/i.test(ctx))return;
       if(planSeen.has(target.href))return;planSeen.add(target.href);
-      planLinks.push({target,label:ctx||target.pathname});
+      const metric=(ctx.match(/data-metragem=["\']([^"\']+)["\']/i)||[])[1];
+      const label=metric||((ctx.match(/(?:alt|title)=["\']([^"\']+)["\']/i)||[])[1])||target.pathname.split("/").pop();
+      planLinks.push({target,label});
      };
      const imageUrlRe=/(?:https?:)?\/\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?|\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?/gi;
      let imageMatch;
@@ -394,9 +398,7 @@ async function importLaunchBook(req,res){
       const duplex=/duplex/i.test(label);
       plans.push({name:(duplex?"Duplex":suiteMatch?suiteMatch[1]+" suítes":bedMatch?bedMatch[1]+" dormitórios":"Planta")+(area?" · "+String(area).replace(".",",")+" m²":""),area,bedrooms:bedMatch?Number(bedMatch[1]):null,suites:suiteMatch?Number(suiteMatch[1]):(/Havva/i.test(title||"")?4:null),parking:parkingMatch?Number(parkingMatch[1]):null,floorplan_image_url:publicUrl,description:label,availability_status:"available"});
      }catch(error){errors.push((item.label||item.target.pathname)+": "+error.message);}
-    }    const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
-    const description=meta(html,"og:description")||meta(html,"description");
-    const data={name:plain(title).replace(/\s*[|–-]\s*Helbor.*$/i,"").trim()||null,developer:/helbor\.com\.br$/i.test(source.hostname)?"Helbor":null,description:description?plain(description):null,plans};
+    }            const data={name:plain(title).replace(/\s*[|–-]\s*Helbor.*$/i,"").trim()||null,developer:/helbor\.com\.br$/i.test(source.hostname)?"Helbor":null,description:description?plain(description):null,plans};
     const textContent=plain(html);
     // Converte apenas diferenciais explicitamente encontrados no conteúdo da página para as opções do formulário.
     const amenityRules=[
