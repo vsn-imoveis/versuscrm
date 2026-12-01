@@ -440,6 +440,21 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  };
  collectObjects(buildingPayload);
  collectObjects(flightBuilding);
+ // O objeto address da Órulo é estruturado: area representa o bairro exibido na ficha.
+ const oruloAddress=flightBuilding?.address&&typeof flightBuilding.address==="object"?flightBuilding.address:{};
+ const oruloArea=String(oruloAddress.area||oruloAddress.neighborhood||oruloAddress.district||"").trim();
+ const oruloRegion=String(oruloAddress.region||oruloAddress.regional||oruloAddress.zone||"").trim();
+ if(oruloArea){
+  if(!data.neighborhood)data.neighborhood=oruloArea;
+  // Em endereços como "Brooklin Paulista", a região comercial é "Brooklin".
+  if(!data.region&&/^brooklin\\s+paulista$/i.test(oruloArea))data.region="Brooklin";
+ }
+ if(oruloRegion&&!data.region)data.region=oruloRegion;
+ if(oruloAddress.street&&!data.address)data.address=String(oruloAddress.street).trim();
+ if(oruloAddress.number&&!data.number)data.number=String(oruloAddress.number).trim();
+ if(oruloAddress.zip_code&&!data.cep)data.cep=String(oruloAddress.zip_code).trim();
+ if(oruloAddress.city&&!data.city)data.city=String(oruloAddress.city).trim();
+ if(oruloAddress.state&&!data.state)data.state=String(oruloAddress.state).trim();
  const keyNorm=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/gi,"").toLowerCase();
  const lookupValue=(aliases)=>{
   const keys=new Set(aliases.map(keyNorm));
