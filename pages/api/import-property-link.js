@@ -407,16 +407,17 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  for(const item of planRows.slice(0,30)){
   try{
    const img=await downloadImage(new URL(item.url));
-   const path=companyId+"/orulo-floorplan-"+(id||"building")+"-"+(item.id||require("node:crypto").randomUUID())+"."+img.ext;
-   const {error}=await admin.storage.from("crm-site-assets").upload(path,img.buffer,{contentType:img.mime,upsert:false,cacheControl:"31536000"});
+   const safePlanId=String(item.id||require("node:crypto").randomUUID()).replace(/[^a-zA-Z0-9_-]/g,"");
+   const path=companyId+"/orulo-floorplan-"+(id||"building")+"-"+safePlanId+"."+img.ext;
+   const {error}=await admin.storage.from("crm-site-assets").upload(path,img.buffer,{contentType:img.mime,upsert:true,cacheControl:"31536000"});
    if(error)throw error;
    const publicUrl=admin.storage.from("crm-site-assets").getPublicUrl(path).data.publicUrl;
    const match=(item.context+" "+item.url.pathname).match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
    const area=match?Number(match[1].replace(/\./g,"").replace(",",".")):null;
-   const descBedrooms=(item.description.match(/(\\d+)\\s*(?:dorm|quartos?)/i)||[])[1];
+   const descBedrooms=(item.description.match(/(\d+)\s*(?:dorm|quartos?)/i)||[])[1];
    const spec=area?uniqueSpecs.find(x=>x.area===area):uniqueSpecs[data.plans.length];
    data.plans.push({name:item.description||spec?.name||"Planta",area:area||spec?.area||null,bedrooms:descBedrooms?Number(descBedrooms):(spec?.bedrooms??null),suites:spec?.suites??null,parking:spec?.parking??null,bathrooms:null,floorplan_image_url:publicUrl,description:item.description||spec?.name||"Planta importada da Órulo",availability_status:"available"});
-  }catch(e){planErrors.push((item.url.pathname||"imagem")+": "+(e.message||"falha ao importar")); }
+  }catch(e){planErrors.push(String(item.description||item.url||"imagem").slice(0,100)+": "+(e.message||"falha ao importar")); }
  }
  const warnings=[];
  if(!data.plans.length)warnings.push("Não foi possível obter imagens de plantas pelo endpoint público da Órulo nem pela página do empreendimento.");
