@@ -100,7 +100,7 @@ export default async function PublicLaunchPage({ params }: Props) {
       {gallery.length ? <section style={{display:"grid",gridTemplateColumns:"minmax(0,2fr) minmax(0,1fr)",gridTemplateRows:"repeat(2,minmax(0,1fr))",gap:6,borderRadius:14,overflow:"hidden",height:390,background:"#eef1f2"}}>
         <img src={gallery[0]} alt={launch.name} style={{width:"100%",height:"100%",objectFit:"cover",gridColumn:"1",gridRow:"1 / span 2"}}/>
         {gallery[1] ? <img src={gallery[1]} alt={launch.name+" foto 2"} style={{width:"100%",height:"100%",objectFit:"cover",gridColumn:"2",gridRow:gallery[2]?"1 / 2":"1 / span 2"}}/> : null}
-        {gallery[2] ? <img src={gallery[2]} alt={launch.name+" foto 3"} style={{width:"100%",height:"100%",objectFit:"cover",gridColumn:"2",gridRow:"2"}} onError={(e:any)=>{e.currentTarget.style.display="none";}}/> : null}
+        {gallery[2] ? <img src={gallery[2]} alt={launch.name+" foto 3"} style={{width:"100%",height:"100%",objectFit:"cover",gridColumn:"2",gridRow:"2"}}/> : null}
       </section> : <div style={{height:260,background:"#f1f3f4",borderRadius:14,display:"grid",placeItems:"center",color:"#71808a"}}>Imagens do empreendimento em breve</div>}
       {gallery.length>3 ? <div style={{display:"flex",gap:8,overflowX:"auto",padding:"10px 0"}}>{gallery.slice(3).map(src=><img key={src} src={src} alt="Foto do empreendimento" style={{width:110,height:76,objectFit:"cover",borderRadius:8}}/>)}</div> : null}
       <section style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 330px",gap:32,alignItems:"start"}}>
