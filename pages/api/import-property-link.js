@@ -278,9 +278,104 @@ function imageValues(nodes){
 }
 function num(v){if(v===null||v===undefined||v==="")return null;if(typeof v==="number")return v;const s=String(v).replace(/[^\d,.-]/g,"");if(!s)return null;let n;if(s.includes(",")&&s.includes("."))n=Number(s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,""));else n=Number(s.replace(",","."));return Number.isFinite(n)?n:null;}
 function find(t,re){const m=String(t||"").match(re);return m?m[1].trim():"";}
+
+async function fetchRemoteBuffer(target,maxBytes,redirects=0){
+ if(redirects>5)throw new Error("O endereço redirecionou muitas vezes.");
+ const resolved=await resolvePublicTarget(target),client=target.protocol==="https:"?https:http;
+ return await new Promise((resolve,reject)=>{
+  const rq=client.get(target,{headers:{"User-Agent":"Mozilla/5.0 VersusCRM PDF Import","Accept":"application/pdf,application/xhtml+xml,text/html,*/*;q=0.8","Accept-Language":"pt-BR,pt;q=0.9,en;q=0.8"},timeout:25000,lookup:(_h,options,cb)=>options&&options.all?cb(null,[resolved]):cb(null,resolved.address,resolved.family)},rp=>{
+   if(rp.statusCode>=300&&rp.statusCode<400&&rp.headers.location){rp.resume();let next;try{next=new URL(rp.headers.location,target);}catch(_){return reject(new Error("O site enviou um redirecionamento inválido."));}return fetchRemoteBuffer(next,maxBytes,redirects+1).then(resolve,reject);}
+   if(rp.statusCode<200||rp.statusCode>=300){rp.resume();return reject(new Error("O site recusou o acesso ao arquivo (HTTP "+rp.statusCode+")."));}
+   const type=String(rp.headers["content-type"]||"").split(";")[0].trim().toLowerCase();
+   const length=Number(rp.headers["content-length"]||0);
+   if(length>maxBytes){rp.resume();return reject(new Error("O arquivo excede o limite de "+Math.round(maxBytes/1024/1024)+" MB."));}
+   const chunks=[];let size=0;
+   rp.on("data",chunk=>{size+=chunk.length;if(size>maxBytes){rq.destroy(new Error("O arquivo excede o limite de "+Math.round(maxBytes/1024/1024)+" MB."));rp.destroy();}else chunks.push(chunk);});
+   rp.on("end",()=>resolve({buffer:Buffer.concat(chunks),type,url:target}));
+   rp.on("error",reject);
+  });
+  rq.on("timeout",()=>rq.destroy(new Error("Tempo limite ao baixar o arquivo.")));
+  rq.on("error",reject);
+ });
+}
+async function importLaunchBook(req,res){
+ const authorization=String(req.headers.authorization||"");
+ if(!authorization.startsWith("Bearer "))return send(res,401,{error:"Sessão não autenticada."});
+ const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
+ const anon=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ const service=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!supabaseUrl||!anon||!service)return send(res,503,{error:"Configuração do Supabase incompleta."});
+ const auth=createClient(supabaseUrl,anon,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:authorization}}});
+ const {data:{user},error:authError}=await auth.auth.getUser();
+ if(authError||!user)return send(res,401,{error:"Sessão expirada. Entre novamente."});
+ const companyId=String(req.body?.companyId||"").trim();
+ if(!/^[0-9a-f-]{36}$/i.test(companyId))return send(res,400,{error:"Não foi possível identificar a imobiliária."});
+ const admin=createClient(supabaseUrl,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const [{data:membership,error:membershipError},{data:company,error:companyError}]=await Promise.all([
+  admin.from("crm_memberships").select("role").eq("company_id",companyId).eq("user_id",user.id).maybeSingle(),
+  admin.from("crm_companies").select("status").eq("id",companyId).maybeSingle()
+ ]);
+ if(membershipError||companyError)return send(res,503,{error:"Não foi possível validar o acesso à imobiliária."});
+ if(!membership||!["owner","admin","manager"].includes(String(membership.role||"").toLowerCase()))return send(res,403,{error:"Somente administradores podem importar o book por link."});
+ if(!company||company.status!=="active")return send(res,403,{error:"Imobiliária inativa ou não encontrada."});
+ if(req.body?.action==="delete_launch_pdf"){
+  const path=String(req.body?.path||"");
+  if(!path.startsWith(companyId+"/book-imports/")||path.includes(".."))return send(res,400,{error:"Arquivo temporário inválido."});
+  const {error}=await admin.storage.from("crm-launch-imports").remove([path]);
+  if(error)return send(res,422,{error:"Não foi possível remover o PDF temporário."});
+  return send(res,200,{deleted:true});
+ }
+ const raw=String(req.body?.url||"").trim();let source;
+ try{source=new URL(raw);}catch(_){return send(res,400,{error:"Informe um link válido."});}
+ if(!["http:","https:"].includes(source.protocol)||source.username||source.password)return send(res,400,{error:"O link deve usar HTTP ou HTTPS."});
+ try{
+  let downloaded=await fetchRemoteBuffer(source,100*1024*1024);
+  let pdfFile=downloaded;
+  if(!downloaded.buffer.subarray(0,5).equals(Buffer.from("%PDF-"))){
+   if(!/html|xhtml/i.test(downloaded.type))throw new Error("O endereço não retornou um PDF nem uma página com link para o PDF.");
+   if(downloaded.buffer.length>4*1024*1024)throw new Error("A página do empreendimento é muito grande para analisar.");
+   const html=downloaded.buffer.toString("utf8"),candidates=[],seen=new Set();
+   const addCandidate=(rawHref,context="")=>{
+    const decoded=decode(rawHref);let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
+    if(!["http:","https:"].includes(target.protocol)||target.username||target.password)return;
+    const key=target.toString();if(seen.has(key))return;seen.add(key);
+    const score=(/\.pdf(?:$|[?#])/i.test(target.href)?10:0)+(/book|booklet|apresenta|material|download|pdf|portfolio|implantacao|plantas/i.test(context+" "+target.href)?5:0);
+    if(score)candidates.push({target,score});
+   };
+   const tagRe=/<(a|iframe|embed|object|link)\\b[^>]*>/gi;let match;
+   while((match=tagRe.exec(html))){
+    const tag=match[0],href=(tag.match(/\\b(?:href|src|data)\\s*=\\s*(["'])(.*?)\\1/i)||[])[2];
+    if(href)addCandidate(href,plain(tag));
+   }
+   const metaPdf=meta(html,"og:document")||meta(html,"og:video")||meta(html,"twitter:player");
+   if(metaPdf)addCandidate(metaPdf,"pdf document");
+   candidates.sort((a,b)=>b.score-a.score);
+   if(!candidates.length)throw new Error("Não encontrei um link de PDF nessa página. Cole o link direto do book em PDF.");
+   let found=null,lastError=null;
+   for(const candidate of candidates.slice(0,8)){
+    try{const result=await fetchRemoteBuffer(candidate.target,100*1024*1024);if(result.buffer.subarray(0,5).equals(Buffer.from("%PDF-"))){found=result;break;}}
+    catch(error){lastError=error;}
+   }
+   if(!found)throw new Error(lastError?.message||"Encontrei links na página, mas nenhum deles retornou um PDF válido.");
+   pdfFile=found;
+  }
+  if(pdfFile.buffer.length<8)throw new Error("O PDF recebido está vazio ou inválido.");
+  const path=companyId+"/book-imports/"+Date.now()+"-"+require("node:crypto").randomUUID()+".pdf";
+  const {error:uploadError}=await admin.storage.from("crm-launch-imports").upload(path,pdfFile.buffer,{contentType:"application/pdf",upsert:false,cacheControl:"600"});
+  if(uploadError)throw uploadError;
+  const {data:signed,error:signedError}=await admin.storage.from("crm-launch-imports").createSignedUrl(path,900);
+  if(signedError){await admin.storage.from("crm-launch-imports").remove([path]);throw signedError;}
+  const disposition=String(pdfFile.headers?.["content-disposition"]||"");
+  const named=(disposition.match(/filename\*?=(?:UTF-8''|["']?)([^;"']+)/i)||[])[1];
+  let fileName="book-importado.pdf";
+  try{const candidate=named?decodeURIComponent(named.trim()):decodeURIComponent(pdfFile.url.pathname.split("/").pop()||"");if(candidate&&/\.pdf$/i.test(candidate))fileName=candidate.replace(/[\\/:*?"<>|]/g,"_").slice(0,140);}catch(_){}
+  return send(res,200,{signedUrl:signed.signedUrl,path,fileName,bytes:pdfFile.buffer.length});
+ }catch(error){console.error("Importação de book por link:",error);return send(res,422,{error:error.message||"Não foi possível importar o PDF pelo link."});}
+}
+
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Método não permitido."});
- if(req.body?.action==="import_images")return importImages(req,res);
+ if(req.body?.action==="import_images")return importImages(req,res);\n if(req.body?.action==="import_launch_pdf"||req.body?.action==="delete_launch_pdf")return importLaunchBook(req,res);
  try{
   const raw=String(req.body?.url||"").trim();let u;try{u=new URL(raw);}catch(_){return send(res,400,{error:"Informe um link válido."});}
   if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return send(res,400,{error:"O link deve usar HTTP ou HTTPS."});
