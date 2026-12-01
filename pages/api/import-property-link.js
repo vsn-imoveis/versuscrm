@@ -298,6 +298,108 @@ async function fetchRemoteBuffer(target,maxBytes,redirects=0){
   rq.on("error",reject);
  });
 }
+
+async function importOruloLaunchPage({html,downloaded,source,companyId,admin}){
+ const id=(source.pathname.match(/(?:empreendimentos\/|\/a\/[^/]+\/)(\d+)/i)||source.pathname.match(/(\d+)/)||[])[1]||null;
+ const decodeText=v=>plain(String(v||"").replace(/<br\s*\/?>/gi,"\n"));
+ const text=decodeText(html.replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/section|\/tr|\/article)\b[^>]*>/gi,"\n"));
+ const lines=text.split(/\n+/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const findLine=(re)=>lines.find(x=>re.test(norm(x)))||"";
+ const valueAfter=(labels)=>{
+  for(let i=0;i<lines.length;i++){
+   const n=norm(lines[i]);
+   if(labels.some(label=>n===norm(label)||n.startsWith(norm(label)+":"))){
+    const inline=lines[i].split(/:\s*/).slice(1).join(":").trim();
+    if(inline)return inline;
+    if(lines[i+1]&&!/^(caracteristicas|tipologias|outras informacoes|mapa|descricao|plantas)$/i.test(norm(lines[i+1])))return lines[i+1];
+   }
+  }
+  return "";
+ };
+ const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
+ const h1=decodeText((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)||[])[1]||"");
+ const name=(h1||title).replace(/\s*[|–-]\s*Órulo.*$/i,"").replace(/\s*[|–-]\s*Orulo.*$/i,"").trim();
+ const address=valueAfter(["Endereço","Endereco"])||((text.match(/Rua\s+[^.\n]{5,130}(?:São Paulo|SP)/i)||[])[0]||"");
+ const description=meta(html,"og:description")||valueAfter(["Descrição","Descricao"]);
+ const data={name:name||null,developer:null,address:address||null,description:description?decodeText(description):null,plans:[],amenities:[]};
+ const buildingText=lines.join("\n");
+ const numberFrom=(re)=>{const m=buildingText.match(re);return m?Number(String(m[1]).replace(/\./g,"").replace(",",".")):null;};
+ data.total_units=numberFrom(/(\d{1,4})\s*(?:unidades|unid\.)/i);
+ data.towers=numberFrom(/(\d{1,2})\s*torres?/i);
+ data.floors=numberFrom(/(\d{1,3})\s*(?:andares|pavimentos)/i);
+ data.land_area=numberFrom(/(?:terreno|área do terreno)\s*:?\s*([\d.]+(?:,\d+)?)\s*m(?:²|2)/i);
+ const developer=(name.match(/[-·]\s*([^|]+)$/)||[])[1]||"";
+ data.developer=developer.trim()||null;
+ const bedrooms=buildingText.match(/(\d+)\s*(?:a\s*\d+\s*)?(?:quartos?|dormitórios?)/i);
+ const suites=buildingText.match(/(\d+)\s*(?:a\s*\d+\s*)?su[ií]tes?/i);
+ const parking=buildingText.match(/(\d+)\s*(?:a\s*\d+\s*)?vagas?/i);
+ const areas=[...buildingText.matchAll(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/gi)].map(m=>Number(m[1].replace(/\./g,"").replace(",","."))).filter(n=>n>=20&&n<=3000);
+ const minArea=areas.length?Math.min(...areas):null,maxArea=areas.length?Math.max(...areas):null;
+ const startPrice=(buildingText.match(/A partir de\s*(R\$\s*[\d.]+(?:,\d{2})?)/i)||[])[1]||"";
+ const typologyLines=lines.filter(x=>/(apartamento|garden|duplex|cobertura|studio|loft)/i.test(x));
+ const uniqueSpecs=[];
+ for(const line of typologyLines){
+  const area=(line.match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i)||[])[1];
+  const bedroomsLine=(line.match(/(\d+)\s*quartos?/i)||[])[1];
+  const suitesLine=(line.match(/(\d+)\s*su[ií]tes?/i)||[])[1];
+  const parkingLine=(line.match(/(\d+)\s*vagas?/i)||[])[1];
+  if(area&&!uniqueSpecs.some(x=>x.area===Number(area.replace(/\./g,"").replace(",",".")))){
+   uniqueSpecs.push({name:line.slice(0,100),area:Number(area.replace(/\./g,"").replace(",",".")),bedrooms:bedroomsLine?Number(bedroomsLine):(bedrooms?Number(bedrooms[1]):null),suites:suitesLine?Number(suitesLine):(suites?Number(suites[1]):null),parking:parkingLine?Number(parkingLine):(parking?Number(parking[1]):null)});
+  }
+ }
+ if(!uniqueSpecs.length&&minArea)uniqueSpecs.push({name:"Tipologia",area:minArea,bedrooms:bedrooms?Number(bedrooms[1]):null,suites:suites?Number(suites[1]):null,parking:parking?Number(parking[1]):null});
+ if(minArea)data.built_area=minArea===maxArea?minArea:minArea;
+ if(startPrice)data.starting_price=Number(startPrice.replace(/[^\d,]/g,"").replace(/\./g,"").replace(",","."))||null;
+ const amenityWords=["piscina","academia","fitness","sauna","quadra","playground","brinquedoteca","salão de festas","espaco gourmet","espaço gourmet","coworking","spa","churrasqueira","bicicletário","pet place","lavanderia","jardim"];
+ data.amenities=[...new Set(amenityWords.filter(w=>norm(buildingText).includes(norm(w))).map(w=>w.replace(/\b\w/g,c=>c.toUpperCase())))];
+ const nodes=embeddedData(html);
+ const urls=new Map();
+ const addUrl=(raw,context)=>{
+  if(typeof raw!=="string")return;
+  let u;try{u=new URL(decode(raw).replace(/\\u002F/g,"/").replace(/\\\//g,"/"),downloaded.url);}catch(_){return;}
+  if(!/^https?:$/.test(u.protocol)||!/\.(?:png|jpe?g|webp|avif)(?:$|[?#])/i.test(u.href))return;
+  const key=u.href.split("?")[0];
+  const old=urls.get(key)||{url:u,context:""};
+  old.context+=" "+String(context||"");
+  urls.set(key,old);
+ };
+ const imageAttrs=/<(?:img|source|image)\b[^>]*>/gi;let tag;
+ while((tag=imageAttrs.exec(html))){
+  const raw=tag[0],attrs=[...raw.matchAll(/\b(src|href|data-src|data-original|data-lazy-src|srcset|alt|title)\s*=\s*["']([^"']+)["']/gi)];
+  const ctx=attrs.filter(x=>/alt|title/i.test(x[1])).map(x=>x[2]).join(" ");
+  for(const attr of attrs){if(/src|href/i.test(attr[1])){if(/srcset/i.test(attr[1]))attr[2].split(",").forEach(v=>addUrl(v.trim().split(/\s+/)[0],ctx));else addUrl(attr[2],ctx);}}
+ }
+ const walkStrings=(v,path="",depth=0)=>{
+  if(depth>12||v==null)return;
+  if(typeof v==="string"){if(/^https?:|^\/\//i.test(v))addUrl(v,path);return;}
+  if(Array.isArray(v)){v.slice(0,2000).forEach((x,i)=>walkStrings(x,path+"["+i+"]",depth+1));return;}
+  if(typeof v==="object")for(const [k,x] of Object.entries(v))walkStrings(x,path+" "+k,depth+1);
+ };
+ nodes.forEach(n=>walkStrings(n,"orulo data"));
+ const all=[...urls.values()];
+ const floorCandidates=all.filter(x=>/(planta|floor.?plan|tipologia|plantas|layout)/i.test(x.context+" "+x.url.href));
+ const chosen=floorCandidates.length?floorCandidates:all.filter(x=>/(planta|floor.?plan)/i.test(x.url.href));
+ const planErrors=[];
+ for(const item of chosen.slice(0,30)){
+  try{
+   const img=await downloadImage(item.url);
+   const path=companyId+"/orulo-floorplan-"+(id||"building")+"-"+require("node:crypto").randomUUID()+"."+img.ext;
+   const {error}=await admin.storage.from("crm-site-assets").upload(path,img.buffer,{contentType:img.mime,upsert:false,cacheControl:"31536000"});
+   if(error)throw error;
+   const publicUrl=admin.storage.from("crm-site-assets").getPublicUrl(path).data.publicUrl;
+   const match=(item.context+" "+item.url.pathname).match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
+   const area=match?Number(match[1].replace(/\./g,"").replace(",",".")):null;
+   const spec=area?uniqueSpecs.find(x=>x.area===area):uniqueSpecs[data.plans.length];
+   data.plans.push({name:spec?.name||item.context.trim().slice(0,90)||"Planta",area:area||spec?.area||null,bedrooms:spec?.bedrooms??null,suites:spec?.suites??null,parking:spec?.parking??null,bathrooms:null,floorplan_image_url:publicUrl,description:spec?.name||"Planta importada da Órulo",availability_status:"available"});
+  }catch(e){planErrors.push((item.url.pathname||"imagem")+": "+(e.message||"falha ao importar")); }
+ }
+ const warnings=[];
+ if(!data.plans.length)warnings.push("A página pública não disponibilizou as imagens das plantas nesta leitura. Se sua integração Órulo tiver acesso à API oficial, configure as credenciais para buscar tipologias e plantas autenticadas.");
+ if(!data.total_units&&!data.floors&&!data.land_area)warnings.push("A Órulo não apresentou os dados complementares da ficha técnica nesta página.");
+ return send(res,200,{sourceType:"plans",sourceProvider:"orulo",sourceId:id,fileName:name||"Empreendimento Órulo",data,planCount:data.plans.length,errors:planErrors,warning:warnings.join(" ")||null});
+}
+
 async function importLaunchBook(req,res){
  const authorization=String(req.headers.authorization||"");
  if(!authorization.startsWith("Bearer "))return send(res,401,{error:"Sessão não autenticada."});
@@ -338,7 +440,9 @@ async function importLaunchBook(req,res){
   if(!downloaded.buffer.subarray(0,5).equals(Buffer.from("%PDF-"))){
    if(!/html|xhtml/i.test(downloaded.type))throw new Error("O endereço não retornou um PDF nem uma página com link para o PDF.");
    if(downloaded.buffer.length>4*1024*1024)throw new Error("A página do empreendimento é muito grande para analisar.");
-   const html=downloaded.buffer.toString("utf8"),candidates=[],seen=new Set();
+   const html=downloaded.buffer.toString("utf8");
+   if(/(^|\.)orulo\.com\.br$/i.test(source.hostname))return await importOruloLaunchPage({html,downloaded,source,companyId,admin});
+   const candidates=[],seen=new Set();
    const addCandidate=(rawHref,context="")=>{
     const decoded=decode(rawHref);let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
     if(!["http:","https:"].includes(target.protocol)||target.username||target.password)return;
