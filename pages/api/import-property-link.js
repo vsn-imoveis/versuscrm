@@ -456,7 +456,7 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
    if(!data.state)data.state=match[5].toUpperCase();
   }else{
    const streetNumber=rawAddress.match(/^((?:Rua|Avenida|Av\.?|Alameda|Travessa|Estrada|Praça|Rodovia)\s+.+?)\s+(\d+[A-Za-z]?)\b/i);
-   if(streetNumber)data.address=streetNumber[1].trim()+", "+streetNumber[2];
+   if(streetNumber){data.address=streetNumber[1].trim();if(!data.number)data.number=streetNumber[2].trim();}
   }
  }
  assignIf("delivery_date",["delivery_date","data_entrega","previsao_entrega"]);
