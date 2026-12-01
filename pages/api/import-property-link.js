@@ -320,7 +320,11 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
  const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
  const h1=decodeText((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)||[])[1]||"");
  const name=(h1||title).replace(/\s*[|–-]\s*Órulo.*$/i,"").replace(/\s*[|–-]\s*Orulo.*$/i,"").trim();
- const address=valueAfter(["Endereço","Endereco"])||((text.match(/(?:Rua|Avenida|Av\.?|Alameda|Travessa|Estrada|Praça|Rodovia)\s+[^\n]{5,180}?\s*[-–]\s*[^\n]{2,90}\/\s*[A-Z]{2}\b/i)||[])[0]||"");
+ const flatPageText=decodeText(html.replace(/<[^>]+>/g," ")).replace(/\s+/g," ").trim();
+ const addressMatch=flatPageText.match(/((?:Rua|Avenida|Av\.?|Alameda|Travessa|Estrada|Praça|Rodovia)\s+.{2,100}?)\s+(\d+[A-Za-z]?)\s*[.,]\s*(.{2,90}?)\s*[-–]\s*(.{2,90}?)\s*\/\s*([A-Z]{2})\b/i);
+ const address=addressMatch
+  ? addressMatch[1].trim()+" "+addressMatch[2].trim()+". "+addressMatch[3].trim()+" - "+addressMatch[4].trim()+"/"+addressMatch[5].toUpperCase()
+  : valueAfter(["Endereço","Endereco"])||((flatPageText.match(/(?:Rua|Avenida|Av\.?|Alameda|Travessa|Estrada|Praça|Rodovia)\s+.{5,180}/i)||[])[0]||"");
  const description=meta(html,"og:description")||valueAfter(["Descrição","Descricao"]);
  const data={name:name||null,developer:null,address:address||null,description:description?decodeText(description):null,plans:[],amenities:[]};
  const buildingText=lines.join("\n");
