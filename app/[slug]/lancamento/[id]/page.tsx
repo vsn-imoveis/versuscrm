@@ -40,7 +40,7 @@ async function loadLaunch(slug: string, requested: string) {
   query = isUuid ? query.eq("id", cleanRequested) : query.eq("code", requestedCode);
   const { data, error } = await query.maybeSingle();
   if (error) {
-    console.error("[public-launch] launch lookup failed", { slug, id, code: error.code, message: error.message });
+    console.error("[public-launch] launch lookup failed", { slug, requested, code: error.code, message: error.message });
     throw new Error("Não foi possível carregar os dados públicos do lançamento.");
   }
   return { tenant, launch: (data as Launch | null) ?? null };
