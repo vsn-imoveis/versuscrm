@@ -475,8 +475,10 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
   m=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m?m[1]+"-"+m[2]+"-"+m[3]:null;
  };
- const launchDateValue=valueAfter(["Lançamento"]);
- const deliveryDateValue=valueAfter(["Entrega"]);
+ const launchDateMatch=flatPageText.match(/lançamento\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+ const deliveryDateMatch=flatPageText.match(/entrega\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+ const launchDateValue=launchDateMatch?.[1]||valueAfter(["Lançamento"]);
+ const deliveryDateValue=deliveryDateMatch?.[1]||valueAfter(["Entrega"]);
  if(launchDateValue)data.launch_date=parseOruloDate(launchDateValue);
  if(deliveryDateValue)data.delivery_date=parseOruloDate(deliveryDateValue);
  assignIf("delivery_date",["delivery_date","data_entrega","previsao_entrega"],parseOruloDate);
