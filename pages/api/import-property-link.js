@@ -412,7 +412,7 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
    const {error}=await admin.storage.from("crm-site-assets").upload(path,img.buffer,{contentType:img.mime,upsert:true,cacheControl:"31536000"});
    if(error)throw error;
    const publicUrl=admin.storage.from("crm-site-assets").getPublicUrl(path).data.publicUrl;
-   const match=(item.context+" "+item.url.pathname).match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
+   const match=String(item.description||item.context||"").match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
    const area=match?Number(match[1].replace(/\./g,"").replace(",",".")):null;
    const descBedrooms=(item.description.match(/(\d+)\s*(?:dorm|quartos?)/i)||[])[1];
    const spec=area?uniqueSpecs.find(x=>x.area===area):uniqueSpecs[data.plans.length];
