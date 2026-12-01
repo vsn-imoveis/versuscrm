@@ -430,7 +430,18 @@ async function importLaunchBook(req,res){
       const from=Math.max(0,pathMatch.index-1200),to=Math.min(html.length,pathMatch.index+1000);
       addPlan(value,html.slice(from,to));
      }
-     const realization=field(["REALIZAÇÃO","REALIZACAO"],"([^\n]+)");
+           const plans=[],errors=[];
+      for(const item of planLinks.slice(0,20)){
+       try{
+        const image=await downloadImage(item.target);
+        const filePath=companyId+"/planta-link-"+Date.now()+"-"+require("node:crypto").randomUUID()+"."+image.ext;
+        const {error:upError}=await admin.storage.from("crm-site-assets").upload(filePath,image.buffer,{contentType:image.mime,upsert:false,cacheControl:"31536000"});
+        if(upError)throw upError;
+        const {data:{publicUrl}}=admin.storage.from("crm-site-assets").getPublicUrl(filePath);
+        plans.push({name:item.label||"Planta",area:item.area,bedrooms:null,suites:null,parking:item.parking,bathrooms:null,floorplan_image_url:publicUrl,description:item.label,availability_status:"available"});
+       }catch(error){errors.push(String(item.label||item.target.pathname).slice(0,100)+": "+(error.message||"falha ao importar imagem"));}
+      }
+      const realization=field(["REALIZAÇÃO","REALIZACAO"],"([^\n]+)");
      const incorporation=field(["INCORPORAÇÃO E CONSTRUÇÃO","INCORPORACAO E CONSTRUCAO"],"([^\n]+)");
      const architecture=field(["ARQUITETURA"],"([^\n]+)");
      const landscaping=field(["PAISAGISMO"],"([^\n]+)");
