@@ -346,9 +346,9 @@ async function importLaunchBook(req,res){
     const score=(/\.pdf(?:$|[?#])/i.test(target.href)?10:0)+(/book|booklet|apresenta|material|download|pdf|portfolio|implantacao|plantas/i.test(context+" "+target.href)?5:0);
     if(score)candidates.push({target,score});
    };
-   const tagRe=/<(a|iframe|embed|object|link)\\b[^>]*>/gi;let match;
+   const tagRe=/<(a|iframe|embed|object|link)\b[^>]*>/gi;let match;
    while((match=tagRe.exec(html))){
-    const tag=match[0],href=(tag.match(/\\b(?:href|src|data)\\s*=\\s*(["'])(.*?)\\1/i)||[])[2];
+    const tag=match[0],href=(tag.match(/\b(?:href|src|data)\s*=\s*(["'])(.*?)\1/i)||[])[2];
     if(href)addCandidate(href,plain(tag));
    }
    const metaPdf=meta(html,"og:document")||meta(html,"og:video")||meta(html,"twitter:player");
