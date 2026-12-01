@@ -311,12 +311,16 @@ async function importLaunchBook(req,res){
  const companyId=String(req.body?.companyId||"").trim();
  if(!/^[0-9a-f-]{36}$/i.test(companyId))return send(res,400,{error:"Não foi possível identificar a imobiliária."});
  const admin=createClient(supabaseUrl,service,{auth:{persistSession:false,autoRefreshToken:false}});
- const [{data:membership,error:membershipError},{data:company,error:companyError}]=await Promise.all([
+ const [{data:isPlatformAdmin,error:platformAdminError},{data:membership,error:membershipError},{data:company,error:companyError}]=await Promise.all([
+  auth.rpc("is_crm_admin"),
   admin.from("crm_memberships").select("role").eq("company_id",companyId).eq("user_id",user.id).maybeSingle(),
   admin.from("crm_companies").select("status").eq("id",companyId).maybeSingle()
  ]);
- if(membershipError||companyError)return send(res,503,{error:"Não foi possível validar o acesso à imobiliária."});
- if(!membership||!["owner","admin","manager"].includes(String(membership.role||"").toLowerCase()))return send(res,403,{error:"Somente administradores podem importar o book por link."});
+ if(companyError)return send(res,503,{error:"Falha ao consultar a imobiliária: "+companyError.message});
+ if(platformAdminError&&!membershipError&&!membership)return send(res,503,{error:"Não foi possível validar as permissões administrativas."});
+ if(membershipError&&!isPlatformAdmin)return send(res,503,{error:"Falha ao consultar o vínculo da sua conta: "+membershipError.message});
+ const allowedRole=membership&&["owner","admin","manager"].includes(String(membership.role||"").toLowerCase());
+ if(!isPlatformAdmin&&!allowedRole)return send(res,403,{error:"Sua conta não tem permissão administrativa nesta imobiliária."});
  if(!company||company.status!=="active")return send(res,403,{error:"Imobiliária inativa ou não encontrada."});
  if(req.body?.action==="delete_launch_pdf"){
   const path=String(req.body?.path||"");
