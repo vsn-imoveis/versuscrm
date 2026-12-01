@@ -365,13 +365,13 @@ async function importLaunchBook(req,res){
      if(planSeen.has(target.href))return;planSeen.add(target.href);
      planLinks.push({target,label:ctx||target.pathname});
     };
-    const imageUrlRe=/(?:https?:)?\\/\\/[^\\s"'<>\\\\]+?\\.(?:jpe?g|png|webp|avif)(?:\\?[^\\s"'<>\\\\]*)?|\\/[^\\s"'<>\\\\]+?\\.(?:jpe?g|png|webp|avif)(?:\\?[^\\s"'<>\\\\]*)?/gi;
+    const imageUrlRe=/(?:https?:)?\/\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?|\/[^\s"'<>\\]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>\\]*)?/gi;
     let imageMatch;
     while((imageMatch=imageUrlRe.exec(html))){
      const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
      addPlanCandidate(imageMatch[0],html.slice(from,to));
     }
-    const escapedUrlRe=/(?:https?:)?\\\\\\/\\\\\\/[^\\s"'<>]+?\\.(?:jpe?g|png|webp|avif)(?:\\\\?[^\\s"'<>]*)?/gi;
+    const escapedUrlRe=/(?:https?:)?\\\/\\\/[^\s"'<>]+?\.(?:jpe?g|png|webp|avif)(?:\\?[^\s"'<>]*)?/gi;
     while((imageMatch=escapedUrlRe.exec(html))){
      const from=Math.max(0,imageMatch.index-1000),to=Math.min(html.length,imageMatch.index+1000);
      addPlanCandidate(imageMatch[0],html.slice(from,to));
