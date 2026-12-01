@@ -1,0 +1,105 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { getPublicTenant } from "@/lib/tenant";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+type Props = { params: Promise<{ slug: string; id: string }> };
+type Launch = {
+  id: string; name: string; property_type?: string | null; description?: string | null;
+  address?: string | null; neighborhood?: string | null; city?: string | null;
+  price?: number | string | null; delivery_date?: string | null; photos?: string[] | null;
+  details?: Record<string, any> | null;
+};
+
+async function loadLaunch(slug: string, id: string) {
+  const tenant = await getPublicTenant(slug);
+  if (!tenant) return { tenant: null, launch: null };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("crm_launches").select("*")
+    .eq("company_id", tenant.id).eq("id", id).eq("published", true).maybeSingle();
+  if (error) console.error("[public-launch]", { slug, id, message: error.message });
+  return { tenant, launch: (data as Launch | null) ?? null };
+}
+const money = (v: unknown) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }) : "Consulte valores";
+};
+const dateBR = (v: unknown) => {
+  if (!v) return "";
+  const d = new Date(String(v) + "T12:00:00");
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString("pt-BR");
+};
+const safeUrl = (v: unknown) => {
+  try { const u = new URL(String(v || "")); return ["https:", "http:"].includes(u.protocol) ? u.toString() : ""; }
+  catch { return ""; }
+};
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug, id } = await params;
+  const { tenant, launch } = await loadLaunch(slug, id);
+  if (!tenant || !launch) return { title: "Lançamento não encontrado", robots: { index: false, follow: false } };
+  const place = [launch.neighborhood, launch.city].filter(Boolean).join(", ");
+  const description = [launch.name, place, launch.details?.starting_price ? "A partir de " + money(launch.details.starting_price) : ""].filter(Boolean).join(" · ").slice(0, 160);
+  const photos = Array.isArray(launch.photos) ? launch.photos : [];
+  const cover = safeUrl(launch.details?.cover_image_url) || safeUrl(photos[0]);
+  const canonical = "https://versuscrm.com.br/" + encodeURIComponent(slug) + "/lancamento/" + encodeURIComponent(id);
+  return { title: launch.name + " | " + tenant.name, description, alternates: { canonical },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+    openGraph: { type: "website", url: canonical, siteName: tenant.name, title: launch.name + " | " + tenant.name, description, ...(cover ? { images: [{ url: cover }] } : {}) },
+    twitter: { card: "summary_large_image", title: launch.name, description, ...(cover ? { images: [cover] } : {}) } };
+}
+export default async function PublicLaunchPage({ params }: Props) {
+  const { slug, id } = await params;
+  const { tenant, launch } = await loadLaunch(slug, id);
+  if (!tenant || !launch) notFound();
+  const d = launch.details || {};
+  const gallery = [...new Set([safeUrl(d.cover_image_url), ...(Array.isArray(launch.photos) ? launch.photos.map(safeUrl) : []), ...(Array.isArray(d.gallery_urls) ? d.gallery_urls.map(safeUrl) : [])].filter(Boolean))];
+  const plans = Array.isArray(d.plans) ? d.plans : [];
+  const amenities = Array.isArray(d.amenities) ? d.amenities : [];
+  const phone = String(tenant.whatsapp || tenant.contact_phone || "").replace(/\\D/g, "");
+  const wa = phone ? "https://wa.me/" + (phone.startsWith("55") ? phone : "55" + phone) + "?text=" + encodeURIComponent("Olá! Tenho interesse no lançamento " + launch.name + ". Pode me passar mais informações?") : "";
+  const video = safeUrl(d.video_url);
+  const videoEmbed = video.includes("youtube.com/watch?v=") ? "https://www.youtube.com/embed/" + new URL(video).searchParams.get("v") : video.includes("youtu.be/") ? "https://www.youtube.com/embed/" + new URL(video).pathname.slice(1) : video;
+  const facts = [
+    ["Torres", d.towers], ["Andares", d.floors], ["Unidades", d.total_units], ["Elevadores", d.elevators],
+    ["Área do terreno", d.land_area ? Number(d.land_area).toLocaleString("pt-BR") + " m²" : ""],
+    ["Área construída", d.built_area ? Number(d.built_area).toLocaleString("pt-BR") + " m²" : ""],
+    ["Entrega", dateBR(launch.delivery_date)], ["Status", ({pre_launch:"Pré-lançamento",launch:"Lançamento",under_construction:"Em obras",ready:"Pronto"})[d.status as string] || d.status]
+  ].filter((x) => x[1] !== null && x[1] !== undefined && x[1] !== "");
+  const price = launch.price || d.starting_price;
+  return <main style={{minHeight:"100vh",background:"#fff",color:"#0b2940",fontFamily:"Arial, sans-serif"}}>
+    <header style={{height:76,background:"#061d2d",color:"#fff",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 5%",gap:16}}>
+      <a href={"/"+encodeURIComponent(slug)} style={{color:tenant.primary_color||"#d3aa62",font:"34px Georgia,serif",textDecoration:"none"}}>{tenant.name}</a>
+      {wa ? <a href={wa} target="_blank" rel="noreferrer" style={{background:"#d3aa62",color:"#061d2d",padding:"13px 20px",borderRadius:24,fontWeight:800,textDecoration:"none"}}>Fale pelo WhatsApp</a> : null}
+    </header>
+    <div style={{maxWidth:1240,margin:"auto",padding:"28px 22px 80px"}}>
+      <div style={{fontSize:12,color:"#7b8790",marginBottom:18}}><a href={"/"+encodeURIComponent(slug)} style={{color:"inherit"}}>Início</a>　›　Lançamentos　›　<strong>{launch.name}</strong></div>
+      {gallery.length ? <section style={{display:"grid",gridTemplateColumns:"minmax(0,2fr) minmax(0,1fr)",gap:6,borderRadius:14,overflow:"hidden",height:390,background:"#eef1f2"}}>
+        <img src={gallery[0]} alt={launch.name} style={{width:"100%",height:"100%",objectFit:"cover",gridRow:"span 2"}}/>
+        {gallery.slice(1,3).map((src,i)=><img key={src} src={src} alt={launch.name+" foto "+(i+2)} style={{width:"100%",height:"192px",objectFit:"cover"}}/>)}
+      </section> : <div style={{height:260,background:"#f1f3f4",borderRadius:14,display:"grid",placeItems:"center",color:"#71808a"}}>Imagens do empreendimento em breve</div>}
+      {gallery.length>3 ? <div style={{display:"flex",gap:8,overflowX:"auto",padding:"10px 0"}}>{gallery.slice(3).map(src=><img key={src} src={src} alt="Foto do empreendimento" style={{width:110,height:76,objectFit:"cover",borderRadius:8}}/>)}</div> : null}
+      <section style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 330px",gap:32,alignItems:"start"}}>
+        <div style={{paddingTop:28}}>
+          <div style={{fontSize:11,fontWeight:800,letterSpacing:2,color:"#b78d48",textTransform:"uppercase"}}>{launch.property_type || "Lançamento imobiliário"}</div>
+          <h1 style={{fontSize:"clamp(30px,4vw,44px)",lineHeight:1.1,margin:"9px 0",color:"#061d2d"}}>{launch.name}</h1>
+          <div style={{fontSize:14,color:"#65737c"}}>{[launch.address,launch.neighborhood,launch.city,d.state].filter(Boolean).join(" · ")}</div>
+          {facts.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:10,marginTop:24}}>{facts.map(([label,value])=><div key={String(label)} style={{padding:15,border:"1px solid #e1e6e9",borderRadius:10}}><strong style={{fontSize:19,display:"block"}}>{String(value)}</strong><span style={{fontSize:11,color:"#6c7881"}}>{label}</span></div>)}</div> : null}
+          {launch.description ? <section style={{marginTop:34}}><h2>Sobre o empreendimento</h2><p style={{fontSize:15,lineHeight:1.8,color:"#52616a",whiteSpace:"pre-line"}}>{launch.description}</p></section> : null}
+          {amenities.length ? <section style={{marginTop:32}}><h2>Lazer e diferenciais</h2><div style={{display:"flex",flexWrap:"wrap",gap:9}}>{amenities.map((item:any,i:number)=><span key={i} style={{padding:"9px 13px",border:"1px solid #e1e6e9",borderRadius:22,fontSize:12}}>{typeof item==="string"?item:item.name||item.description||"Diferencial"}</span>)}</div></section> : null}
+          {plans.length ? <section style={{marginTop:34}}><h2>Plantas e unidades</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14}}>{plans.map((p:any,i:number)=>{const img=safeUrl(p.floorplan_image_url||p.image_url||p.image);return <article key={p.id||i} style={{border:"1px solid #e1e6e9",borderRadius:12,overflow:"hidden"}}>{img?<img src={img} alt={p.name||p.description||"Planta"} style={{width:"100%",height:190,objectFit:"contain",background:"#f7f8f9"}}:null}<div style={{padding:14}}><strong>{p.name||p.description||"Planta "+(i+1)}</strong><p style={{fontSize:12,color:"#687680",lineHeight:1.6}}>{[p.area?Number(p.area).toLocaleString("pt-BR")+" m²":null,p.bedrooms?p.bedrooms+" dormitórios":null,p.suites?p.suites+" suítes":null,p.parking?p.parking+" vagas":null].filter(Boolean).join(" · ")}</p></div></article>})}</div></section> : null}
+          {videoEmbed ? <section style={{marginTop:34}}><h2>Vídeo de apresentação</h2><a href={video} target="_blank" rel="noreferrer" style={{color:"#8a682f"}}>Assistir vídeo do empreendimento</a></section> : null}
+          {d.payment_notes || d.entry_percent || d.monthly_installment || d.intermediate_installments || d.keys_balance_percent ? <section style={{marginTop:34}}><h2>Condições de pagamento</h2><div style={{border:"1px solid #e1e6e9",borderRadius:12,padding:18,lineHeight:1.8,color:"#52616a"}}>{d.entry_percent ? <p>Entrada: {d.entry_percent}%</p>:null}{d.monthly_installment ? <p>Parcelas mensais: {money(d.monthly_installment)}</p>:null}{d.intermediate_installments ? <p>Intermediárias: {String(d.intermediate_installments)}</p>:null}{d.keys_balance_percent ? <p>Saldo nas chaves: {d.keys_balance_percent}%</p>:null}{d.payment_notes ? <p>{d.payment_notes}</p>:null}</div></section> : null}
+        </div>
+        <aside style={{position:"sticky",top:20,marginTop:28,border:"1px solid #e1e6e9",borderRadius:15,padding:22,boxShadow:"0 10px 28px #0b294014",background:"#fff"}}>
+          <div style={{fontSize:10,letterSpacing:2,color:"#7d8990",fontWeight:800}}>VALORES A PARTIR DE</div>
+          <div style={{fontSize:30,fontWeight:800,color:"#061d2d",margin:"8px 0 18px"}}>{money(price)}</div>
+          {launch.delivery_date ? <div style={{padding:"12px 0",borderTop:"1px solid #e1e6e9",fontSize:13}}>Previsão de entrega <strong style={{display:"block",marginTop:5}}>{dateBR(launch.delivery_date)}</strong></div> : null}
+          {wa ? <a href={wa} target="_blank" rel="noreferrer" style={{display:"block",textAlign:"center",background:"#d3aa62",color:"#061d2d",padding:15,borderRadius:25,textDecoration:"none",fontWeight:900,marginTop:14}}>Tenho interesse</a> : null}
+          <div style={{fontSize:11,color:"#78848c",lineHeight:1.5,marginTop:14}}>Consulte disponibilidade, valores e condições atualizadas com nossa equipe.</div>
+        </aside>
+      </section>
+    </div>
+    <footer style={{background:"#061d2d",color:"#d8e0e5",padding:"28px 5%",fontSize:12}}>© {new Date().getFullYear()} {tenant.name}. Todos os direitos reservados.</footer>
+    <style>{`@media(max-width:760px){main>div>section:last-of-type{grid-template-columns:1fr!important}main>div>section:first-of-type{height:260px!important}main aside{position:static!important}main header{padding:0 16px!important}main header a:first-child{font-size:24px!important}}`}</style>
+  </main>;
+}
