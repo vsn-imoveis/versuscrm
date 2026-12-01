@@ -1,16 +1,22 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
 
 type Props = { params: Promise<{ slug: string; id: string }> };
 type Launch = {
-  id: string; name: string; property_type?: string | null; description?: string | null;
+  id: string; code?: string | null; name: string; property_type?: string | null; description?: string | null;
   address?: string | null; neighborhood?: string | null; city?: string | null;
   price?: number | string | null; delivery_date?: string | null; photos?: string[] | null;
   details?: Record<string, any> | null;
 };
 
-async function loadLaunch(slug: string, id: string) {
+function launchSeoSlug(launch: Launch) {
+  return [launch.code, launch.neighborhood, launch.name].filter(Boolean).join("-")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+}
+
+async function loadLaunch(slug: string, requested: string) {
   // Toda a leitura pública usa o mesmo cliente anônimo, sem cookies do painel.
   // Isso evita que a sessão autenticada interfira nas políticas públicas do Supabase.
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -26,8 +32,13 @@ async function loadLaunch(slug: string, id: string) {
   }
   const tenant = Array.isArray(tenantData) ? tenantData[0] : tenantData;
   if (!tenant || tenant.status !== "active") return { tenant: null, launch: null };
-  const { data, error } = await supabase.from("crm_launches").select("*")
-    .eq("company_id", tenant.id).eq("id", id).eq("published", true).maybeSingle();
+  const cleanRequested = requested.endsWith(".html") ? requested.slice(0, -5) : requested;
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(cleanRequested);
+  const requestedCode = isUuid ? "" : cleanRequested.split("-")[0];
+  let query = supabase.from("crm_launches").select("*")
+    .eq("company_id", tenant.id).eq("published", true);
+  query = isUuid ? query.eq("id", cleanRequested) : query.eq("code", requestedCode);
+  const { data, error } = await query.maybeSingle();
   if (error) {
     console.error("[public-launch] launch lookup failed", { slug, id, code: error.code, message: error.message });
     throw new Error("Não foi possível carregar os dados públicos do lançamento.");
@@ -55,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = [launch.name, place, launch.details?.starting_price ? "A partir de " + money(launch.details.starting_price) : ""].filter(Boolean).join(" · ").slice(0, 160);
   const photos = Array.isArray(launch.photos) ? launch.photos : [];
   const cover = safeUrl(launch.details?.cover_image_url) || safeUrl(photos[0]);
-  const canonical = "https://versuscrm.com.br/" + encodeURIComponent(slug) + "/lancamento/" + encodeURIComponent(id);
+  const canonical = "https://app.versuscrm.com.br/" + encodeURIComponent(slug) + "/lancamento/" + encodeURIComponent(launchSeoSlug(launch)) + ".html";
   return { title: launch.name + " | " + tenant.name, description, alternates: { canonical },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
     openGraph: { type: "website", url: canonical, siteName: tenant.name, title: launch.name + " | " + tenant.name, description, ...(cover ? { images: [{ url: cover }] } : {}) },
@@ -65,6 +76,9 @@ export default async function PublicLaunchPage({ params }: Props) {
   const { slug, id } = await params;
   const { tenant, launch } = await loadLaunch(slug, id);
   if (!tenant || !launch) notFound();
+  const canonicalPath = "/" + encodeURIComponent(slug) + "/lancamento/" + launchSeoSlug(launch) + ".html";
+  const requestedPath = id.endsWith(".html") ? id.slice(0, -5) : id;
+  if (requestedPath !== launchSeoSlug(launch)) permanentRedirect(canonicalPath);
   const d = launch.details || {};
   const gallery = [...new Set([safeUrl(d.cover_image_url), ...(Array.isArray(launch.photos) ? launch.photos.map(safeUrl) : []), ...(Array.isArray(d.gallery_urls) ? d.gallery_urls.map(safeUrl) : [])].filter(Boolean))];
   const plans = Array.isArray(d.plans) ? d.plans : [];
