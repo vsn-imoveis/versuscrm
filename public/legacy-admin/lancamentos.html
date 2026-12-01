@@ -107,7 +107,7 @@ body.vsn-sidebar-collapsed .sidebar-sub a:before{content:none!important}
 </section>
 <section class="pane" data-pane="main"><div class="grid">
 <div class="field"><label>Nome do empreendimento *</label><input name="name" required placeholder="Ex.: Reserva Morumbi"></div><div class="field"><label>Construtora / incorporadora</label><input name="developer"></div>
-<div class="field third"><label>Tipo</label><select name="category"><option value="">Selecione</option><option>Residencial</option><option>Comercial</option><option>Misto</option></select></div><div class="field third"><label>Status</label><select name="status"><option value="pre_launch">Pré-lançamento</option><option value="launch">Lançamento</option><option value="under_construction">Em obras</option><option value="ready">Pronto</option></select></div><div class="field third"><label>Previsão de entrega</label><input name="delivery_date" type="date"></div>
+<div class="field third"><label>Tipo</label><select name="category"><option value="">Selecione</option><option>Residencial</option><option>Comercial</option><option>Misto</option></select></div><div class="field third"><label>Status</label><select name="status"><option value="pre_launch">Pré-lançamento</option><option value="launch">Lançamento</option><option value="under_construction">Em obras</option><option value="ready">Pronto</option></select></div><div class="field third"><label>Data de lançamento</label><input name="launch_date" type="date"></div><div class="field third"><label>Previsão de entrega</label><input name="delivery_date" type="date"></div>
 <div class="field full"><label>Endereço</label><input name="address" placeholder="Rua, avenida..."></div>
 <div class="field third"><label>Número</label><input name="number"></div><div class="field third"><label>CEP</label><input name="cep"></div>
 <div class="field third"><label>Cidade</label><input name="city"></div><div class="field third"><label>Estado</label><input name="state" maxlength="2" placeholder="SP"></div><div class="field third"><label>Região</label><input name="region"></div><div class="field third"><label>Bairro</label><input name="neighborhood"></div>
@@ -400,7 +400,7 @@ function applyParsedPdf(){
  // Compatibilidade: versões anteriores guardavam {errors:[]} em planImages, mas o fluxo usa array.
  if(!Array.isArray(parsedPdfData.planImages)){parsedPdfData.planImageErrors=parsedPdfData.planImageErrors||(parsedPdfData.planImages&&Array.isArray(parsedPdfData.planImages.errors)?parsedPdfData.planImages.errors:[]);parsedPdfData.planImages=[];}
  const f=$('#launchForm'),d=parsedPdfData.data,filled=[];
- const allowed=['name','developer','address','number','cep','neighborhood','region','city','state','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price','land_area','built_area'];
+ const allowed=['name','developer','address','number','cep','neighborhood','region','city','state','launch_date','incorporation_registry','towers','floors','total_units','elevators','delivery_date','description','starting_price','land_area','built_area'];
  for(const k of allowed){const el=f.elements.namedItem(k),v=d[k];if(!el||v==null||v==='')continue;if(!el.value){el.value=v;filled.push(k);}}
  const checks=new Set($$('#amenities input:checked').map(x=>x.value));(d.amenities||[]).forEach(a=>checks.add(a));renderAmenities([...checks]);
  if(Array.isArray(d.plans)&&d.plans.length){
