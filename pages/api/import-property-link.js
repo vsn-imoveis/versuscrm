@@ -358,7 +358,8 @@ async function importLaunchBook(req,res){
     const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
      const description=meta(html,"og:description")||meta(html,"description");
      const textContent=plain(html);
-     const normalized=textContent.replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/\s*\n\s*/g,"\n");
+     const visibleText=decode(html.replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/section|\/tr)\b[^>]*>/gi,"\n").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," "));
+     const normalized=visibleText.replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/ *\n */g,"\n");
      const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
      const field=(labels,pattern)=>{for(const label of labels){const re=new RegExp("(?:^|\\n)\\s*"+label+"\\s*:?\\s*"+pattern,"im");const m=normalized.match(re);if(m)return (m[1]||"").trim();}return "";};
      const numeric=(s)=>{const m=String(s||"").match(/[\d.]+(?:,\d+)?/);if(!m)return null;const n=Number(m[0].replace(/\./g,"").replace(",","."));return Number.isFinite(n)?n:null;};
