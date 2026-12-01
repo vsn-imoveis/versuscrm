@@ -354,7 +354,7 @@ async function importLaunchBook(req,res){
    const metaPdf=meta(html,"og:document")||meta(html,"og:video")||meta(html,"twitter:player");
    if(metaPdf)addCandidate(metaPdf,"pdf document");
    candidates.sort((a,b)=>b.score-a.score);
-   if(!candidates.length){
+   { // Sempre importar os dados e imagens da página; nunca procurar PDF neste fluxo.
     const planLinks=[],planSeen=new Set(),anchorRe=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let linkMatch;
     while((linkMatch=anchorRe.exec(html))){
      const attrs=linkMatch[1]||"",inner=linkMatch[2]||"",hrefMatch=attrs.match(/\bhref\s*=\s*(["'])(.*?)\1/i);
