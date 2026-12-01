@@ -300,7 +300,31 @@ async function fetchRemoteBuffer(target,maxBytes,redirects=0){
 }
 
 async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin}){
- const id=(source.pathname.match(/(?:empreendimentos\/|\/a\/[^/]+\/)(\d+)/i)||source.pathname.match(/(\d+)/)||[])[1]||null;
+ const id=(source.pathname.match(/(?:empreendimentos\\/|\\/a\\/[^/]+\\/)(\\d+)/i)||source.pathname.match(/(\\d+)/)||[])[1]||null;
+ // A página Órulo entrega a ficha completa em chunks do Next.js Flight.
+ // Decodifica os chunks e recupera o objeto building mesmo quando a API pública falha.
+ const extractFlightBuilding=(markup)=>{
+  const chunks=[];const push=/self\\.__next_f\\.push\\(\\s*(\\[[\\s\\S]*?\\])\\s*\\)\\s*;?/g;let match;
+  while((match=push.exec(markup))){try{const row=JSON.parse(match[1]);if(Array.isArray(row))for(const item of row)if(typeof item==="string")chunks.push(item);}catch(_){}}
+  const sourceText=chunks.join("\\n");
+  const markers=[/"building"\\s*:\\s*/g, /\\"building\\"\\s*:\\s*/g];
+  const parseAt=(start)=>{
+   let i=start;while(/\\s/.test(sourceText[i]||""))i++;
+   if(sourceText[i]!=="{")return null;
+   let depth=0,inString=false,escaped=false;
+   for(let j=i;j<sourceText.length;j++){
+    const ch=sourceText[j];
+    if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}
+    if(ch==='"'){inString=true;continue;}
+    if(ch==="{")depth++;
+    else if(ch==="}"&&--depth===0){try{return JSON.parse(sourceText.slice(i,j+1));}catch(_){return null;}}
+   }
+   return null;
+  };
+  for(const marker of markers){marker.lastIndex=0;let m;while((m=marker.exec(sourceText))){const value=parseAt(m.index+m[0].length);if(value&&typeof value==="object"&&value.id)return value;}}
+  return null;
+ };
+ const flightBuilding=extractFlightBuilding(html);
  const decodeText=v=>plain(String(v||"").replace(/<br\s*\/?>/gi,"\n"));
  const text=decodeText(html.replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/section|\/tr|\/article)\b[^>]*>/gi,"\n"));
  const lines=text.split(/\n+/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
@@ -416,6 +440,7 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
   Object.values(value).forEach(item=>collectObjects(item,depth+1));
  };
  collectObjects(buildingPayload);
+ collectObjects(flightBuilding);
  const keyNorm=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/gi,"").toLowerCase();
  const lookupValue=(aliases)=>{
   const keys=new Set(aliases.map(keyNorm));
