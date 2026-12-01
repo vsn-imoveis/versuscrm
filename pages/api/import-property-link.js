@@ -354,7 +354,44 @@ async function importLaunchBook(req,res){
    const metaPdf=meta(html,"og:document")||meta(html,"og:video")||meta(html,"twitter:player");
    if(metaPdf)addCandidate(metaPdf,"pdf document");
    candidates.sort((a,b)=>b.score-a.score);
-   if(!candidates.length)throw new Error("Não encontrei um link de PDF nessa página. Cole o link direto do book em PDF.");
+   if(!candidates.length){
+    const planLinks=[],planSeen=new Set(),anchorRe=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let linkMatch;
+    while((linkMatch=anchorRe.exec(html))){
+     const attrs=linkMatch[1]||"",inner=linkMatch[2]||"",hrefMatch=attrs.match(/\bhref\s*=\s*(["'])(.*?)\1/i);
+     if(!hrefMatch)continue;
+     let target;try{target=new URL(decode(hrefMatch[2]),downloaded.url);}catch(_){continue;}
+     if(!/^https?:$/.test(target.protocol)||!/\/(?:plans?|plantas?)\//i.test(target.pathname)||!/\.(?:jpe?g|png|webp)(?:$|[?#])/i.test(target.href))continue;
+     if(planSeen.has(target.href))continue;planSeen.add(target.href);
+     const label=plain(inner+" "+attrs).slice(0,240);
+     planLinks.push({target,label});
+    }
+    if(!planLinks.length)throw new Error("Esta página não disponibiliza um book em PDF nem links diretos das plantas. Se houver um PDF, envie o link direto do arquivo.");
+    const plans=[],errors=[];
+    for(const item of planLinks.slice(0,20)){
+     try{
+      const image=await downloadImage(item.target);
+      const filePath=companyId+"/planta-link-"+Date.now()+"-"+require("node:crypto").randomUUID()+"."+image.ext;
+      const {error:upError}=await admin.storage.from("crm-site-assets").upload(filePath,image.buffer,{contentType:image.mime,upsert:false,cacheControl:"31536000"});
+      if(upError)throw upError;
+      const {data:{publicUrl}}=admin.storage.from("crm-site-assets").getPublicUrl(filePath);
+      const areaMatch=item.label.match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
+      const suiteMatch=item.label.match(/(\d+)\s*su[ií]tes?/i);
+      const bedMatch=item.label.match(/(\d+)\s*(?:dormit[oó]rios?|dorms?)/i);
+      const parkingMatch=item.label.match(/(\d+)\s*vagas?/i);
+      const area=areaMatch?Number(areaMatch[1].replace(".","").replace(",",".")):null;
+      plans.push({name:(suiteMatch?suiteMatch[1]+" suítes":bedMatch?bedMatch[1]+" dormitórios":"Planta")+(area?" · "+String(area).replace(".",",")+" m²":""),area,bedrooms:bedMatch?Number(bedMatch[1]):null,suites:suiteMatch?Number(suiteMatch[1]):null,parking:parkingMatch?Number(parkingMatch[1]):null,floorplan_image_url:publicUrl,description:item.label||null,availability_status:"available"});
+     }catch(error){errors.push((item.label||item.target.pathname)+": "+error.message);}
+    }
+    if(!plans.length)throw new Error("Encontrei imagens de plantas, mas não consegui armazená-las. "+errors.join(" | "));
+    const title=meta(html,"og:title")||((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"");
+    const description=meta(html,"og:description")||meta(html,"description");
+    const data={name:plain(title).replace(/\s*[|–-]\s*Helbor.*$/i,"").trim()||null,developer:/helbor\.com\.br$/i.test(source.hostname)?"Helbor":null,description:description?plain(description):null,plans};
+    const textContent=plain(html);
+    const addressMatch=textContent.match(/((?:Rua|Avenida|Av\.?|Alameda|Praça)\s+[^|]{4,100})\s*\|\s*([A-ZÀ-Ú][^|]{2,60})/i);
+    if(addressMatch){data.address=addressMatch[1].trim();data.neighborhood=addressMatch[2].trim();}
+    if(/São Paulo/i.test(textContent)){data.city="São Paulo";data.state="SP";}
+    return send(res,200,{sourceType:"plans",fileName:plain(title)||"Importação por link",data,planCount:plans.length,errors});
+   }
    let found=null,lastError=null;
    for(const candidate of candidates.slice(0,8)){
     try{const result=await fetchRemoteBuffer(candidate.target,100*1024*1024);if(result.buffer.subarray(0,5).equals(Buffer.from("%PDF-"))){found=result;break;}}
