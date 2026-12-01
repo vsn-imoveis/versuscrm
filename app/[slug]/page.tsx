@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPublicTenant } from "@/lib/tenant";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ view?: string; launch?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -19,8 +19,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function TenantHomePage({ params }: Props) {
+export default async function TenantHomePage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const queryParams = await searchParams;
   const tenant = await getPublicTenant(slug);
   if (!tenant) notFound();
 
@@ -51,6 +52,8 @@ export default async function TenantHomePage({ params }: Props) {
     sitePhotoUrl: tenant.site_photo_url ?? "",
     siteCoverUrl: tenant.site_cover_url ?? "",
     siteShareImageUrl: tenant.site_share_image_url ?? "",
+    view: queryParams.view === "launches" ? "launches" : "",
+    launch: queryParams.launch ?? "",
   });
 
   return (
