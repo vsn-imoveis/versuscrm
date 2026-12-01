@@ -478,16 +478,16 @@ $('#importPdfLink').addEventListener('click',async()=>{
   uploadedPath=payload.path||'';
   if(payload.sourceType==='plans'){
    const plans=Array.isArray(payload.data?.plans)?payload.data.plans:[];
-   if(!plans.length)throw new Error('A página foi acessada, mas não encontramos plantas para importar.');
+
    parsedPdfData={data:payload.data,planImages:{errors:payload.errors||[]},galleryImages:[],pagesRead:0,pagesWithText:0,chars:0,areas:plans.filter(p=>p.area).length,plans:plans.length,amenities:0};
    $('#pdfFileName').textContent=payload.fileName||'Página do empreendimento';
-   $('#pdfSummary').textContent=plans.length+' plantas encontradas · imagens importadas diretamente da página';
+   $('#pdfSummary').textContent=plans.length?plans.length+' plantas encontradas · imagens importadas diretamente da página':'Informações do empreendimento extraídas diretamente da página';
    $('#pdfPages').textContent='Importação por link';
    $('#pdfMetrics').innerHTML=[['Plantas importadas',plans.length],['Imagens vinculadas',plans.filter(p=>p.floorplan_image_url).length],['Áreas identificadas',plans.filter(p=>p.area).length],['Dados do empreendimento',Object.entries(payload.data||{}).filter(([k,v])=>k!=='plans'&&v).length],['Falhas', (payload.errors||[]).length]].map(x=>'<div class="pdf-metric"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
    $('#pdfResult').hidden=false;
    applyParsedPdf();
-   pdfSetProgress(100,'Importação por link concluída: '+plans.length+' plantas processadas.');
-   status.textContent='Página importada. '+plans.length+' plantas e imagens foram adicionadas ao cadastro.';
+   pdfSetProgress(100,plans.length?'Importação por link concluída: '+plans.length+' plantas processadas.':'Informações da página extraídas. Confira os campos preenchidos.');
+   status.textContent=plans.length?'Página importada. '+plans.length+' plantas e imagens foram adicionadas ao cadastro.':'Página importada. As informações disponíveis foram aplicadas ao cadastro.';if(payload.warning)status.textContent+=' '+payload.warning;
    if(payload.errors?.length)status.textContent+=' Algumas imagens não puderam ser importadas: '+payload.errors.join(' | ');
    return;
   }
