@@ -398,7 +398,7 @@ async function processLaunchPdf(file){
 function renderGalleryPreview(){
  const form=$('#launchForm'),box=$('#galleryPreview'),status=form?.querySelector('[data-file-status="gallery_files"]');
  if(!box)return;
- const urls=[...new Set(val(form,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean))];
+ const urls=[...new Set(val(form,'gallery_urls').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
  box.innerHTML=urls.map((url,index)=>'<div style="width:148px;border:1px solid #d9e0e5;border-radius:9px;overflow:hidden;background:#fff"><img src="'+esc(url)+'" alt="Foto da galeria '+(index+1)+'" loading="lazy" style="display:block;width:100%;height:100px;object-fit:cover" onerror="this.style.display=\'none\';this.nextElementSibling.textContent=\'Não foi possível carregar esta imagem\'"><div style="padding:6px 8px;font-size:12px;color:#52616b">Foto '+(index+1)+'</div></div>').join('');
  if(urls.length&&status)status.textContent=urls.length+' foto(s) importada(s) e vinculada(s) à galeria. As fotos já estão salvas; não precisam ser escolhidas novamente.';
 }
@@ -426,7 +426,7 @@ function applyParsedPdf(){
   renderPlans();
   const withImages=currentPlans.filter(p=>p.floorplan_image_url).length;
  }
- const gallery=(parsedPdfData.galleryImages||[]).map(x=>typeof x==='string'?x:x?.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\\n');}renderGalleryPreview();
+ const gallery=(parsedPdfData.galleryImages||[]).map(x=>typeof x==='string'?x:x?.url).filter(Boolean);if(gallery.length){const existing=val(f,'gallery_urls').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);f.elements.namedItem('gallery_urls').value=[...new Set([...existing,...gallery])].join('\n');}renderGalleryPreview();
  const cover=parsedPdfData.galleryImages?.[0]?.url;if(cover&&!val(f,'cover_image_url'))f.elements.namedItem('cover_image_url').value=cover;
  message($('#formMsg'),'Importação analisada e aplicada automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
  const importedPlans=Array.isArray(d.plans)?d.plans:[];
@@ -460,7 +460,7 @@ async function uploadGalleryFiles(form){
   const status=form.querySelector('[data-file-status="gallery_files"]');if(status)status.textContent='Enviando '+file.name+'...';
   const url=await uploadLaunchFile(file,'galeria');if(url)urls.push(url);
  }
- if(urls.length)form.elements.namedItem('gallery_urls').value=urls.join('\\n');
+ if(urls.length)form.elements.namedItem('gallery_urls').value=urls.join('\n');
  const gs=form.querySelector('[data-file-status="gallery_files"]');if(gs&&urls.length)gs.textContent=urls.length+' foto(s) enviada(s) com sucesso.';
 }
 function val(f,k){return String(f.elements.namedItem(k)?.value||'').trim();}
