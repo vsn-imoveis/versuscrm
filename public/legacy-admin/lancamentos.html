@@ -421,7 +421,7 @@ function applyParsedPdf(){
  message($('#formMsg'),'Importação analisada e aplicada automaticamente. '+filled.length+' campos principais preenchidos. Confira as demais abas.');
  const importedPlans=Array.isArray(d.plans)?d.plans:[];
  const linked=importedPlans.filter(p=>p.floorplan_image_url||(parsedPdfData.planImages||[]).some(img=>Number(img.page)===Number(p.source_page))).length;
- const extractionErrors=parsedPdfData.planImages?.errors||[];
+ const extractionErrors=parsedPdfData.planImageErrors||parsedPdfData.planImages?.errors||[];
  const notice='Os dados reconhecidos foram distribuídos nos respectivos campos. '+linked+' de '+importedPlans.length+' plantas possuem imagem vinculada e prévia. '+(extractionErrors.length?' Falhas no envio: '+extractionErrors.join(' | '):'')+' Confira plantas, valores e informações sinalizadas antes de salvar.';
  $('#pdfNotice').textContent=notice;
 }
@@ -479,7 +479,7 @@ $('#importPdfLink').addEventListener('click',async()=>{
   if(payload.sourceType==='plans'){
    const plans=Array.isArray(payload.data?.plans)?payload.data.plans:[];
 
-   parsedPdfData={data:payload.data,planImages:{errors:payload.errors||[]},galleryImages:[],pagesRead:0,pagesWithText:0,chars:0,areas:plans.filter(p=>p.area).length,plans:plans.length,amenities:0};
+   parsedPdfData={data:payload.data,planImages:[],planImageErrors:payload.errors||[],galleryImages:[],pagesRead:0,pagesWithText:0,chars:0,areas:plans.filter(p=>p.area).length,plans:plans.length,amenities:0};
    $('#pdfFileName').textContent=payload.fileName||'Página do empreendimento';
    $('#pdfSummary').textContent=plans.length?plans.length+' plantas encontradas · imagens importadas diretamente da página':'Informações do empreendimento extraídas diretamente da página';
    $('#pdfPages').textContent='Importação por link';
