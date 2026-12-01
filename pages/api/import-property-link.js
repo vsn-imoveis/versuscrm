@@ -481,7 +481,8 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
   return m?m[1]+"-"+m[2]+"-"+m[3]:null;
  };
  const launchDateMatch=flatPageText.match(/lançamento\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
- const deliveryDateMatch=flatPageText.match(/entrega\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+ const deliveryDateMatch=flatPageText.match(/entrega\b[\s\S]{0,300}?(\d{1,2}\/\d{1,2}\/\d{4})/i)
+  ||(()=>{const index=lines.findIndex(line=>/^entrega\b/i.test(norm(line)));if(index<0)return null;for(let n=index+1;n<Math.min(lines.length,index+12);n++){const match=lines[n].match(/(\d{1,2}\/\d{1,2}\/\d{4})/);if(match)return match;}return null;})();
  const launchDateValue=launchDateMatch?.[1]||valueAfter(["Lançamento"]);
  const deliveryDateValue=deliveryDateMatch?.[1]||valueAfter(["Entrega"]);
  if(launchDateValue)data.launch_date=parseOruloDate(launchDateValue);
