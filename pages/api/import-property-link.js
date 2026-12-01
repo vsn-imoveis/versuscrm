@@ -112,7 +112,7 @@ function decode(s){return String(s||"").replace(/&amp;/g,"&").replace(/&quot;/g,
 function plain(s){return decode(String(s||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/\s+/g," "));}
 function meta(html,key){
  const tags=String(html||"").match(/<meta\b[^>]*>/gi)||[];
- const attr=(tag,name)=>{const re=new RegExp("\\b"+name+"\\s*=\\s*([\"'])(.*?)\\1","i");const m=tag.match(re);return m?decode(m[2]):"";};
+ const attr=(tag,name)=>{const re=new RegExp("\\b"+name+"\s*=\s*([\"'])(.*?)\\1","i");const m=tag.match(re);return m?decode(m[2]):"";};
  for(const tag of tags){const ident=attr(tag,"property")||attr(tag,"name")||attr(tag,"itemprop");if(ident.toLowerCase()===String(key).toLowerCase()){const val=attr(tag,"content");if(val)return val;}}
  return "";
 }
@@ -363,7 +363,7 @@ async function importLaunchBook(req,res){
       let target;try{target=new URL(decoded,downloaded.url);}catch(_){return;}
       if(!/^https?:$/.test(target.protocol)||! /\.(?:jpe?g|png|webp|avif)(?:$|[?#])/i.test(target.href))return;
       const path=target.pathname.toLowerCase(),ctx=String(context||"").slice(0,700);
-      if(!/\/(?:plans?|plantas?)\//i.test(path)&&!/planta|plantas|floor.?plan|duplex|garden|349\s*m|639\s*m|638\s*m/i.test(ctx))return;
+      if(!/\/(?:plans?|plantas?)\//i.test(path)&&!/slide-plantas|data-metragem|floor.?plan/i.test(ctx))return;
       if(planSeen.has(target.href))return;planSeen.add(target.href);
       const metric=(ctx.match(/data-metragem=["\']([^"\']+)["\']/i)||[])[1];
       const label=metric||((ctx.match(/(?:alt|title)=["\']([^"\']+)["\']/i)||[])[1])||target.pathname.split("/").pop();
@@ -390,24 +390,24 @@ async function importLaunchBook(req,res){
       if(upError)throw upError;
       const {data:{publicUrl}}=admin.storage.from("crm-site-assets").getPublicUrl(filePath);
       const label=item.label||item.target.pathname;
-      const areaMatch=label.match(/(\\d{2,4}(?:[.,]\\d{1,2})?)\\s*m(?:²|2)/i);
-      const suiteMatch=label.match(/(\\d+)\\s*su[ií]tes?/i);
-      const bedMatch=label.match(/(\\d+)\\s*(?:dormit[oó]rios?|dorms?)/i);
-      const parkingMatch=label.match(/(\\d+)\\s*vagas?/i);
+      const areaMatch=label.match(/(\d{2,4}(?:[.,]\d{1,2})?)\s*m(?:²|2)/i);
+      const suiteMatch=label.match(/(\d+)\s*su[ií]tes?/i);
+      const bedMatch=label.match(/(\d+)\s*(?:dormit[oó]rios?|dorms?)/i);
+      const parkingMatch=label.match(/(\d+)\s*vagas?/i);
       const area=areaMatch?Number(areaMatch[1].replace(".","").replace(",",".")):null;
       const duplex=/duplex/i.test(label);
       plans.push({name:(duplex?"Duplex":suiteMatch?suiteMatch[1]+" suítes":bedMatch?bedMatch[1]+" dormitórios":"Planta")+(area?" · "+String(area).replace(".",",")+" m²":""),area,bedrooms:bedMatch?Number(bedMatch[1]):null,suites:suiteMatch?Number(suiteMatch[1]):(/Havva/i.test(title||"")?4:null),parking:parkingMatch?Number(parkingMatch[1]):null,floorplan_image_url:publicUrl,description:label,availability_status:"available"});
-     }catch(error){errors.push((item.label||item.target.pathname)+": "+error.message);}
+     }catch(error){errors.push(String(item.label||item.target.pathname).slice(0,100)+": "+error.message);}
     }            const data={name:plain(title).replace(/\s*[|–-]\s*Helbor.*$/i,"").trim()||null,developer:/helbor\.com\.br$/i.test(source.hostname)?"Helbor":null,description:description?plain(description):null,plans};
     const textContent=plain(html);
     // Converte apenas diferenciais explicitamente encontrados no conteúdo da página para as opções do formulário.
     const amenityRules=[
-     ["Piscina adulto",/heated\\s+pool|piscina(?:\\s+adult[oa])?/i],
-     ["Piscina infantil",/piscina\\s+infantil|kids\\s+pool/i],
-     ["Academia",/\\bfitness\\b|\\bacademia\\b|fitness\\s+center/i],
-     ["Salão de festas",/sal[aã]o\\s+de\\s+festas|party\\s+room/i],
-     ["Espaço gourmet",/espa[cç]o\\s+gourmet|gourmet\\s+(?:lounge|room|terrace)|\\bgourmet\\b/i],
-     ["Brinquedoteca",/brinquedoteca|kids?\\s+area|children.?s\\s+area/i],
+     ["Piscina adulto",/heated\s+pool|piscina(?:\s+adult[oa])?/i],
+     ["Piscina infantil",/piscina\s+infantil|kids\s+pool/i],
+     ["Academia",/\\bfitness\\b|\\bacademia\\b|fitness\s+center/i],
+     ["Salão de festas",/sal[aã]o\s+de\s+festas|party\s+room/i],
+     ["Espaço gourmet",/espa[cç]o\s+gourmet|gourmet\s+(?:lounge|room|terrace)|\\bgourmet\\b/i],
+     ["Brinquedoteca",/brinquedoteca|kids?\s+area|children.?s\s+area/i],
      ["Playground",/playground/i],
      ["Sauna",/\\bsauna\\b/i],
      ["Spa",/\\bspa\\b/i]
@@ -520,16 +520,16 @@ export default async function handler(req,res){
   // QuintoAndar: identifica URLs da galeria contendo o ID do anúncio e FotoN.
   if(listingId){
     const photoPattern=new RegExp(
-      "(?:https?:\\\\/\\\\/www\\\\.quintoandar\\\\.com\\\\.br)?\\\\/img\\\\/crop\\\\/(?:square\\\\/\\\\d+x\\\\d+|landscape\\\\/\\\\d+x\\\\d+)\\\\/original\\\\/[^\\\"'<>\\\\s]*?"+listingId+"[^\\\"'<>\\\\s]*?(?:Foto|foto)\\\\d+\\\\.jpe?g",
+      "(?:https?:\\\\/\\\\/www\\\\.quintoandar\\\\.com\\\\.br)?\\\\/img\\\\/crop\\\\/(?:square\\\\/\\\d+x\\\d+|landscape\\\\/\\\d+x\\\d+)\\\\/original\\\\/[^\\\"'<>\\\s]*?"+listingId+"[^\\\"'<>\\\s]*?(?:Foto|foto)\\\d+\\\\.jpe?g",
       "gi"
     );
     let pm;while((pm=photoPattern.exec(html))&&images.length<80)add(pm[0]);
   }
   // Referências escapadas em scripts/JSON.
-  const escapedPhoto=/(?:https?:\\?\/\\?\/www\.quintoandar\.com\.br)?\\?\/img\\?\/crop\\?\/(?:square\\?\/\d+x\d+|landscape\\?\/\d+x\d+)\\?\/original\\?\/[^"'<>\\\s]*?(?:Foto|foto)\d+\.jpe?g/gi;
+  const escapedPhoto=/(?:https?:\\?\/\\?\/www\.quintoandar\.com\.br)?\\?\/img\\?\/crop\\?\/(?:square\\?\/\d+x\d+|landscape\\?\/\d+x\d+)\\?\/original\\?\/[^"'<>\\s]*?(?:Foto|foto)\d+\.jpe?g/gi;
   let ep;while((ep=escapedPhoto.exec(html))&&images.length<80)add(ep[0].replace(/\\\//g,"/").replace(/\\/g,""));
   // Campos numéricos são lidos por rótulos próximos para evitar capturar números aleatórios do rodapé.
-  const labeled=(labels)=>{for(const label of labels){const esc=label.replace(/ /g,"\\s+");const re=new RegExp(esc+"\\s*[:\\-]?\\s*(?:R\\$\\s*)?([\\d.]+(?:,[\\d]{1,2})?)","i");const m=pageText.match(re);if(m)return m[1];}return "";};
+  const labeled=(labels)=>{for(const label of labels){const esc=label.replace(/ /g,"\s+");const re=new RegExp(esc+"\s*[:\\-]?\s*(?:R\\$\s*)?([\d.]+(?:,[\d]{1,2})?)","i");const m=pageText.match(re);if(m)return m[1];}return "";};
   const labeledArea=labeled(["área privativa","área útil","área total","metragem","área"]);
   const labeledBeds=labeled(["dormitórios","dormitório","quartos","quarto"]);
   const labeledSuites=labeled(["suítes","suíte"]);
