@@ -566,10 +566,33 @@ async function importOruloLaunchPage({res,html,downloaded,source,companyId,admin
    data.plans.push({name:item.description||spec?.name||"Planta",area:area||spec?.area||null,bedrooms:descBedrooms?Number(descBedrooms):(spec?.bedrooms??null),suites:descSuites?Number(descSuites):(spec?.suites??null),parking:descParking?Number(descParking):(spec?.parking??null),bathrooms:null,floorplan_image_url:publicUrl,description:item.description||spec?.name||"Planta importada da Órulo",availability_status:"available"});
   }catch(e){planErrors.push(String(item.description||item.url||"imagem").slice(0,100)+": "+(e.message||"falha ao importar")); }
  }
+ // Importa também as fotos do empreendimento (fachada, lazer e áreas comuns)
+ // para o mesmo armazenamento usado pela galeria do cadastro.
+ const galleryImages=[],galleryErrors=[];
+ const seenGallery=new Set();
+ for(const item of oruloImages.slice(0,35)){
+  const rawUrl=typeof item==="string"?item:
+   (item?.["2280x1800"]||item?.["1024x1024"]||item?.["520x280"]||item?.large||item?.url||item?.image_url||item?.src||item?.image?.url||"");
+  if(!rawUrl)continue;
+  let target;try{target=new URL(rawUrl,downloaded.url);}catch(_){continue;}
+  if(!/^https?:$/.test(target.protocol)||seenGallery.has(target.href.split("?")[0]))continue;
+  seenGallery.add(target.href.split("?")[0]);
+  try{
+   const img=await downloadImage(target);
+   const imageId=String(item?.id||require("node:crypto").randomUUID()).replace(/[^a-zA-Z0-9_-]/g,"");
+   const path=companyId+"/orulo-gallery-"+(id||"building")+"-"+imageId+"."+img.ext;
+   const {error}=await admin.storage.from("crm-site-assets").upload(path,img.buffer,{contentType:img.mime,upsert:true,cacheControl:"31536000"});
+   if(error)throw error;
+   const publicUrl=admin.storage.from("crm-site-assets").getPublicUrl(path).data.publicUrl;
+   galleryImages.push({url:publicUrl,description:String(item?.description||item?.name||"").trim()});
+  }catch(error){galleryErrors.push(String(item?.description||item?.id||"Foto").slice(0,80)+": "+(error.message||"falha ao importar"));}
+ }
  const warnings=[];
  if(!data.plans.length)warnings.push("Não foi possível obter imagens de plantas pelo endpoint público da Órulo nem pela página do empreendimento.");
+ if(!galleryImages.length)warnings.push("Não foi possível importar fotos da galeria do empreendimento.");
+
  if(!data.total_units&&!data.floors&&!data.land_area)warnings.push("A Órulo não apresentou os dados complementares da ficha técnica nesta página.");
- return send(res,200,{sourceType:"plans",sourceProvider:"orulo",sourceId:id,fileName:name||"Empreendimento Órulo",data,planCount:data.plans.length,errors:planErrors,warning:warnings.join(" ")||null});
+ return send(res,200,{sourceType:"plans",sourceProvider:"orulo",sourceId:id,fileName:name||"Empreendimento Órulo",data,galleryImages,planCount:data.plans.length,galleryCount:galleryImages.length,errors:[...planErrors,...galleryErrors],warning:warnings.join(" ")||null});
 }
 
 async function importLaunchBook(req,res){
