@@ -104,28 +104,31 @@ function showLogin(){ $('#loginPanel').hidden=false;$('#app').hidden=true;}funct
 async function fetchRows(){
   const companyId=window.__VERSUS_TENANT__?.companyId||window.__VERSUS_CONFIG?.companyId;
   if(!companyId){
-    msg($('#statusMsg'),'Não foi possível identificar a imobiliária desta sessão. Atualize a página ou entre novamente.',true);
+    msg($('#statusMsg'),'ERRO: o painel não recebeu o ID da imobiliária (company_id).',true);
     allRows=[];applyFilters();return;
   }
 
-  msg($('#statusMsg'),'Carregando lançamentos desta imobiliária...');
-  const{data,error}=await db.from('crm_launches')
-    .select('id,code,name,property_type,description,address,neighborhood,city,delivery_date,published,updated_at,details')
-    .eq('company_id',companyId)
-    .order('updated_at',{ascending:false});
+  msg($('#statusMsg'),'Consultando lançamentos da imobiliária '+(window.__VERSUS_TENANT__?.slug||window.__VERSUS_CONFIG?.slug||'atual')+'...');
+  try{
+    const{data,error}=await db.from('crm_launches')
+      .select('id,company_id,code,name,property_type,description,address,neighborhood,city,delivery_date,published,updated_at,details')
+      .eq('company_id',companyId)
+      .order('updated_at',{ascending:false});
 
-  if(error){
-    msg($('#statusMsg'),'Erro ao carregar lançamentos: '+error.message,true);
-    allRows=[];applyFilters();return;
+    if(error) throw error;
+
+    // O company_id é o filtro de isolamento entre imobiliárias.
+    // Não descartar registros por formato do código: o código é identificação, não critério de existência.
+    allRows=Array.isArray(data)?data:[];
+    msg($('#statusMsg'),allRows.length
+      ? allRows.length+' lançamento(s) carregado(s) para '+(window.__VERSUS_TENANT__?.slug||'esta imobiliária')+'.'
+      : 'A consulta retornou zero lançamentos para company_id '+companyId+'.');
+    applyFilters();
+  }catch(error){
+    allRows=[];applyFilters();
+    msg($('#statusMsg'),'Falha na consulta de lançamentos: '+(error?.message||String(error)),true);
+    console.error('Erro ao consultar crm_launches:',{companyId,error});
   }
-
-  // company_id is the tenant boundary; validate the LA + numeric client code + six-digit sequence format.
-  const validCode=/^LA[0-9]+[0-9]{6}$/i;
-  allRows=(Array.isArray(data)?data:[]).filter(item=>validCode.test(String(item.code||'')));
-  msg($('#statusMsg'),allRows.length
-    ? allRows.length+' lançamento(s) encontrado(s) nesta imobiliária.'
-    : 'Nenhum lançamento com código no padrão LA + código da imobiliária + sequência de 6 dígitos.');
-  applyFilters();
 }
 function applyFilters(){const q=$('#q').value.trim().toLowerCase(),cat=$('#category').value,st=$('#status').value,city=$('#city').value.trim().toLowerCase(),reg=$('#region').value.trim().toLowerCase(),pub=$('#published').value;
 filtered=allRows.filter(d=>(!q||[d.name,d.details?.code,d.address,d.neighborhood,d.details?.region,d.city,d.details?.developer].some(v=>String(v||'').toLowerCase().includes(q)))&&(!cat||d.property_type===cat)&&(!st||d.details?.status===st)&&(!city||String(d.city||'').toLowerCase().includes(city))&&(!reg||String(d.details?.region||'').toLowerCase().includes(reg))&&(!pub||String(!!d.published)===pub));page=1;render();}
