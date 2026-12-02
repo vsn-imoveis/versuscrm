@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
 import InteractivePlans from "./interactive-plans";
 import LaunchPaymentSimulator from "./payment-simulator";
+import LaunchContactModal from "./contact-modal";
 
 type Props = { params: Promise<{ slug: string; id: string }> };
 type Launch = {
@@ -45,7 +46,14 @@ async function loadLaunch(slug: string, requested: string) {
     console.error("[public-launch] launch lookup failed", { slug, requested, code: error.code, message: error.message });
     throw new Error("Não foi possível carregar os dados públicos do lançamento.");
   }
-  return { tenant, launch: (data as Launch | null) ?? null };
+  const launch = (data as Launch | null) ?? null;
+  let launchContactPhone: string | null = null;
+  if (launch) {
+    const { data: creatorPhone, error: creatorPhoneError } = await supabase.rpc("get_public_launch_contact_phone", { p_slug: slug, p_launch_id: launch.id });
+    if (creatorPhoneError) console.error("[public-launch] creator phone lookup failed", creatorPhoneError.message);
+    launchContactPhone = typeof creatorPhone === "string" ? creatorPhone : null;
+  }
+  return { tenant, launch, launchContactPhone };
 }
 const money = (v: unknown) => {
   const n = Number(v);
@@ -76,7 +84,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export default async function PublicLaunchPage({ params }: Props) {
   const { slug, id } = await params;
-  const { tenant, launch } = await loadLaunch(slug, id);
+  const { tenant, launch, launchContactPhone } = await loadLaunch(slug, id);
   if (!tenant || !launch) notFound();
   const canonicalPath = "/" + encodeURIComponent(slug) + "/lancamento/" + launchSeoSlug(launch) + ".html";
   const requestedPath = id.endsWith(".html") ? id.slice(0, -5) : id;
@@ -109,8 +117,7 @@ export default async function PublicLaunchPage({ params }: Props) {
   };
   const amenityLabel = (item: any) => String(typeof item === "string" ? item : item?.name || item?.description || "Diferencial");
 
-  const phone = String(tenant.whatsapp || tenant.contact_phone || "").replace(/\D/g, "");
-  const wa = phone ? "https://wa.me/" + (phone.startsWith("55") ? phone : "55" + phone) + "?text=" + encodeURIComponent("Olá! Tenho interesse no lançamento " + launch.name + ". Pode me passar mais informações?") : "";
+  const phone = String(launchContactPhone || tenant.whatsapp || tenant.contact_phone || "").replace(/\D/g, "");
   const video = safeUrl(d.video_url);
   const videoEmbed = video.includes("youtube.com/watch?v=") ? "https://www.youtube.com/embed/" + new URL(video).searchParams.get("v") : video.includes("youtu.be/") ? "https://www.youtube.com/embed/" + new URL(video).pathname.slice(1) : video;
   const statusLabels: Record<string, string> = { pre_launch: "Pré-lançamento", launch: "Lançamento", under_construction: "Em obras", ready: "Pronto" };
@@ -131,7 +138,7 @@ export default async function PublicLaunchPage({ params }: Props) {
         <button type="submit" aria-label="Buscar" style={{position:"absolute",right:5,top:5,width:32,height:32,border:0,borderRadius:"50%",background:tenant.primary_color||"#d3aa62",color:"#061d2d",fontSize:16,cursor:"pointer"}}>⌕</button>
       </form>
       <div className="header-actions" style={{display:"flex",alignItems:"center",gap:12}}>
-        {wa ? <a className="header-btn gold" href={wa} target="_blank" rel="noreferrer" style={{background:tenant.primary_color||"#d3aa62",color:"#111",textDecoration:"none",fontWeight:800,fontSize:12,padding:"12px 22px",borderRadius:24,whiteSpace:"nowrap"}}>Fale comigo</a> : <a href={"/"+encodeURIComponent(slug)} style={{color:"#fff",textDecoration:"none"}}>Início</a>}
+        {phone ? <LaunchContactModal slug={slug} launchId={launch.id} launchName={launch.name} companyName={tenant.name} targetPhone={phone} variant="header" primaryColor={tenant.primary_color||"#d3aa62"} /> : <a href={"/"+encodeURIComponent(slug)} style={{color:"#fff",textDecoration:"none"}}>Início</a>}
         <a className="header-btn login" href={"/"+encodeURIComponent(slug)} style={{color:"#fff",textDecoration:"none",fontWeight:800,fontSize:12,padding:"12px 4px",whiteSpace:"nowrap"}}>Entrar</a>
       </div>
     </header>
@@ -159,13 +166,13 @@ export default async function PublicLaunchPage({ params }: Props) {
           <div style={{fontSize:10,letterSpacing:2,color:"#7d8990",fontWeight:800}}>VALORES A PARTIR DE</div>
           <div style={{fontSize:30,fontWeight:800,color:"#061d2d",margin:"8px 0 18px"}}>{money(price)}</div>
           {launch.delivery_date ? <div style={{padding:"12px 0",borderTop:"1px solid #e1e6e9",fontSize:13}}>Previsão de entrega <strong style={{display:"block",marginTop:5}}>{dateBR(launch.delivery_date)}</strong></div> : null}
-          {wa ? <a href={wa} target="_blank" rel="noreferrer" style={{display:"block",textAlign:"center",background:"#d3aa62",color:"#061d2d",padding:15,borderRadius:25,textDecoration:"none",fontWeight:900,marginTop:14}}>Tenho interesse</a> : null}
+          {phone ? <LaunchContactModal slug={slug} launchId={launch.id} launchName={launch.name} companyName={tenant.name} targetPhone={phone} variant="aside" primaryColor={tenant.primary_color||"#d3aa62"} /> : null}
           <div style={{fontSize:11,color:"#78848c",lineHeight:1.5,marginTop:14}}>Consulte disponibilidade, valores e condições atualizadas com nossa equipe.</div>
         </aside>
       </section>
     </div>
     <footer style={{background:"#061d2d",color:"#d8e0e5",padding:"28px 5%",fontSize:12}}>© {new Date().getFullYear()} {tenant.name}. Todos os direitos reservados.</footer>
-    {wa ? <a href={wa} target="_blank" rel="noreferrer" aria-label="Fale pelo WhatsApp" title="Fale pelo WhatsApp" style={{position:"fixed",right:24,bottom:24,zIndex:1000,width:60,height:60,borderRadius:"50%",background:"#25D366",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 5px 18px rgba(0,0,0,.25)",textDecoration:"none"}}><svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M16.02 3C8.85 3 3.02 8.78 3.02 15.9c0 2.28.6 4.5 1.75 6.45L3 29l6.83-1.78a13.1 13.1 0 0 0 6.19 1.56h.01c7.17 0 13-5.78 13-12.9 0-3.45-1.35-6.69-3.8-9.12A12.94 12.94 0 0 0 16.02 3Zm0 23.6h-.01a10.8 10.8 0 0 1-5.5-1.5l-.4-.23-4.05 1.06 1.08-3.92-.26-.41a10.64 10.64 0 0 1-1.64-5.7c0-5.9 4.84-10.7 10.79-10.7 2.88 0 5.59 1.11 7.63 3.14a10.58 10.58 0 0 1 3.16 7.56c0 5.9-4.84 10.7-10.8 10.7Zm5.92-8.02c-.32-.16-1.9-.93-2.2-1.03-.3-.11-.51-.16-.73.16-.22.32-.84 1.03-1.03 1.24-.19.22-.38.24-.7.08-.33-.16-1.37-.5-2.6-1.6-.96-.85-1.61-1.9-1.8-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.38.49-.57.16-.19.21-.32.32-.54.1-.21.05-.4-.03-.56-.08-.16-.73-1.73-1-2.37-.27-.62-.53-.54-.73-.55h-.62c-.22 0-.57.08-.87.4-.3.32-1.14 1.1-1.14 2.67 0 1.57 1.17 3.08 1.33 3.3.16.21 2.3 3.5 5.58 4.9.78.34 1.39.54 1.86.69.78.25 1.49.22 2.05.13.63-.1 1.9-.78 2.17-1.54.27-.76.27-1.4.19-1.54-.08-.14-.3-.22-.62-.38Z"/></svg></a> : null}
+    {phone ? <LaunchContactModal slug={slug} launchId={launch.id} launchName={launch.name} companyName={tenant.name} targetPhone={phone} variant="floating" primaryColor={tenant.primary_color||"#d3aa62"} /> : null}
 
     <style>{`@media(max-width:760px){main>div>section:last-of-type{grid-template-columns:1fr!important}main>div>section:first-of-type{height:260px!important}main aside{position:static!important;margin-top:0!important}main header.site-header{padding:0 16px!important;gap:12px!important}main header .brand{width:76px!important;min-width:76px!important}main header .brand b{font-size:25px!important}main header .header-search{display:none}main header .header-actions{margin-left:auto}main header .header-btn{font-size:11px!important;padding:10px 12px!important}}`}</style>
   </main>;
