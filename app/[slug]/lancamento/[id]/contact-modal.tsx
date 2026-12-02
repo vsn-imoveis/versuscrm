@@ -26,6 +26,16 @@ export default function LaunchContactModal({slug,launchId,launchName,companyName
  {error?<p role="alert" style={{margin:0,color:"#ffb4a9",fontSize:13}}>{error}</p>:null}
  <button type="submit" disabled={loading} style={{width:"100%",minHeight:72,border:0,borderRadius:40,background:"linear-gradient(100deg,#e8bd59,#f2cb70)",color:"#171717",fontSize:19,fontWeight:900,cursor:loading?"wait":"pointer",opacity:loading ? 0.75 : 1}}>{loading?"Registrando seus dados...":"Continuar para o WhatsApp"}</button>
  </form></section><style>{`
+/* Compacta o formulário também em desktop para mostrar o botão sem rolagem. */
+.launch-contact-dialog { max-height: calc(100dvh - 32px) !important; }
+.launch-contact-header { padding: 24px 32px 20px !important; }
+.launch-contact-header h2 { font-size: 32px !important; }
+.launch-contact-header p { font-size: 16px !important; line-height: 1.4 !important; margin-top: 8px !important; }
+.launch-contact-header button { right: 22px !important; top: 18px !important; }
+.launch-contact-form { padding: 20px 32px 24px !important; gap: 16px !important; }
+.launch-contact-form label { gap: 7px !important; }
+.launch-contact-form input, .launch-contact-form select { height: 56px !important; min-height: 56px !important; }
+.launch-contact-form button[type=submit] { min-height: 60px !important; }
 @media (max-width: 600px) {
  .launch-contact-overlay { align-items: center !important; justify-content: center !important; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) !important; height: 100dvh !important; box-sizing: border-box !important; }
  .launch-contact-dialog { width: calc(100vw - 20px) !important; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px) !important; border-radius: 22px !important; }
