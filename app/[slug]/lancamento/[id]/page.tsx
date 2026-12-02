@@ -84,7 +84,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export default async function PublicLaunchPage({ params }: Props) {
   const { slug, id } = await params;
-  const { tenant, launch } = await loadLaunch(slug, id);
+  const { tenant, launch, launchContactPhone } = await loadLaunch(slug, id);
   if (!tenant || !launch) notFound();
   const canonicalPath = "/" + encodeURIComponent(slug) + "/lancamento/" + launchSeoSlug(launch) + ".html";
   const requestedPath = id.endsWith(".html") ? id.slice(0, -5) : id;
@@ -117,8 +117,7 @@ export default async function PublicLaunchPage({ params }: Props) {
   };
   const amenityLabel = (item: any) => String(typeof item === "string" ? item : item?.name || item?.description || "Diferencial");
 
-  const phone = String(tenant.whatsapp || tenant.contact_phone || "").replace(/\D/g, "");
-  const wa = phone ? "https://wa.me/" + (phone.startsWith("55") ? phone : "55" + phone) + "?text=" + encodeURIComponent("Olá! Tenho interesse no lançamento " + launch.name + ". Pode me passar mais informações?") : "";
+  const phone = String(launchContactPhone || tenant.whatsapp || tenant.contact_phone || "").replace(/\D/g, "");
   const video = safeUrl(d.video_url);
   const videoEmbed = video.includes("youtube.com/watch?v=") ? "https://www.youtube.com/embed/" + new URL(video).searchParams.get("v") : video.includes("youtu.be/") ? "https://www.youtube.com/embed/" + new URL(video).pathname.slice(1) : video;
   const statusLabels: Record<string, string> = { pre_launch: "Pré-lançamento", launch: "Lançamento", under_construction: "Em obras", ready: "Pronto" };
