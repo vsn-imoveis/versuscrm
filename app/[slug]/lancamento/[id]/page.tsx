@@ -142,16 +142,16 @@ export default async function PublicLaunchPage({ params }: Props) {
         <a className="header-btn login" href={"/"+encodeURIComponent(slug)} style={{color:"#fff",textDecoration:"none",fontWeight:800,fontSize:12,padding:"12px 4px",whiteSpace:"nowrap"}}>Entrar</a>
       </div>
     </header>
-    <div style={{maxWidth:1240,margin:"auto",padding:"28px 22px 80px"}}>
-      <div style={{fontSize:12,color:"#7b8790",marginBottom:18}}><a href={"/"+encodeURIComponent(slug)} style={{color:"inherit"}}>Início</a>　›　Lançamentos　›　<strong>{launch.name}</strong></div>
-      {gallery.length ? <section style={{display:"grid",gridTemplateColumns:"minmax(0,2fr) minmax(0,1fr)",gridTemplateRows:"repeat(2,minmax(0,1fr))",gap:6,borderRadius:14,overflow:"hidden",height:390,background:"#eef1f2"}}>
+    <div className="launch-page-container" style={{maxWidth:1240,margin:"auto",padding:"28px 22px 80px"}}>
+      <div className="launch-breadcrumb" style={{fontSize:12,color:"#7b8790",marginBottom:18}}><a href={"/"+encodeURIComponent(slug)} style={{color:"inherit"}}>Início</a>　›　Lançamentos　›　<strong>{launch.name}</strong></div>
+      {gallery.length ? <section className="launch-gallery" style={{display:"grid",gridTemplateColumns:"minmax(0,2fr) minmax(0,1fr)",gridTemplateRows:"repeat(2,minmax(0,1fr))",gap:6,borderRadius:14,overflow:"hidden",height:390,background:"#eef1f2"}}>
         <img src={gallery[0]} alt={launch.name} style={{width:"100%",height:"100%",objectFit:"cover",gridColumn:"1",gridRow:"1 / span 2"}}/>
         {gallery[1] ? <img src={gallery[1]} alt={launch.name+" foto 2"} style={{width:"100%",height:"100%",objectFit:"cover",gridColumn:"2",gridRow:gallery[2]?"1 / 2":"1 / span 2"}}/> : null}
         {gallery[2] ? <img src={gallery[2]} alt={launch.name+" foto 3"} style={{width:"100%",height:"100%",objectFit:"cover",gridColumn:"2",gridRow:"2"}}/> : null}
       </section> : <div style={{height:260,background:"#f1f3f4",borderRadius:14,display:"grid",placeItems:"center",color:"#71808a"}}>Imagens do empreendimento em breve</div>}
       {gallery.length>3 ? <div style={{display:"flex",gap:8,overflowX:"auto",padding:"10px 0"}}>{gallery.slice(3).map(src=><img key={src} src={src} alt="Foto do empreendimento" style={{width:110,height:76,objectFit:"cover",borderRadius:8}}/>)}</div> : null}
-      <section style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 330px",gap:32,alignItems:"start"}}>
-        <div style={{paddingTop:28}}>
+      <section className="launch-content-grid" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 330px",gap:32,alignItems:"start"}}>
+        <div className="launch-main-column" style={{paddingTop:28,minWidth:0}}>
           <div style={{fontSize:11,fontWeight:800,letterSpacing:2,color:"#b78d48",textTransform:"uppercase"}}>{launch.property_type || "Lançamento imobiliário"}</div>
           <h1 style={{fontSize:"clamp(30px,4vw,44px)",lineHeight:1.1,margin:"9px 0",color:"#061d2d"}}>{launch.name}</h1>
           <div style={{fontSize:14,color:"#65737c"}}>{[launch.address,launch.neighborhood,launch.city,d.state].filter(Boolean).join(" · ")}</div>
@@ -162,7 +162,7 @@ export default async function PublicLaunchPage({ params }: Props) {
           {videoEmbed ? <section style={{marginTop:34}}><h2>Vídeo de apresentação</h2>{videoEmbed.includes("youtube.com/embed/") || videoEmbed.includes("player.vimeo.com/video/") ? <div style={{position:"relative",paddingTop:"56.25%",borderRadius:12,overflow:"hidden"}}><iframe src={videoEmbed} title={"Vídeo de "+launch.name} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0}}/></div> : <a href={video} target="_blank" rel="noreferrer" style={{color:"#8a682f"}}>Assistir vídeo do empreendimento</a>}</section> : null}
           {d.payment_notes || d.entry_percent || d.monthly_installment || d.intermediate_installments || d.keys_balance_percent || d.starting_price || launch.price ? <LaunchPaymentSimulator startingPrice={d.starting_price || launch.price} entryPercent={d.entry_percent} constructionMonths={d.construction_months} monthlyInstallment={d.monthly_installment} keysBalancePercent={d.keys_balance_percent} intermediateInstallments={d.intermediate_installments} paymentNotes={d.payment_notes} financingAvailable={d.financing_available} deliveryDate={d.delivery_date || launch.delivery_date} /> : null}
         </div>
-        <aside style={{position:"sticky",top:20,marginTop:-245,zIndex:5,border:"1px solid #e1e6e9",borderRadius:15,padding:22,boxShadow:"0 10px 28px #0b294014",background:"#fff"}}>
+        <aside className="launch-contact-aside" style={{position:"sticky",top:20,marginTop:-245,zIndex:5,border:"1px solid #e1e6e9",borderRadius:15,padding:22,boxShadow:"0 10px 28px #0b294014",background:"#fff"}}>
           <div style={{fontSize:10,letterSpacing:2,color:"#7d8990",fontWeight:800}}>VALORES A PARTIR DE</div>
           <div style={{fontSize:30,fontWeight:800,color:"#061d2d",margin:"8px 0 18px"}}>{money(price)}</div>
           {launch.delivery_date ? <div style={{padding:"12px 0",borderTop:"1px solid #e1e6e9",fontSize:13}}>Previsão de entrega <strong style={{display:"block",marginTop:5}}>{dateBR(launch.delivery_date)}</strong></div> : null}
@@ -174,6 +174,30 @@ export default async function PublicLaunchPage({ params }: Props) {
     <footer style={{background:"#061d2d",color:"#d8e0e5",padding:"28px 5%",fontSize:12}}>© {new Date().getFullYear()} {tenant.name}. Todos os direitos reservados.</footer>
     {phone ? <LaunchContactModal slug={slug} launchId={launch.id} launchName={launch.name} companyName={tenant.name} targetPhone={phone} variant="floating" primaryColor={tenant.primary_color||"#d3aa62"} /> : null}
 
-    <style>{`@media(max-width:760px){main>div>section:last-of-type{grid-template-columns:1fr!important}main>div>section:first-of-type{height:260px!important}main aside{position:static!important;margin-top:0!important}main header.site-header{padding:0 16px!important;gap:12px!important}main header .brand{width:76px!important;min-width:76px!important}main header .brand b{font-size:25px!important}main header .header-search{display:none}main header .header-actions{margin-left:auto}main header .header-btn{font-size:11px!important;padding:10px 12px!important}}`}</style>
+    <style>{`@media (max-width:760px) {
+.launch-page-container{padding:14px 14px 44px!important}
+main>header.site-header{min-height:64px!important;padding:6px 14px!important;gap:10px!important}
+main>header.site-header .brand{width:104px!important;min-width:104px!important;height:50px!important}
+main>header.site-header .brand img{max-width:104px!important;max-height:48px!important}
+main>header.site-header .brand b{font-size:23px!important}
+main>header.site-header .header-search{display:none!important}
+main>header.site-header .header-actions{margin-left:auto!important;gap:7px!important}
+main>header.site-header .header-btn{font-size:11px!important;padding:9px 10px!important}
+.launch-breadcrumb{font-size:11px!important;line-height:1.5!important;overflow-wrap:anywhere!important;margin-bottom:12px!important}
+.launch-gallery{height:clamp(210px,58vw,300px)!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+.launch-gallery img:first-child{grid-column:1!important;grid-row:1!important;min-width:0!important}
+.launch-gallery img:not(:first-child){display:none!important}
+.launch-content-grid{grid-template-columns:minmax(0,1fr)!important;gap:20px!important}
+.launch-main-column{padding-top:18px!important;min-width:0!important}
+.launch-main-column h1{font-size:clamp(26px,7vw,34px)!important;overflow-wrap:anywhere!important}
+.launch-main-column h2{font-size:21px!important;line-height:1.25!important}
+.launch-main-column p{overflow-wrap:anywhere!important}
+.launch-contact-aside{position:static!important;top:auto!important;margin:0!important;padding:18px!important;width:auto!important}
+.launch-contact-aside>div:nth-child(2){font-size:26px!important;overflow-wrap:anywhere!important}
+.launch-main-column>section{max-width:100%!important}
+.launch-main-column iframe{max-width:100%!important}
+main footer{padding:22px 16px!important;line-height:1.6!important}
+}
+@media(max-width:420px){.launch-page-container{padding-left:11px!important;padding-right:11px!important}main>header.site-header .brand{width:88px!important;min-width:88px!important}main>header.site-header .brand b{font-size:20px!important}main>header.site-header .header-btn{font-size:10px!important;padding:8px 9px!important}.launch-gallery{height:220px!important}.launch-contact-aside{padding:14px!important}}`}</style>
   </main>;
 }
