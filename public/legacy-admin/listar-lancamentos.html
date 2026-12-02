@@ -132,6 +132,23 @@ async function fetchRows(){
 }
 function applyFilters(){const q=$('#q').value.trim().toLowerCase(),cat=$('#category').value,st=$('#status').value,city=$('#city').value.trim().toLowerCase(),reg=$('#region').value.trim().toLowerCase(),pub=$('#published').value;
 filtered=allRows.filter(d=>(!q||[d.name,d.code,d.address,d.neighborhood,d.details?.region,d.city,d.details?.developer].some(v=>String(v||'').toLowerCase().includes(q)))&&(!cat||d.property_type===cat)&&(!st||d.details?.status===st)&&(!city||String(d.city||'').toLowerCase().includes(city))&&(!reg||String(d.details?.region||'').toLowerCase().includes(reg))&&(!pub||String(!!d.published)===pub));page=1;render();}
+function buildPublicLaunchUrl(launch){
+  const tenantSlug=window.__VERSUS_CONFIG?.slug||window.__VERSUS_TENANT__?.slug||window.location.pathname.split('/')[1];
+  if(!tenantSlug||!launch) return '#';
+
+  // Deve seguir exatamente launchSeoSlug() da página pública:
+  // [code, neighborhood, name] normalizados, com .html no final.
+  const seoSlug=[launch.code,launch.neighborhood,launch.name].filter(Boolean).join('-')
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g,'')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g,'-')
+    .replace(/-+/g,'-')
+    .replace(/^-|-$/g,'');
+
+  if(!seoSlug) return '#';
+  return '/'+encodeURIComponent(tenantSlug)+'/lancamento/'+encodeURIComponent(seoSlug)+'.html';
+}
 function render(){
   const total=filtered.length;
   const pages=Math.max(1,Math.ceil(total/pageSize));
@@ -147,8 +164,7 @@ function render(){
     const status=esc(statusNames[d.details?.status]||d.details?.status||'—');
     const delivery=esc(d.delivery_date?new Date(d.delivery_date+'T12:00:00').toLocaleDateString('pt-BR'):'—');
     const published=!!d.published;
-    const publicSlug=[d.code||d.id,d.neighborhood,d.name].filter(Boolean).join('-').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
-    const publicUrl='/'+encodeURIComponent(window.location.pathname.split('/')[1]||'')+'/lancamento/'+encodeURIComponent(publicSlug)+'.html';
+    const publicUrl=buildPublicLaunchUrl(d);
     const editUrl='lancamentos.html?id='+encodeURIComponent(d.id)+'&versus_content=1';
     const publishLabel=published?'Despublicar':'Publicar';
     const publishClass=published?'danger':'primary';
@@ -159,7 +175,7 @@ function render(){
       '<td>'+delivery+'</td>'+
       '<td><span class="badge '+(published?'published':'draft')+'">'+(published?'Publicado':'Rascunho')+'</span></td>'+
       '<td><div class="row-actions">'+
-      '<a class="btn secondary" style="text-decoration:none" href="'+publicUrl+'" target="_blank" rel="noopener">Ver página</a>'+
+      '<a class="btn secondary" style="text-decoration:none" href="'+esc(publicUrl)+'" target="_blank" rel="noopener">Ver página</a>'+
       '<a class="btn secondary" style="text-decoration:none" href="'+editUrl+'">Editar</a>'+
       '<button class="btn '+publishClass+'" data-pub="'+esc(d.id)+'" data-state="'+String(published)+'">'+publishLabel+'</button>'+
       '</div></td></tr>';
