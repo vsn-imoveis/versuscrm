@@ -50,7 +50,7 @@ export default function LaunchGallery({ images, title }: Props) {
           </button>
         ))}
       </div>
-      {validImages.length > 3 ? <button type="button" className="launch-gallery-count" onClick={() => setActive(0)}>+{validImages.length - 3} fotos</button> : null}
+
     </section>
 
     {active !== null ? <div className="launch-lightbox" role="dialog" aria-modal="true" aria-label="Galeria de imagens" onClick={(e) => { if (e.target === e.currentTarget) close(); }}
