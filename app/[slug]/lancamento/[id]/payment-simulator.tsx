@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Props = {
   startingPrice?: number | string | null;
@@ -25,12 +25,30 @@ const dateLabel = (value?: string | null) => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("pt-BR");
 };
 
+const monthsUntilDelivery = (deliveryDate?: string | null, fallback?: unknown) => {
+  if (deliveryDate) {
+    const delivery = new Date(deliveryDate.length === 10 ? deliveryDate + "T12:00:00" : deliveryDate);
+    if (!Number.isNaN(delivery.getTime())) {
+      const today = new Date();
+      const calendarMonths = (delivery.getFullYear() - today.getFullYear()) * 12 + delivery.getMonth() - today.getMonth();
+      // Conta os meses-calendário até a entrega: 2 anos de prazo = no máximo 24 parcelas.
+      return Math.max(1, Math.min(60, calendarMonths));
+    }
+  }
+  return Math.max(1, Math.min(60, Math.floor(positive(fallback) || 24)));
+};
+
 export default function LaunchPaymentSimulator(props: Props) {
   const price = positive(props.startingPrice);
-  // Preserva os limites e a lógica do simulador do HTML de referência.
+  const maxMonths = monthsUntilDelivery(props.deliveryDate, props.constructionMonths);
+  // O prazo máximo de parcelas acompanha automaticamente a previsão de entrega.
   const [entry, setEntry] = useState(Math.min(40, Math.max(10, positive(props.entryPercent) || 20)));
-  const [months, setMonths] = useState(Math.min(60, Math.max(6, positive(props.constructionMonths) || 24)));
+  const [months, setMonths] = useState(Math.min(maxMonths, Math.max(1, maxMonths)));
   const [keys, setKeys] = useState(Math.min(50, Math.max(10, positive(props.keysBalancePercent) || 30)));
+
+  useEffect(() => {
+    setMonths((current) => Math.min(current, maxMonths));
+  }, [maxMonths]);
 
   const result = useMemo(() => {
     const entryValue = price * entry / 100;
@@ -54,8 +72,8 @@ export default function LaunchPaymentSimulator(props: Props) {
         <div>
           <label style={labelStyle}><span>Entrada</span><b style={gold}>{entry}%</b></label>
           <input aria-label="Entrada" style={sliderStyle} type="range" min="10" max="40" value={entry} onChange={(e) => setEntry(Number(e.target.value))} />
-          <label style={labelStyle}><span>Parcelas até a entrega</span><b style={gold}>{months}x</b></label>
-          <input aria-label="Parcelas até a entrega" style={sliderStyle} type="range" min="6" max="60" value={months} onChange={(e) => setMonths(Number(e.target.value))} />
+          <label style={labelStyle}><span>Parcelas até a entrega (máx. {maxMonths}x)</span><b style={gold}>{months}x</b></label>
+          <input aria-label="Parcelas até a entrega" style={sliderStyle} type="range" min="1" max={maxMonths} value={months} onChange={(e) => setMonths(Number(e.target.value))} />
           <label style={labelStyle}><span>Chaves</span><b style={gold}>{keys}%</b></label>
           <input aria-label="Chaves" style={sliderStyle} type="range" min="10" max="50" value={keys} onChange={(e) => setKeys(Number(e.target.value))} />
         </div>
