@@ -43,6 +43,13 @@ export default function LaunchGallery({ images, title }: Props) {
           </button>
         ))}
       </div>
+      <div className="launch-gallery-thumbnails" aria-label="Miniaturas das fotos">
+        {validImages.slice(1).map((src, i) => (
+          <button type="button" key={src + i} onClick={() => setActive(i + 1)} aria-label={`Abrir foto ${i + 2}`}>
+            <img src={src} alt={title + " foto " + (i + 2)} />
+          </button>
+        ))}
+      </div>
       {validImages.length > 3 ? <button type="button" className="launch-gallery-count" onClick={() => setActive(0)}>+{validImages.length - 3} fotos</button> : null}
     </section>
 
@@ -67,11 +74,11 @@ export default function LaunchGallery({ images, title }: Props) {
     </div> : null}
 
     <style>{`
-      .launch-gallery{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;border-radius:14px;overflow:hidden;height:390px;background:#eef1f2}
+      .launch-gallery{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr)) 76px;gap:6px;border-radius:14px;overflow:visible;height:472px;background:transparent}
       .launch-gallery button{border:0;padding:0;cursor:pointer;position:relative;overflow:hidden;background:#e8ecef;min-width:0;min-height:0}
       .launch-gallery img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s ease}
       .launch-gallery button:hover img{transform:scale(1.025)}
-      .launch-gallery-main{grid-column:1;grid-row:1 / span 2}
+      .launch-gallery-main{grid-column:1;grid-row:1 / span 2;border-radius:12px!important}\n      .launch-gallery-side{grid-column:2;grid-row:1 / span 2}\n      .launch-gallery-side button{border-radius:10px}\n      .launch-gallery-thumbnails{grid-column:1 / -1;grid-row:3;display:flex;gap:7px;overflow-x:auto;min-width:0;padding:1px 1px 5px;scrollbar-width:thin}\n      .launch-gallery-thumbnails button{flex:0 0 104px;width:104px;height:68px;border:0;padding:0;border-radius:8px;overflow:hidden;background:#e8ecef;cursor:pointer}\n      .launch-gallery-thumbnails img{width:100%;height:100%;object-fit:cover;display:block}
       .launch-gallery-side{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;min-height:0}
       .launch-gallery-side button{min-height:0}
       .launch-gallery-open-hint{position:absolute;right:14px;bottom:14px;padding:9px 12px;border-radius:20px;background:rgba(5,17,31,.78);color:white;font-size:12px;font-weight:700}
