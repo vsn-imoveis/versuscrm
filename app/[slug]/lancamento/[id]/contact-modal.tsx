@@ -37,17 +37,17 @@ export default function LaunchContactModal({slug,launchId,launchName,companyName
 .launch-contact-form input, .launch-contact-form select { height: 56px !important; min-height: 56px !important; }
 .launch-contact-form button[type=submit] { min-height: 60px !important; }
 @media (max-width: 600px) {
- .launch-contact-overlay { align-items: center !important; justify-content: center !important; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important; height: 100dvh !important; box-sizing: border-box !important; }
- .launch-contact-dialog { display: flex !important; flex-direction: column !important; width: min(94vw, 480px) !important; max-width: 480px !important; height: 88dvh !important; min-height: min(560px, 88dvh) !important; max-height: 92dvh !important; border-radius: 20px !important; overflow: hidden !important; }
- .launch-contact-header { flex: 0 0 auto !important; padding: 22px 20px 18px !important; }
- .launch-contact-header h2 { font-size: 29px !important; line-height: 1.15 !important; letter-spacing: -.6px !important; }
- .launch-contact-header p { font-size: 15px !important; line-height: 1.4 !important; margin-top: 8px !important; }
- .launch-contact-header button { right: 16px !important; top: 14px !important; font-size: 27px !important; }
- .launch-contact-header div { font-size: 13px !important; margin-bottom: 12px !important; }
- .launch-contact-form { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; padding: 20px 20px 24px !important; gap: 15px !important; }
- .launch-contact-form label { gap: 7px !important; font-size: 15px !important; }
- .launch-contact-form input, .launch-contact-form select { height: 52px !important; min-height: 52px !important; padding: 0 14px !important; font-size: 16px !important; border-radius: 10px !important; }
- .launch-contact-form button[type=submit] { min-height: 58px !important; font-size: 16px !important; }
+ .launch-contact-overlay { align-items: center !important; justify-content: center !important; padding: max(4px, env(safe-area-inset-top)) 8px max(4px, env(safe-area-inset-bottom)) !important; height: 100dvh !important; box-sizing: border-box !important; }
+ .launch-contact-dialog { display: flex !important; flex-direction: column !important; width: min(96vw, 500px) !important; max-width: 500px !important; height: 96dvh !important; min-height: 96dvh !important; max-height: 96dvh !important; border-radius: 16px !important; overflow: hidden !important; }
+ .launch-contact-header { flex: 0 0 auto !important; padding: 14px 18px 12px !important; }
+ .launch-contact-header h2 { font-size: 23px !important; line-height: 1.12 !important; letter-spacing: -.5px !important; }
+ .launch-contact-header p { font-size: 12px !important; line-height: 1.3 !important; margin-top: 5px !important; }
+ .launch-contact-header button { right: 13px !important; top: 9px !important; font-size: 23px !important; }
+ .launch-contact-header div { font-size: 11px !important; margin-bottom: 7px !important; }
+ .launch-contact-form { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; padding: 13px 18px 18px !important; gap: 10px !important; }
+ .launch-contact-form label { gap: 5px !important; font-size: 13px !important; }
+ .launch-contact-form input, .launch-contact-form select { height: 46px !important; min-height: 46px !important; padding: 0 12px !important; font-size: 15px !important; border-radius: 9px !important; }
+ .launch-contact-form button[type=submit] { min-height: 50px !important; font-size: 14px !important; }
 }
 `}</style></div>:null}</>;
 }
