@@ -87,7 +87,7 @@ export default function InteractivePlans({ plans }: Props) {
         Selecione uma planta para consultar a imagem e as características da unidade.
       </p>
 
-      <div role="tablist" aria-label="Plantas disponíveis" style={{ display: "flex", gap: 9, overflowX: "auto", padding: "2px 2px 12px" }}>
+      <div className="launch-plan-tabs" role="tablist" aria-label="Plantas disponíveis" style={{ display: "flex", gap: 9, overflowX: "auto", padding: "2px 2px 12px", maxWidth:"100%", scrollbarWidth:"thin" }}>
         {visiblePlans.map((item, index) => {
           const active = selected === index;
           return (
@@ -119,6 +119,7 @@ export default function InteractivePlans({ plans }: Props) {
       </div>
 
       <div
+        className="launch-plan-panel"
         id="launch-plan-panel"
         role="tabpanel"
         aria-labelledby={"launch-plan-tab-" + selected}
@@ -228,7 +229,7 @@ export default function InteractivePlans({ plans }: Props) {
         </div>
       ) : null}
 
-      <style>{"@media(max-width:760px){#launch-plan-panel{grid-template-columns:1fr!important;padding:12px!important}#launch-plan-panel button[aria-label^='Ampliar']{min-height:190px!important}#launch-plan-panel img{max-height:420px!important}}"}</style>
+      <style>{`@media(max-width:760px){.launch-plan-tabs{gap:7px!important;padding-bottom:10px!important;scroll-snap-type:x proximity}.launch-plan-tabs button{padding:9px 13px!important;font-size:11px!important;scroll-snap-align:start}.launch-plan-panel{grid-template-columns:minmax(0,1fr)!important;gap:14px!important;padding:10px!important}.launch-plan-panel button[aria-label^="Ampliar"]{min-height:180px!important;max-height:52vh!important}.launch-plan-panel img{width:100%!important;max-height:48vh!important;object-fit:contain!important}.launch-plan-panel h3{font-size:20px!important;overflow-wrap:anywhere!important}}@media(max-width:420px){.launch-plan-panel button[aria-label^="Ampliar"]{min-height:160px!important}}`}</style>
     </section>
   );
 }
