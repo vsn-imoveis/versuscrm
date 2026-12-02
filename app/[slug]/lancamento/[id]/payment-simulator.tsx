@@ -42,9 +42,14 @@ export default function LaunchPaymentSimulator(props: Props) {
   const price = positive(props.startingPrice);
   const maxMonths = monthsUntilDelivery(props.deliveryDate, props.constructionMonths);
   // O prazo máximo de parcelas acompanha automaticamente a previsão de entrega.
-  const [entry, setEntry] = useState(Math.min(40, Math.max(10, positive(props.entryPercent) || 20)));
+  const minimumEntry = Math.min(90, Math.max(0, positive(props.entryPercent)));
+  const initialKeys = Math.min(90 - minimumEntry, Math.max(0, positive(props.keysBalancePercent) || 30));
+  const [entry, setEntry] = useState(Math.max(minimumEntry, Math.min(90 - initialKeys, minimumEntry || 20)));
   const [months, setMonths] = useState(Math.min(maxMonths, Math.max(1, maxMonths)));
-  const [keys, setKeys] = useState(Math.min(50, Math.max(10, positive(props.keysBalancePercent) || 30)));
+  const [keys, setKeys] = useState(initialKeys);
+  const configuredMonthly = positive(props.monthlyInstallment);
+  const financingKnown = props.financingAvailable === true || props.financingAvailable === "true";
+  const financingDenied = props.financingAvailable === false || props.financingAvailable === "false";
 
   useEffect(() => {
     setMonths((current) => Math.min(current, maxMonths));
@@ -53,13 +58,14 @@ export default function LaunchPaymentSimulator(props: Props) {
   const result = useMemo(() => {
     const entryValue = price * entry / 100;
     const keysValue = price * keys / 100;
-    const remaining = Math.max(price - entryValue - keysValue, 0);
-    return {
-      entryValue,
-      keysValue,
-      monthlyValue: months > 0 ? remaining / months : 0,
-    };
-  }, [price, entry, months, keys]);
+    const balanceBeforeMonthly = Math.max(price - entryValue - keysValue, 0);
+    const monthlyValue = configuredMonthly > 0
+      ? configuredMonthly
+      : months > 0 ? balanceBeforeMonthly / months : 0;
+    const totalMonthly = monthlyValue * months;
+    const remaining = price - entryValue - keysValue - totalMonthly;
+    return { entryValue, keysValue, monthlyValue, totalMonthly, remaining };
+  }, [price, entry, months, keys, configuredMonthly]);
 
   const sliderStyle: React.CSSProperties = { width: "100%", accentColor: "#d3aa62", cursor: "pointer" };
   const labelStyle: React.CSSProperties = { display: "flex", justifyContent: "space-between", fontSize: 12, margin: "12px 0 4px", color: "#f4efe6" };
@@ -71,11 +77,11 @@ export default function LaunchPaymentSimulator(props: Props) {
       <div style={{ background: "#0b1020", color: "#f4efe6", borderRadius: 16, padding: 26, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,260px),1fr))", gap: 26 }}>
         <div>
           <label style={labelStyle}><span>Entrada</span><b style={gold}>{entry}%</b></label>
-          <input aria-label="Entrada" style={sliderStyle} type="range" min="10" max="40" value={entry} onChange={(e) => setEntry(Number(e.target.value))} />
+          <input aria-label="Entrada" style={sliderStyle} type="range" min={minimumEntry} max={Math.max(minimumEntry, 90 - keys)} value={entry} onChange={(e) => setEntry(Number(e.target.value))} />
           <label style={labelStyle}><span>Parcelas até a entrega (máx. {maxMonths}x)</span><b style={gold}>{months}x</b></label>
           <input aria-label="Parcelas até a entrega" style={sliderStyle} type="range" min="1" max={maxMonths} value={months} onChange={(e) => setMonths(Number(e.target.value))} />
           <label style={labelStyle}><span>Chaves</span><b style={gold}>{keys}%</b></label>
-          <input aria-label="Chaves" style={sliderStyle} type="range" min="10" max="50" value={keys} onChange={(e) => setKeys(Number(e.target.value))} />
+          <input aria-label="Chaves" style={sliderStyle} type="range" min="0" max={Math.max(0, 90 - entry)} value={keys} onChange={(e) => setKeys(Number(e.target.value))} />
         </div>
 
         <div style={{ background: "rgba(255,255,255,.07)", borderRadius: 12, padding: 16 }}>
@@ -91,8 +97,15 @@ export default function LaunchPaymentSimulator(props: Props) {
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", fontSize: 13, gap: 12 }}>
             <span>Chaves</span><b style={gold}>{brl(result.keysValue)}</b>
           </div>
+          {configuredMonthly > 0 ? <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: "1px solid rgba(255,255,255,.1)", fontSize: 12, gap: 12 }}>
+            <span>Total das parcelas</span><b style={gold}>{brl(result.totalMonthly)}</b>
+          </div> : null}
+          {result.remaining > 1 ? <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", fontSize: 12, gap: 12 }}>
+            <span>{financingKnown ? "Saldo para financiamento" : "Saldo restante"}</span><b style={gold}>{brl(result.remaining)}</b>
+          </div> : null}
+          {result.remaining < -1 ? <p style={{ color: "#ffb4a9", fontSize: 11, margin: "8px 0 0" }}>A soma das condições ultrapassa o valor de referência em {brl(Math.abs(result.remaining))}. Revise os percentuais e a parcela cadastrada.</p> : null}
           <em style={{ fontSize: 11, opacity: .7, display: "block", marginTop: 8, fontStyle: "normal" }}>
-            Simulação ilustrativa, sem INCC e sem financiamento. A tabela oficial define as condições reais.
+            Simulação ilustrativa, sem INCC ou taxas. {financingDenied ? "O cadastro informa que não há financiamento." : financingKnown ? "O cadastro informa possibilidade de financiamento do saldo." : "Condição de financiamento não informada no cadastro."} A tabela oficial define as condições reais.
           </em>
         </div>
       </div>
