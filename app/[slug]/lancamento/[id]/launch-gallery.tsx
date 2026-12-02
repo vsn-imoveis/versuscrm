@@ -33,14 +33,17 @@ export default function LaunchGallery({ images, title }: Props) {
   return (
     <>
       <section aria-label="Galeria de fotos do empreendimento">
-        <div className="launch-gallery-main-frame">
-          <button type="button" onClick={() => setLightbox(true)} aria-label="Ampliar foto" className="launch-gallery-main-button">
-            <img src={validImages[active]} alt={title + " - foto " + (active + 1)} fetchPriority="high" />
-          </button>
+        <div className="launch-gallery-preview">
+          {Array.from({ length: Math.min(3, validImages.length) }, (_, offset) => {
+            const index = (active + offset) % validImages.length;
+            return <button type="button" key={index} onClick={() => { setActive(index); setLightbox(true); }} aria-label={`Ampliar foto ${index + 1}`} className={`launch-gallery-preview-item launch-gallery-preview-${offset + 1}`}>
+              <img src={validImages[index]} alt={title + " - foto " + (index + 1)} fetchPriority={offset === 0 ? "high" : "auto"} />
+            </button>;
+          })}
           {validImages.length > 1 && <>
-            <button type="button" onClick={previous} aria-label="Foto anterior" className="launch-gallery-arrow launch-gallery-arrow-left">‹</button>
-            <button type="button" onClick={next} aria-label="Próxima foto" className="launch-gallery-arrow launch-gallery-arrow-right">›</button>
-            <span className="launch-gallery-counter">{active + 1} / {validImages.length}</span>
+            <button type="button" onClick={previous} aria-label="Foto anterior" className="launch-gallery-preview-arrow launch-gallery-preview-prev">‹</button>
+            <button type="button" onClick={next} aria-label="Próxima foto" className="launch-gallery-preview-arrow launch-gallery-preview-next">›</button>
+            <span className="launch-gallery-preview-counter">{active + 1} / {validImages.length}</span>
           </>}
         </div>
         {validImages.length > 1 && <div className="launch-gallery-thumbnails" aria-label="Miniaturas das fotos">
@@ -68,16 +71,16 @@ export default function LaunchGallery({ images, title }: Props) {
       </div>}
 
       <style>{`
-        .launch-gallery-main-frame{position:relative;overflow:hidden;border-radius:9px;background:#e8e8e6}
-        .launch-gallery-main-button{display:block;width:100%;border:0;padding:0;background:transparent;cursor:zoom-in}
-        .launch-gallery-main-button img{width:100%;height:clamp(260px,48vw,570px);object-fit:cover;display:block}
-        .launch-gallery-arrow{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.52);color:#fff;font-size:30px;line-height:30px;cursor:pointer;z-index:2}
-        .launch-gallery-arrow-left{left:12px}.launch-gallery-arrow-right{right:12px}
-        .launch-gallery-counter{position:absolute;right:14px;bottom:14px;border-radius:20px;background:rgba(0,0,0,.68);color:#fff;padding:7px 12px;font-size:12px}
-        .launch-gallery-thumbnails{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:10px}
-        .launch-gallery-thumbnails button{border:3px solid transparent;border-radius:7px;padding:0;overflow:hidden;background:#eee;cursor:pointer;opacity:.72;min-width:0}
+        .launch-gallery-preview{position:relative;display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px;height:clamp(320px,38vw,480px);overflow:hidden;border-radius:10px;background:#e8e8e6}
+        .launch-gallery-preview-item{display:block;min-width:0;min-height:0;border:0;padding:0;overflow:hidden;background:#e8e8e6;cursor:zoom-in}
+        .launch-gallery-preview-item img{display:block;width:100%;height:100%;object-fit:cover}
+        .launch-gallery-preview-arrow{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:54px;border:0;border-radius:50%;background:#fff;color:#10202b;font-size:34px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 12px rgba(0,0,0,.12);cursor:pointer;z-index:2}
+        .launch-gallery-preview-prev{left:16px}.launch-gallery-preview-next{right:16px}
+        .launch-gallery-preview-counter{position:absolute;left:16px;bottom:16px;padding:9px 13px;border-radius:10px;background:rgba(7,20,32,.82);color:#fff;font-size:12px;font-weight:700}
+        .launch-gallery-thumbnails{display:flex;gap:8px;margin-top:10px;overflow-x:auto;min-width:0;padding:1px 1px 6px;scrollbar-width:thin}
+        .launch-gallery-thumbnails button{flex:0 0 88px;width:88px;height:68px;border:2px solid transparent;border-radius:7px;padding:0;overflow:hidden;background:#eee;cursor:pointer;opacity:.78}
         .launch-gallery-thumbnails button.active{border-color:#d6b15e;opacity:1}
-        .launch-gallery-thumbnails img{width:100%;height:68px;object-fit:cover;display:block}
+        .launch-gallery-thumbnails img{width:100%;height:100%;object-fit:cover;display:block}
         .launch-lightbox{position:fixed;inset:0;z-index:3000;background:rgba(246,247,248,.84);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);display:flex;align-items:center;justify-content:center;padding:64px 76px 72px}
         .launch-lightbox-image{width:min(950px,76vw);height:82vh;max-width:100%;max-height:82vh;object-fit:contain;user-select:none;border-radius:12px;box-shadow:0 10px 34px rgba(15,23,42,.18)}
         .launch-lightbox-close{position:absolute;top:28px;right:28px;width:58px;height:58px;border:0;border-radius:50%;background:#fff;color:#10202b;font-size:30px;display:grid;place-items:center;box-shadow:0 2px 12px rgba(0,0,0,.08);cursor:pointer}
@@ -85,9 +88,13 @@ export default function LaunchGallery({ images, title }: Props) {
         .launch-lightbox-prev{left:26px}.launch-lightbox-next{right:26px}
         .launch-lightbox-counter{position:absolute;top:30px;left:28px;border-radius:14px;background:#fff;color:#17212b;padding:12px 17px;font-size:14px;font-weight:700;box-shadow:0 2px 12px rgba(0,0,0,.08)}
         @media(max-width:760px){
-          .launch-gallery-main-button img{height:clamp(240px,62vw,420px)}
-          .launch-gallery-thumbnails{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:8px}
-          .launch-gallery-thumbnails img{height:58px}
+          .launch-gallery-preview{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(230px,65vw,380px);height:auto}
+          .launch-gallery-preview-item:not(:first-of-type){display:none}
+          .launch-gallery-preview-arrow{width:42px;height:42px;font-size:28px}
+          .launch-gallery-preview-prev{left:8px}.launch-gallery-preview-next{right:8px}
+          .launch-gallery-preview-counter{left:10px;bottom:10px}
+          .launch-gallery-thumbnails{gap:6px;margin-top:8px}
+          .launch-gallery-thumbnails button{flex-basis:68px;width:68px;height:54px}
           .launch-lightbox{padding:62px 48px 58px}
           .launch-lightbox-image{width:100%;height:76vh;max-width:100%;max-height:76vh;border-radius:9px}
           .launch-lightbox-close{top:16px;right:14px;width:44px;height:44px;font-size:25px}
