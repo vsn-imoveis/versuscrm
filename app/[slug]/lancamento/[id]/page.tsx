@@ -88,8 +88,9 @@ export default async function PublicLaunchPage({ params }: Props) {
   const amenityIcon = (item: any) => {
     if (item && typeof item === "object" && item.icon) return String(item.icon);
     const label = String(typeof item === "string" ? item : item?.name || item?.description || "Diferencial").trim();
-    if (/^\\p{Extended_Pictographic}/u.test(label)) return "";
-    const value = label.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+    const firstCodePoint = label.codePointAt(0) || 0;
+    if (firstCodePoint >= 0x1f000) return "";
+    const value = label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const icons: [RegExp, string][] = [
       [/piscina.*infantil|infantil.*piscina/, "💦"], [/piscina|prainha/, "🏊"],
       [/academia|fitness|musculacao/, "🏋️"], [/salao.*festa|festas|gourmet|churrasqueira/, "🎉"],
