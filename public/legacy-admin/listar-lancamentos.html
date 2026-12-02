@@ -120,9 +120,8 @@ async function fetchRows(){
     // O company_id é o filtro de isolamento entre imobiliárias.
     // Não descartar registros por formato do código: o código é identificação, não critério de existência.
     allRows=Array.isArray(data)?data:[];
-    msg($('#statusMsg'),allRows.length
-      ? allRows.length+' lançamento(s) carregado(s) para '+(window.__VERSUS_TENANT__?.slug||'esta imobiliária')+'.'
-      : 'A consulta retornou zero lançamentos para company_id '+companyId+'.');
+    $('#statusMsg').textContent='';
+    $('#statusMsg').classList.remove('error');
     applyFilters();
   }catch(error){
     allRows=[];applyFilters();
