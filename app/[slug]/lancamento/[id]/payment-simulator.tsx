@@ -64,9 +64,9 @@ export default function LaunchPaymentSimulator(props: Props) {
   const gold: React.CSSProperties = { color: "#d3aa62", fontWeight: 700 };
 
   return (
-    <section style={{ marginTop: 36 }}>
+    <section className="launch-payment-section" style={{ marginTop: 36 }}>
       <h2 style={{ margin: "0 0 16px", color: "#0b1b3a", fontSize: 25 }}>Simule o pagamento</h2>
-      <div style={{ background: "#0b1020", color: "#f4efe6", borderRadius: 16, padding: 26, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,260px),1fr))", gap: 26 }}>
+      <div className="launch-payment-panel" style={{ background: "#0b1020", color: "#f4efe6", borderRadius: 16, padding: 26, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,260px),1fr))", gap: 26 }}>
         <div>
           <label style={labelStyle}><span>Entrada</span><b style={gold}>{entry}%</b></label>
           <input aria-label="Entrada" style={sliderStyle} type="range" min={minimumEntry} max={Math.max(minimumEntry, 90 - keys)} value={entry} onChange={(e) => setEntry(Number(e.target.value))} />
@@ -76,7 +76,7 @@ export default function LaunchPaymentSimulator(props: Props) {
           <input aria-label="Chaves" style={sliderStyle} type="range" min="0" max={Math.max(0, 90 - entry)} value={keys} onChange={(e) => setKeys(Number(e.target.value))} />
         </div>
 
-        <div style={{ background: "rgba(255,255,255,.07)", borderRadius: 12, padding: 16 }}>
+        <div className="launch-payment-summary" style={{ background: "rgba(255,255,255,.07)", borderRadius: 12, padding: 16, minWidth:0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.1)", fontSize: 13, gap: 12 }}>
             <span>Valor de referência</span><b style={gold}>{brl(price)}</b>
           </div>
@@ -126,5 +126,6 @@ export default function LaunchPaymentSimulator(props: Props) {
       {props.intermediateInstallments ? <p style={{ fontSize: 12, color: "#5f6878" }}><b>Parcelas intermediárias:</b> {props.intermediateInstallments}</p> : null}
       {props.paymentNotes ? <p style={{ fontSize: 12, color: "#5f6878" }}>{props.paymentNotes}</p> : null}
     </section>
+    <style>{`@media(max-width:760px){.launch-payment-panel{grid-template-columns:minmax(0,1fr)!important;padding:16px!important;gap:16px!important;border-radius:13px!important}.launch-payment-summary{padding:12px!important}.launch-payment-summary>div{font-size:12px!important;flex-wrap:wrap!important}.launch-payment-summary b{text-align:right!important;overflow-wrap:anywhere!important}.launch-payment-section h2{font-size:21px!important}.launch-payment-section>p{font-size:12px!important}.launch-payment-section ol{padding-left:22px!important}}@media(max-width:420px){.launch-payment-panel{padding:12px!important}.launch-payment-summary>div{gap:6px!important}}`}</style>
   );
 }
