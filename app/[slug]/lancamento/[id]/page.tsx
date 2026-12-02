@@ -1,6 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
+import InteractivePlans from "./interactive-plans";
 
 type Props = { params: Promise<{ slug: string; id: string }> };
 type Launch = {
@@ -125,22 +126,7 @@ export default async function PublicLaunchPage({ params }: Props) {
           {facts.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:10,marginTop:24}}>{facts.map(([label,value])=><div key={String(label)} style={{padding:15,border:"1px solid #e1e6e9",borderRadius:10}}><strong style={{fontSize:19,display:"block"}}>{String(value)}</strong><span style={{fontSize:11,color:"#6c7881"}}>{label}</span></div>)}</div> : null}
           {launch.description ? <section style={{marginTop:34}}><h2>Sobre o empreendimento</h2><p style={{fontSize:15,lineHeight:1.8,color:"#52616a",whiteSpace:"pre-line"}}>{launch.description}</p></section> : null}
           {amenities.length ? <section style={{marginTop:32}}><h2>Lazer e diferenciais</h2><div style={{display:"flex",flexWrap:"wrap",gap:9}}>{amenities.map((item:any,i:number)=><span key={i} style={{padding:"9px 13px",border:"1px solid #e1e6e9",borderRadius:22,fontSize:12}}>{typeof item==="string"?item:item.name||item.description||"Diferencial"}</span>)}</div></section> : null}
-          {plans.length > 0 && (
-            <section style={{marginTop:34}}>
-              <h2>Plantas e unidades</h2>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14}}>
-                {plans.map((p:any,i:number) => (
-                  <article key={p.id || i} style={{border:"1px solid #e1e6e9",borderRadius:12,overflow:"hidden"}}>
-                    {(safeUrl(p.floorplan_image_url || p.image_url || p.image)) ? <img src={safeUrl(p.floorplan_image_url || p.image_url || p.image)} alt={p.name || p.description || "Planta"} style={{width:"100%",height:190,objectFit:"contain",background:"#f7f8f9"}} /> : null}
-                    <div style={{padding:14}}>
-                      <strong>{p.name || p.description || "Planta " + (i+1)}</strong>
-                      <p style={{fontSize:12,color:"#687680",lineHeight:1.6}}>{[p.area ? Number(p.area).toLocaleString("pt-BR")+" m²" : null,p.bedrooms ? p.bedrooms+" dormitórios" : null,p.suites ? p.suites+" suítes" : null,p.parking ? p.parking+" vagas" : null].filter(Boolean).join(" · ")}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
+          <InteractivePlans plans={plans} />
           {videoEmbed ? <section style={{marginTop:34}}><h2>Vídeo de apresentação</h2>{videoEmbed.includes("youtube.com/embed/") || videoEmbed.includes("player.vimeo.com/video/") ? <div style={{position:"relative",paddingTop:"56.25%",borderRadius:12,overflow:"hidden"}}><iframe src={videoEmbed} title={"Vídeo de "+launch.name} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0}}/></div> : <a href={video} target="_blank" rel="noreferrer" style={{color:"#8a682f"}}>Assistir vídeo do empreendimento</a>}</section> : null}
           {d.payment_notes || d.entry_percent || d.monthly_installment || d.intermediate_installments || d.keys_balance_percent ? <section style={{marginTop:34}}><h2>Condições de pagamento</h2><div style={{border:"1px solid #e1e6e9",borderRadius:12,padding:18,lineHeight:1.8,color:"#52616a"}}>{d.entry_percent ? <p>Entrada: {d.entry_percent}%</p>:null}{d.monthly_installment ? <p>Parcelas mensais: {money(d.monthly_installment)}</p>:null}{d.intermediate_installments ? <p>Intermediárias: {String(d.intermediate_installments)}</p>:null}{d.keys_balance_percent ? <p>Saldo nas chaves: {d.keys_balance_percent}%</p>:null}{d.payment_notes ? <p>{d.payment_notes}</p>:null}</div></section> : null}
         </div>
