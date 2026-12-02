@@ -102,6 +102,10 @@ export default function LaunchPaymentSimulator(props: Props) {
         </div>
       </div>
 
+      <p style={{ margin: "12px 2px 0", color: "#687680", fontSize: 13, lineHeight: 1.6 }}>
+        Existe a possibilidade de parcelas anuais ou semestrais. Fale com o consultor para conhecer as condições.
+      </p>
+
       <section style={{ marginTop: 46 }}>
         <h2 style={{ margin: "0 0 20px", color: "#0b1b3a", fontSize: 23 }}>Como funciona a compra</h2>
         <ol style={{ listStyle: "none", margin: 0, padding: "0 0 0 24px", borderLeft: "2px solid #e6e2d8" }}>
