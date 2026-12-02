@@ -134,20 +134,11 @@ function applyFilters(){const q=$('#q').value.trim().toLowerCase(),cat=$('#categ
 filtered=allRows.filter(d=>(!q||[d.name,d.code,d.address,d.neighborhood,d.details?.region,d.city,d.details?.developer].some(v=>String(v||'').toLowerCase().includes(q)))&&(!cat||d.property_type===cat)&&(!st||d.details?.status===st)&&(!city||String(d.city||'').toLowerCase().includes(city))&&(!reg||String(d.details?.region||'').toLowerCase().includes(reg))&&(!pub||String(!!d.published)===pub));page=1;render();}
 function buildPublicLaunchUrl(launch){
   const tenantSlug=window.__VERSUS_CONFIG?.slug||window.__VERSUS_TENANT__?.slug||window.location.pathname.split('/')[1];
-  if(!tenantSlug||!launch) return '#';
+  if(!tenantSlug||!launch?.id) return '#';
 
-  // Deve seguir exatamente launchSeoSlug() da página pública:
-  // [code, neighborhood, name] normalizados, com .html no final.
-  const seoSlug=[launch.code,launch.neighborhood,launch.name].filter(Boolean).join('-')
-    .normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g,'')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g,'-')
-    .replace(/-+/g,'-')
-    .replace(/^-|-$/g,'');
-
-  if(!seoSlug) return '#';
-  return '/'+encodeURIComponent(tenantSlug)+'/lancamento/'+encodeURIComponent(seoSlug)+'.html';
+  // A rota pública aceita o UUID, localiza o registro por id e redireciona
+  // para o slug SEO canônico calculado no servidor.
+  return '/'+encodeURIComponent(tenantSlug)+'/lancamento/'+encodeURIComponent(String(launch.id))+'.html';
 }
 function render(){
   const total=filtered.length;
