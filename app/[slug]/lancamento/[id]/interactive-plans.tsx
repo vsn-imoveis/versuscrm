@@ -54,7 +54,7 @@ export default function InteractivePlans({ plans }: Props) {
     .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
   const [selected, setSelected] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
-  const plan = visiblePlans[selected];
+  const plan = visiblePlans[selected] || visiblePlans[0];
   const imageUrl = safeHttpUrl(plan?.floorplan_image_url || plan?.image_url || plan?.image);
   const pdfUrl = safeHttpUrl(plan?.floorplan_pdf_url || plan?.pdf_url || plan?.document_url);
 
@@ -67,7 +67,7 @@ export default function InteractivePlans({ plans }: Props) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [zoomOpen]);
 
-  if (!visiblePlans.length) return null;
+  if (!visiblePlans.length || !plan) return null;
 
   const title = (item: Plan, index: number) => item.name || item.description || "Planta " + (index + 1);
   const facts = [
