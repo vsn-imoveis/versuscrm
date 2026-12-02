@@ -2,6 +2,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
 import InteractivePlans from "./interactive-plans";
+import LaunchPaymentSimulator from "./payment-simulator";
 
 type Props = { params: Promise<{ slug: string; id: string }> };
 type Launch = {
@@ -152,7 +153,7 @@ export default async function PublicLaunchPage({ params }: Props) {
           <InteractivePlans plans={plans} />
           {amenities.length ? <section style={{marginTop:32}}><h2>Lazer e diferenciais</h2><div style={{display:"flex",flexWrap:"wrap",gap:9}}>{amenities.map((item:any,i:number)=><span key={i} style={{display:"inline-flex",alignItems:"center",gap:7,padding:"9px 13px",border:"1px solid #e1e6e9",borderRadius:22,fontSize:12}}><span aria-hidden="true" style={{fontSize:15,lineHeight:1}}>{amenityIcon(item)}</span>{amenityLabel(item)}</span>)}</div></section> : null}
           {videoEmbed ? <section style={{marginTop:34}}><h2>Vídeo de apresentação</h2>{videoEmbed.includes("youtube.com/embed/") || videoEmbed.includes("player.vimeo.com/video/") ? <div style={{position:"relative",paddingTop:"56.25%",borderRadius:12,overflow:"hidden"}}><iframe src={videoEmbed} title={"Vídeo de "+launch.name} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0}}/></div> : <a href={video} target="_blank" rel="noreferrer" style={{color:"#8a682f"}}>Assistir vídeo do empreendimento</a>}</section> : null}
-          {d.payment_notes || d.entry_percent || d.monthly_installment || d.intermediate_installments || d.keys_balance_percent ? <section style={{marginTop:34}}><h2>Condições de pagamento</h2><div style={{border:"1px solid #e1e6e9",borderRadius:12,padding:18,lineHeight:1.8,color:"#52616a"}}>{d.entry_percent ? <p>Entrada: {d.entry_percent}%</p>:null}{d.monthly_installment ? <p>Parcelas mensais: {money(d.monthly_installment)}</p>:null}{d.intermediate_installments ? <p>Intermediárias: {String(d.intermediate_installments)}</p>:null}{d.keys_balance_percent ? <p>Saldo nas chaves: {d.keys_balance_percent}%</p>:null}{d.payment_notes ? <p>{d.payment_notes}</p>:null}</div></section> : null}
+          {d.payment_notes || d.entry_percent || d.monthly_installment || d.intermediate_installments || d.keys_balance_percent || d.starting_price || launch.price ? <LaunchPaymentSimulator startingPrice={d.starting_price || launch.price} entryPercent={d.entry_percent} constructionMonths={d.construction_months} monthlyInstallment={d.monthly_installment} keysBalancePercent={d.keys_balance_percent} intermediateInstallments={d.intermediate_installments} paymentNotes={d.payment_notes} financingAvailable={d.financing_available} /> : null}
         </div>
         <aside style={{position:"sticky",top:20,marginTop:-245,zIndex:5,border:"1px solid #e1e6e9",borderRadius:15,padding:22,boxShadow:"0 10px 28px #0b294014",background:"#fff"}}>
           <div style={{fontSize:10,letterSpacing:2,color:"#7d8990",fontWeight:800}}>VALORES A PARTIR DE</div>
