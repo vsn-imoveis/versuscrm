@@ -43,9 +43,10 @@ export default function LaunchPaymentSimulator(props: Props) {
   const maxMonths = monthsUntilDelivery(props.deliveryDate, props.constructionMonths);
   // O prazo máximo de parcelas acompanha automaticamente a previsão de entrega.
   const minimumEntry = Math.min(90, Math.max(0, positive(props.entryPercent)));
-  const [entry, setEntry] = useState(Math.max(minimumEntry, Math.min(90, minimumEntry || 20)));
+  const initialKeys = Math.min(90 - minimumEntry, Math.max(0, positive(props.keysBalancePercent) || 30));
+  const [entry, setEntry] = useState(Math.max(minimumEntry, Math.min(90 - initialKeys, minimumEntry || 20)));
   const [months, setMonths] = useState(Math.min(maxMonths, Math.max(1, maxMonths)));
-  const [keys, setKeys] = useState(Math.min(90, Math.max(0, positive(props.keysBalancePercent) || 30)));
+  const [keys, setKeys] = useState(initialKeys);
   const configuredMonthly = positive(props.monthlyInstallment);
   const financingKnown = props.financingAvailable === true || props.financingAvailable === "true";
   const financingDenied = props.financingAvailable === false || props.financingAvailable === "false";
