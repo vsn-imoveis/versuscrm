@@ -71,7 +71,7 @@ export default function LaunchGallery({ images, title }: Props) {
       </div>}
 
       <style>{`
-        .launch-gallery-preview{position:relative;display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px;height:clamp(240px,26vw,350px);overflow:hidden;border-radius:10px;background:#e8e8e6}
+        .launch-gallery-preview{position:relative;display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px;height:clamp(190px,19vw,260px)!important;min-height:0!important;overflow:hidden;border-radius:10px;background:#e8e8e6}
         .launch-gallery-preview-item{display:block;min-width:0;min-height:0;border:0;padding:0;overflow:hidden;background:#e8e8e6;cursor:zoom-in}
         .launch-gallery-preview-item img{display:block;width:100%;height:100%;object-fit:cover}
         .launch-gallery-preview-arrow{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:54px;border:0;border-radius:50%;background:#fff;color:#10202b;font-size:34px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 12px rgba(0,0,0,.12);cursor:pointer;z-index:2}
@@ -88,7 +88,7 @@ export default function LaunchGallery({ images, title }: Props) {
         .launch-lightbox-prev{left:26px}.launch-lightbox-next{right:26px}
         .launch-lightbox-counter{position:absolute;top:30px;left:28px;border-radius:14px;background:#fff;color:#17212b;padding:12px 17px;font-size:14px;font-weight:700;box-shadow:0 2px 12px rgba(0,0,0,.08)}
         @media(max-width:760px){
-          .launch-gallery-preview{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(190px,52vw,280px);height:auto}
+          .launch-gallery-preview{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(160px,48vw,220px);height:auto!important;min-height:0!important}
           .launch-gallery-preview-item:not(:first-of-type){display:none}
           .launch-gallery-preview-arrow{width:42px;height:42px;font-size:28px}
           .launch-gallery-preview-prev{left:8px}.launch-gallery-preview-next{right:8px}
