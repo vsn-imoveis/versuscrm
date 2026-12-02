@@ -95,12 +95,13 @@ export default function LaunchGallery({ images, title }: Props) {
           .launch-gallery-preview-counter{left:10px;bottom:10px}
           .launch-gallery-thumbnails{gap:6px;margin-top:8px}
           .launch-gallery-thumbnails button{flex-basis:60px;width:60px;height:46px}
-          .launch-lightbox{padding:62px 48px 58px}
-          .launch-lightbox-image{width:100%;height:76vh;max-width:100%;max-height:76vh;border-radius:9px}
-          .launch-lightbox-close{top:16px;right:14px;width:44px;height:44px;font-size:25px}
-          .launch-lightbox-arrow{width:42px;height:42px;font-size:27px}
-          .launch-lightbox-prev{left:7px}.launch-lightbox-next{right:7px}
-          .launch-lightbox-counter{top:17px;left:14px;padding:9px 12px;font-size:12px}
+          .launch-lightbox{padding:0;inset:0;width:100vw;height:100vh;height:100dvh;align-items:center;justify-content:center}
+          .launch-lightbox-image{display:block;width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100vh;max-height:100dvh;object-fit:contain;border-radius:0;box-shadow:none}
+          .launch-lightbox-close{top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;font-size:25px;z-index:4;background:rgba(255,255,255,.94)}
+          .launch-lightbox-arrow{width:42px;height:42px;font-size:27px;z-index:4;background:rgba(255,255,255,.94)}
+          .launch-lightbox-prev{left:8px}.launch-lightbox-next{right:8px}
+          .launch-lightbox-counter{top:max(14px,env(safe-area-inset-top));left:12px;padding:9px 12px;font-size:12px;z-index:4}
+          .launch-lightbox{touch-action:pan-y}
         }
       `}</style>
     </>
