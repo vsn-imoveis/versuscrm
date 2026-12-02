@@ -78,20 +78,22 @@ export default function LaunchGallery({ images, title }: Props) {
         .launch-gallery-thumbnails button{border:3px solid transparent;border-radius:7px;padding:0;overflow:hidden;background:#eee;cursor:pointer;opacity:.72;min-width:0}
         .launch-gallery-thumbnails button.active{border-color:#d6b15e;opacity:1}
         .launch-gallery-thumbnails img{width:100%;height:68px;object-fit:cover;display:block}
-        .launch-lightbox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:24px}
-        .launch-lightbox-image{max-width:min(1200px,90vw);max-height:84vh;object-fit:contain;user-select:none}
-        .launch-lightbox-close{position:absolute;top:18px;right:22px;border:0;background:transparent;color:#fff;font-size:34px;cursor:pointer}
-        .launch-lightbox-arrow{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.52);color:#fff;font-size:30px;line-height:30px;cursor:pointer;z-index:2}
-        .launch-lightbox-prev{left:12px}.launch-lightbox-next{right:12px}
-        .launch-lightbox-counter{position:absolute;bottom:20px;color:#fff;font-size:13px}
+        .launch-lightbox{position:fixed;inset:0;z-index:3000;background:rgba(246,247,248,.84);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);display:flex;align-items:center;justify-content:center;padding:64px 76px 72px}
+        .launch-lightbox-image{width:min(950px,76vw);height:82vh;max-width:100%;max-height:82vh;object-fit:contain;user-select:none;border-radius:12px;box-shadow:0 10px 34px rgba(15,23,42,.18)}
+        .launch-lightbox-close{position:absolute;top:28px;right:28px;width:58px;height:58px;border:0;border-radius:50%;background:#fff;color:#10202b;font-size:30px;display:grid;place-items:center;box-shadow:0 2px 12px rgba(0,0,0,.08);cursor:pointer}
+        .launch-lightbox-arrow{position:absolute;top:50%;transform:translateY(-50%);width:58px;height:58px;border-radius:50%;border:0;background:#fff;color:#10202b;font-size:34px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 12px rgba(0,0,0,.08);cursor:pointer;z-index:2}
+        .launch-lightbox-prev{left:26px}.launch-lightbox-next{right:26px}
+        .launch-lightbox-counter{position:absolute;top:30px;left:28px;border-radius:14px;background:#fff;color:#17212b;padding:12px 17px;font-size:14px;font-weight:700;box-shadow:0 2px 12px rgba(0,0,0,.08)}
         @media(max-width:760px){
           .launch-gallery-main-button img{height:clamp(240px,62vw,420px)}
           .launch-gallery-thumbnails{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:8px}
           .launch-gallery-thumbnails img{height:58px}
-          .launch-lightbox{padding:24px 8px}
-          .launch-lightbox-image{max-width:94vw;max-height:82vh}
-          .launch-lightbox-close{top:10px;right:12px;font-size:32px}
-          .launch-lightbox-prev{left:6px}.launch-lightbox-next{right:6px}
+          .launch-lightbox{padding:62px 48px 58px}
+          .launch-lightbox-image{width:100%;height:76vh;max-width:100%;max-height:76vh;border-radius:9px}
+          .launch-lightbox-close{top:16px;right:14px;width:44px;height:44px;font-size:25px}
+          .launch-lightbox-arrow{width:42px;height:42px;font-size:27px}
+          .launch-lightbox-prev{left:7px}.launch-lightbox-next{right:7px}
+          .launch-lightbox-counter{top:17px;left:14px;padding:9px 12px;font-size:12px}
         }
       `}</style>
     </>
