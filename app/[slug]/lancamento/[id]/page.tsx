@@ -34,7 +34,7 @@ async function loadLaunch(slug: string, requested: string) {
     throw new Error("Não foi possível carregar os dados públicos da imobiliária.");
   }
   const tenant = Array.isArray(tenantData) ? tenantData[0] : tenantData;
-  if (!tenant || tenant.status !== "active") return { tenant: null, launch: null };
+  if (!tenant || tenant.status !== "active") return { tenant: null, launch: null, launchContactPhone: null };
   const cleanRequested = requested.endsWith(".html") ? requested.slice(0, -5) : requested;
   const isUuid = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(cleanRequested);
   const requestedCode = isUuid ? "" : cleanRequested.split("-")[0];
