@@ -25,22 +25,14 @@ const dateLabel = (value?: string | null) => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("pt-BR");
 };
 
-const monthsUntilDelivery = (deliveryDate?: string | null, fallback?: unknown) => {
-  if (deliveryDate) {
-    const delivery = new Date(deliveryDate.length === 10 ? deliveryDate + "T12:00:00" : deliveryDate);
-    if (!Number.isNaN(delivery.getTime())) {
-      const today = new Date();
-      const calendarMonths = (delivery.getFullYear() - today.getFullYear()) * 12 + delivery.getMonth() - today.getMonth();
-      // Conta os meses-calendário até a entrega: 2 anos de prazo = no máximo 24 parcelas.
-      return Math.max(1, Math.min(60, calendarMonths));
-    }
-  }
-  return Math.max(1, Math.min(60, Math.floor(positive(fallback) || 24)));
+const maxInstallmentsDuringConstruction = (constructionMonths?: unknown) => {
+  // O campo “Prazo durante a obra (meses)” do cadastro é a fonte do limite de parcelas.
+  return Math.max(1, Math.min(60, Math.floor(positive(constructionMonths) || 1)));
 };
 
 export default function LaunchPaymentSimulator(props: Props) {
   const price = positive(props.startingPrice);
-  const maxMonths = monthsUntilDelivery(props.deliveryDate, props.constructionMonths);
+  const maxMonths = maxInstallmentsDuringConstruction(props.constructionMonths);
   // O prazo máximo de parcelas acompanha automaticamente a previsão de entrega.
   const minimumEntry = Math.min(90, Math.max(0, positive(props.entryPercent)));
   const initialKeys = Math.min(90 - minimumEntry, Math.max(0, positive(props.keysBalancePercent) || 30));
