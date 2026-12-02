@@ -83,7 +83,30 @@ export default async function PublicLaunchPage({ params }: Props) {
   const d = launch.details || {};
   const gallery = [...new Set([safeUrl(d.cover_image_url), ...(Array.isArray(launch.photos) ? launch.photos.map(safeUrl) : []), ...(Array.isArray(d.gallery_urls) ? d.gallery_urls.map(safeUrl) : [])].filter(Boolean))];
   const plans = Array.isArray(d.plans) ? d.plans : [];
+
   const amenities = Array.isArray(d.amenities) ? d.amenities : [];
+  const amenityIcon = (item: any) => {
+    if (item && typeof item === "object" && item.icon) return String(item.icon);
+    const label = String(typeof item === "string" ? item : item?.name || item?.description || "Diferencial").trim();
+    if (/^\\p{Extended_Pictographic}/u.test(label)) return "";
+    const value = label.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+    const icons: [RegExp, string][] = [
+      [/piscina.*infantil|infantil.*piscina/, "💦"], [/piscina|prainha/, "🏊"],
+      [/academia|fitness|musculacao/, "🏋️"], [/salao.*festa|festas|gourmet|churrasqueira/, "🎉"],
+      [/brinquedoteca|brinquedo/, "🧸"], [/playground|parquinho/, "🛝"],
+      [/quadra|tenis|esportivo|futebol|poliesportiva/, "🏀"], [/pet|animal|pet place/, "🐾"],
+      [/sauna|spa|massagem/, "🧖"], [/coworking|trabalho|business/, "💻"],
+      [/biciclet|bike/, "🚲"], [/jardim|bosque|praca|paisagismo/, "🌳"],
+      [/solarium|deck|terraco/, "☀️"], [/sala de jogos|games|jogos/, "🎮"],
+      [/lavanderia/, "🧺"], [/portaria|seguranca|monitoramento/, "🛡️"],
+      [/vaga|garagem|estacionamento/, "🚗"], [/elevador/, "🛗"],
+      [/cinema/, "🎬"], [/lounge|convivencia/, "🛋️"], [/pista de caminhada|caminhada/, "🚶"],
+      [/default|diferencial/, "✨"]
+    ];
+    return icons.find(([pattern]) => pattern.test(value))?.[1] || "✨";
+  };
+  const amenityLabel = (item: any) => String(typeof item === "string" ? item : item?.name || item?.description || "Diferencial");
+
   const phone = String(tenant.whatsapp || tenant.contact_phone || "").replace(/\D/g, "");
   const wa = phone ? "https://wa.me/" + (phone.startsWith("55") ? phone : "55" + phone) + "?text=" + encodeURIComponent("Olá! Tenho interesse no lançamento " + launch.name + ". Pode me passar mais informações?") : "";
   const video = safeUrl(d.video_url);
@@ -125,7 +148,7 @@ export default async function PublicLaunchPage({ params }: Props) {
           <div style={{fontSize:14,color:"#65737c"}}>{[launch.address,launch.neighborhood,launch.city,d.state].filter(Boolean).join(" · ")}</div>
           {facts.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:10,marginTop:24}}>{facts.map(([label,value])=><div key={String(label)} style={{padding:15,border:"1px solid #e1e6e9",borderRadius:10}}><strong style={{fontSize:19,display:"block"}}>{String(value)}</strong><span style={{fontSize:11,color:"#6c7881"}}>{label}</span></div>)}</div> : null}
           {launch.description ? <section style={{marginTop:34}}><h2>Sobre o empreendimento</h2><p style={{fontSize:15,lineHeight:1.8,color:"#52616a",whiteSpace:"pre-line"}}>{launch.description}</p></section> : null}
-          {amenities.length ? <section style={{marginTop:32}}><h2>Lazer e diferenciais</h2><div style={{display:"flex",flexWrap:"wrap",gap:9}}>{amenities.map((item:any,i:number)=><span key={i} style={{padding:"9px 13px",border:"1px solid #e1e6e9",borderRadius:22,fontSize:12}}>{typeof item==="string"?item:item.name||item.description||"Diferencial"}</span>)}</div></section> : null}
+          {amenities.length ? <section style={{marginTop:32}}><h2>Lazer e diferenciais</h2><div style={{display:"flex",flexWrap:"wrap",gap:9}}>{amenities.map((item:any,i:number)=><span key={i} style={{display:"inline-flex",alignItems:"center",gap:7,padding:"9px 13px",border:"1px solid #e1e6e9",borderRadius:22,fontSize:12}}><span aria-hidden="true" style={{fontSize:15,lineHeight:1}}>{amenityIcon(item)}</span>{amenityLabel(item)}</span>)}</div></section> : null}
           <InteractivePlans plans={plans} />
           {videoEmbed ? <section style={{marginTop:34}}><h2>Vídeo de apresentação</h2>{videoEmbed.includes("youtube.com/embed/") || videoEmbed.includes("player.vimeo.com/video/") ? <div style={{position:"relative",paddingTop:"56.25%",borderRadius:12,overflow:"hidden"}}><iframe src={videoEmbed} title={"Vídeo de "+launch.name} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0}}/></div> : <a href={video} target="_blank" rel="noreferrer" style={{color:"#8a682f"}}>Assistir vídeo do empreendimento</a>}</section> : null}
           {d.payment_notes || d.entry_percent || d.monthly_installment || d.intermediate_installments || d.keys_balance_percent ? <section style={{marginTop:34}}><h2>Condições de pagamento</h2><div style={{border:"1px solid #e1e6e9",borderRadius:12,padding:18,lineHeight:1.8,color:"#52616a"}}>{d.entry_percent ? <p>Entrada: {d.entry_percent}%</p>:null}{d.monthly_installment ? <p>Parcelas mensais: {money(d.monthly_installment)}</p>:null}{d.intermediate_installments ? <p>Intermediárias: {String(d.intermediate_installments)}</p>:null}{d.keys_balance_percent ? <p>Saldo nas chaves: {d.keys_balance_percent}%</p>:null}{d.payment_notes ? <p>{d.payment_notes}</p>:null}</div></section> : null}
