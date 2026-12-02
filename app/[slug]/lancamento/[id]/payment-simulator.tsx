@@ -125,7 +125,7 @@ export default function LaunchPaymentSimulator(props: Props) {
       </section>
       {props.intermediateInstallments ? <p style={{ fontSize: 12, color: "#5f6878" }}><b>Parcelas intermediárias:</b> {props.intermediateInstallments}</p> : null}
       {props.paymentNotes ? <p style={{ fontSize: 12, color: "#5f6878" }}>{props.paymentNotes}</p> : null}
-    </section>
     <style>{`@media(max-width:760px){.launch-payment-panel{grid-template-columns:minmax(0,1fr)!important;padding:16px!important;gap:16px!important;border-radius:13px!important}.launch-payment-summary{padding:12px!important}.launch-payment-summary>div{font-size:12px!important;flex-wrap:wrap!important}.launch-payment-summary b{text-align:right!important;overflow-wrap:anywhere!important}.launch-payment-section h2{font-size:21px!important}.launch-payment-section>p{font-size:12px!important}.launch-payment-section ol{padding-left:22px!important}}@media(max-width:420px){.launch-payment-panel{padding:12px!important}.launch-payment-summary>div{gap:6px!important}}`}</style>
+    </section>
   );
 }
