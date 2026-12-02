@@ -108,24 +108,10 @@ async function fetchRows(){
     allRows=[];applyFilters();return;
   }
 
-  msg($('#statusMsg'),'Identificando código da imobiliária...');
-  const{data:company,error:companyError}=await db.from('crm_companies')
-    .select('codigo')
-    .eq('id',companyId)
-    .maybeSingle();
-
-  const clientCode=Number(company?.codigo);
-  if(companyError||!company||!Number.isInteger(clientCode)||clientCode<=0){
-    msg($('#statusMsg'),'Não foi possível identificar o código desta imobiliária para filtrar os lançamentos.'+(companyError?' '+companyError.message:''),true);
-    allRows=[];applyFilters();return;
-  }
-
-  const expectedPrefix='LA'+String(clientCode);
-  msg($('#statusMsg'),'Carregando lançamentos '+expectedPrefix+'...');
+  msg($('#statusMsg'),'Carregando lançamentos desta imobiliária...');
   const{data,error}=await db.from('crm_launches')
     .select('id,code,name,property_type,description,address,neighborhood,city,delivery_date,published,updated_at,details')
     .eq('company_id',companyId)
-    .like('code',expectedPrefix+'______')
     .order('updated_at',{ascending:false});
 
   if(error){
@@ -133,11 +119,12 @@ async function fetchRows(){
     allRows=[];applyFilters();return;
   }
 
-  const validCode=new RegExp('^'+expectedPrefix+'[0-9]{6}$','i');
+  // company_id is the tenant boundary; validate the LA + numeric client code + six-digit sequence format.
+  const validCode=/^LA[0-9]+[0-9]{6}$/i;
   allRows=(Array.isArray(data)?data:[]).filter(item=>validCode.test(String(item.code||'')));
   msg($('#statusMsg'),allRows.length
-    ? allRows.length+' lançamento(s) encontrado(s) com o padrão '+expectedPrefix+'000001.'
-    : 'Nenhum lançamento encontrado com o padrão '+expectedPrefix+'000001.');
+    ? allRows.length+' lançamento(s) encontrado(s) nesta imobiliária.'
+    : 'Nenhum lançamento com código no padrão LA + código da imobiliária + sequência de 6 dígitos.');
   applyFilters();
 }
 function applyFilters(){const q=$('#q').value.trim().toLowerCase(),cat=$('#category').value,st=$('#status').value,city=$('#city').value.trim().toLowerCase(),reg=$('#region').value.trim().toLowerCase(),pub=$('#published').value;
