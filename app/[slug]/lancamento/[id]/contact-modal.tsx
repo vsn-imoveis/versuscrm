@@ -24,6 +24,6 @@ export default function LaunchContactModal({slug,launchId,launchName,companyName
  <label style={{display:"grid",gap:10,fontSize:15,fontWeight:700}}>Seu e-mail<input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="voce@exemplo.com" style={field}/></label>
  <label style={{display:"grid",gap:10,fontSize:15,fontWeight:700}}>O que você procura?<select name="interest" defaultValue="Comprar um imóvel" style={{...field,appearance:"auto"}}><option>Comprar um imóvel</option><option>Alugar um imóvel</option><option>Investir em imóvel</option><option>Conhecer o lançamento</option></select></label>
  {error?<p role="alert" style={{margin:0,color:"#ffb4a9",fontSize:13}}>{error}</p>:null}
- <button type="submit" disabled={loading} style={{width:"100%",minHeight:72,border:0,borderRadius:40,background:"linear-gradient(100deg,#e8bd59,#f2cb70)",color:"#171717",fontSize:19,fontWeight:900,cursor:loading?"wait":"pointer",opacity:loading?.75:1}}>{loading?"Registrando seus dados...":"Continuar para o WhatsApp"}</button>
+ <button type="submit" disabled={loading} style={{width:"100%",minHeight:72,border:0,borderRadius:40,background:"linear-gradient(100deg,#e8bd59,#f2cb70)",color:"#171717",fontSize:19,fontWeight:900,cursor:loading?"wait":"pointer",opacity:loading ? 0.75 : 1}}>{loading?"Registrando seus dados...":"Continuar para o WhatsApp"}</button>
  </form></section></div>:null}</>;
 }
