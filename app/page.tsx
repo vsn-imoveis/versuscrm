@@ -51,10 +51,12 @@ export default function Page() {
   async function loadPublicLeads() { setNotice('Consultando interessados do site...'); const { data, error } = await supabase.from('leads_site').select('id,nome,telefone,email,interesse,mensagem,status,origem_url,campanha,converted_company_id,created_at').order('created_at',{ascending:false}); if(error){setNotice('Não foi possível consultar leads_site: '+error.message);return} setPublicLeads((data||[]) as PublicLead[]); setNotice(`${(data||[]).filter((lead: PublicLead) => lead.status !== 'convertido').length} interessados encontrados.`) }
   async function updateLeadStatus(lead: PublicLead, status: string) { const { error } = await supabase.from('leads_site').update({status,updated_at:new Date().toISOString()}).eq('id',lead.id); if(error){setNotice('Não foi possível atualizar o status: '+error.message);return} setPublicLeads(prev=>prev.map(row=>row.id===lead.id?{...row,status}:row));setNotice('Status atualizado.') }
   async function convertLeadToClient(lead: PublicLead) {
-    if (!lead.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) { setNotice('Este lead não possui e-mail válido para criar o acesso.'); return }
-    if (lead.converted_company_id) { setNotice('Este lead já foi convertido em cliente.'); return }
-    if (!window.confirm(`Converter ${lead.nome} em cliente? Será criado o site e o acesso ao painel com este e-mail: ${lead.email}`)) return
-    setNotice('Criando cliente, site e acesso ao painel...')
+    if (!lead.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) { setNotice('Este lead não possui e-mail válido para iniciar a contratação.'); return }
+    if (lead.converted_company_id) { setNotice('Este lead já está vinculado a um cliente.'); return }
+    const selectedPlan = plans.find(p => p.name.toLowerCase() === String(lead.interesse || '').replace(/^plano\s*/i, '').trim().toLowerCase() && p.active)
+    if (!selectedPlan) { setNotice('Não identifiquei um plano ativo no interesse deste lead. Confira o interesse antes de converter.'); return }
+    if (!window.confirm(`Preparar ${lead.nome} para contratar o plano ${selectedPlan.name} (${money(selectedPlan.monthly_price)}/mês)? Será criado um cadastro pendente, sem liberar acesso antes da confirmação do pagamento.`)) return
+    setNotice('Preparando cadastro e checkout...')
     const { data: { session: current } } = await supabase.auth.getSession()
     if (!current?.access_token) { setNotice('Sessão administrativa expirou. Entre novamente.'); return }
     const name = lead.nome.trim()
@@ -69,21 +71,20 @@ export default function Page() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${current.access_token}` },
       body: JSON.stringify({
-        name, slug, contactName: name, email: lead.email.trim().toLowerCase(),
-        phone: lead.telefone, accountStatus: 'active', subscriptionStatus: 'active',
-        monthlyPrice: 100, propertyLimit: 100, photoLimit: 35,
+        leadId: lead.id, name, slug, contactName: name, email: lead.email.trim().toLowerCase(),
+        phone: lead.telefone, accountStatus: 'pending', subscriptionStatus: 'pending',
+        planName: selectedPlan.name, planCode: selectedPlan.code,
+        monthlyPrice: selectedPlan.monthly_price, propertyLimit: selectedPlan.property_limit,
+        photoLimit: selectedPlan.photo_limit, userLimit: selectedPlan.user_limit,
+        paymentRequired: true,
       }),
     })
     const provision = await response.json().catch(()=>({}))
-    if (!response.ok) {
-      setNotice('Não foi possível concluir a criação do cliente: ' + (provision.error || 'erro no provisionamento'))
-      return
-    }
-    const { error: leadError } = await supabase.from('leads_site').update({status:'convertido',converted_company_id:provision.companyId,updated_at:new Date().toISOString()}).eq('id',lead.id)
-    if (leadError) { setNotice('Cliente e acesso criados, mas não foi possível atualizar o lead: ' + leadError.message); await loadData(); return }
+    if (!response.ok) { setNotice('Não foi possível preparar o cadastro: ' + (provision.error || 'erro no provisionamento')); return }
     setPublicLeads(prev=>prev.map(row=>row.id===lead.id?{...row,status:'convertido',converted_company_id:provision.companyId}:row))
     setLeadStatusDraft(prev=>({...prev,[lead.id]:'convertido'}))
-    setNotice(provision.initialPassword ? `Lead convertido! Site: https://versuscrm.vercel.app/${provision.slug} | Painel: https://versuscrm.vercel.app/${provision.slug}/area-cliente | Login: ${provision.email} | Senha inicial: ${provision.initialPassword}. Oriente a troca após o primeiro acesso.` : `Lead convertido! Site: https://versuscrm.vercel.app/${provision.slug} | Painel: https://versuscrm.vercel.app/${provision.slug}/area-cliente | Login: ${provision.email}. A senha existente foi mantida.`)
+    const checkoutLink = `https://versuscrm.com.br/contratar?plano=${encodeURIComponent(selectedPlan.code)}&empresa=${encodeURIComponent(provision.companyId)}`
+    setNotice(`Cadastro pendente criado para ${provision.companyName}. Envie este link ao cliente para concluir o pagamento: ${checkoutLink}`)
     await loadData()
   }
   async function deleteLead(lead: PublicLead) { if (!window.confirm(`Excluir definitivamente o lead de ${lead.nome}?`)) return; const { error } = await supabase.from('leads_site').delete().eq('id', lead.id); if (error) { setNotice('Não foi possível excluir o lead.'); return } setPublicLeads(prev => prev.filter(row => row.id !== lead.id)); setNotice('Lead excluído com sucesso.') }

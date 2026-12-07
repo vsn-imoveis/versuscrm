@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
 
   let body: {
-    name?: string; slug?: string; contactName?: string; email?: string; phone?: string;
+    name?: string; slug?: string; contactName?: string; email?: string; phone?: string; leadId?: string; paymentRequired?: boolean; planCode?: string;
     accountStatus?: string; subscriptionStatus?: string;
     monthlyPrice?: number; propertyLimit?: number; photoLimit?: number; planName?: string; userLimit?: number;
   }
@@ -61,20 +61,30 @@ export async function POST(request: NextRequest) {
   const contactName = String(body.contactName || '').trim()
   const email = String(body.email || '').trim().toLowerCase()
   const phone = String(body.phone || '').trim() || null
-  const accountStatus = body.accountStatus === 'inactive' ? 'inactive' : 'active'
-  const subscriptionStatus = body.subscriptionStatus === 'inactive' ? 'inactive' : 'active'
+  const paymentRequired = body.paymentRequired === true
+  const leadId = String(body.leadId || '').trim()
+  const accountStatus = paymentRequired ? 'pending' : (body.accountStatus === 'inactive' ? 'inactive' : 'active')
+  const subscriptionStatus = paymentRequired ? 'pending' : (body.subscriptionStatus === 'inactive' ? 'inactive' : 'active')
   const monthlyPrice = Number(body.monthlyPrice)
   const propertyLimit = Number(body.propertyLimit)
   const photoLimit = Number(body.photoLimit)
   const userLimit = Number(body.userLimit ?? 2)
   const planName = String(body.planName || 'Essencial').trim()
-  const planCode = planName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') .replace(/^-|-$/g, '')
+  const planCode = String(body.planCode || planName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))
+
 
   if (!name || !slugBase || !contactName || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slugBase) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       ![monthlyPrice, propertyLimit, photoLimit].every(Number.isFinite) ||
-      monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1 || !Number.isInteger(userLimit) || userLimit < 1) {
+      monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1 || !Number.isInteger(userLimit) || userLimit < 1 || (paymentRequired && !leadId)) {
     return NextResponse.json({ error: 'Confira nome, endereço, contato, e-mail, mensalidade e limites.' }, { status: 400 })
+  }
+
+  if (paymentRequired) {
+    const { data: lead, error: leadError } = await admin.from('leads_site').select('id,nome,email,status,converted_company_id').eq('id', leadId).maybeSingle()
+    if (leadError || !lead) return NextResponse.json({ error: 'Lead de origem não encontrado.' }, { status: 404 })
+    if (lead.converted_company_id) return NextResponse.json({ error: 'Este lead já está vinculado a um cliente.', companyId: lead.converted_company_id }, { status: 409 })
+    if (String(lead.email).trim().toLowerCase() !== email) return NextResponse.json({ error: 'O e-mail do cadastro não corresponde ao lead de origem.' }, { status: 409 })
   }
 
   // Check both unique constraints before inserting. The name index is based
@@ -128,6 +138,24 @@ export async function POST(request: NextRequest) {
     await rollbackCompany()
     return NextResponse.json({ error: 'A empresa foi criada, mas não foi possível criar a assinatura. O cadastro foi revertido: ' + subscriptionError.message }, { status: 400 })
   }
+
+
+  if (paymentRequired) {
+    const { data: linkedLead, error: leadUpdateError } = await admin.from('leads_site')
+      .update({ status: 'convertido', converted_company_id: companyId, updated_at: new Date().toISOString() })
+      .eq('id', leadId).is('converted_company_id', null).select('id').maybeSingle()
+    if (leadUpdateError || !linkedLead) {
+      await rollbackCompany()
+      return NextResponse.json({ error: leadUpdateError?.message || 'Este lead foi convertido por outra operação. Atualize a lista e tente novamente.' }, { status: 409 })
+    }
+    return NextResponse.json({
+      ok: true, paymentRequired: true, companyId, companyCode: company.codigo,
+      slug: company.slug, companyName: company.name, email,
+      accountStatus: 'pending', subscriptionStatus: 'pending',
+    })
+  }
+
+
 
   const { data: existingAuthUsers, error: authLookupError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
   if (authLookupError) {
