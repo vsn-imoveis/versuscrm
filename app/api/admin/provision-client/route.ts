@@ -156,6 +156,21 @@ export async function POST(request: NextRequest) {
 
 
 
+  if (paymentRequired) {
+    const { error: leadUpdateError } = await admin.from('leads_site')
+      .update({ status: 'convertido', converted_company_id: companyId, updated_at: new Date().toISOString() })
+      .eq('id', leadId).is('converted_company_id', null)
+    if (leadUpdateError) {
+      await rollbackCompany()
+      return NextResponse.json({ error: 'Não foi possível vincular o lead ao cadastro pendente: ' + leadUpdateError.message }, { status: 500 })
+    }
+    return NextResponse.json({
+      ok: true, paymentRequired: true, companyId, companyCode: company.codigo,
+      slug: company.slug, companyName: company.name, email,
+      accountStatus: 'pending', subscriptionStatus: 'pending',
+    })
+  }
+
   const { data: existingAuthUsers, error: authLookupError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
   if (authLookupError) {
     await rollbackCompany()
