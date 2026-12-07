@@ -81,8 +81,6 @@ export default function Page() {
     })
     const provision = await response.json().catch(()=>({}))
     if (!response.ok) { setNotice('Não foi possível preparar o cadastro: ' + (provision.error || 'erro no provisionamento')); return }
-    const { error: leadError } = await supabase.from('leads_site').update({status:'convertido',converted_company_id:provision.companyId,updated_at:new Date().toISOString()}).eq('id',lead.id)
-    if (leadError) { setNotice('Cadastro pendente criado, mas não foi possível atualizar o lead: ' + leadError.message); await loadData(); return }
     setPublicLeads(prev=>prev.map(row=>row.id===lead.id?{...row,status:'convertido',converted_company_id:provision.companyId}:row))
     setLeadStatusDraft(prev=>({...prev,[lead.id]:'convertido'}))
     const checkoutLink = `https://versuscrm.com.br/contratar?plano=${encodeURIComponent(selectedPlan.code)}&empresa=${encodeURIComponent(provision.companyId)}`
