@@ -141,12 +141,12 @@ export async function POST(request: NextRequest) {
 
 
   if (paymentRequired) {
-    const { error: leadUpdateError } = await admin.from('leads_site')
+    const { data: linkedLead, error: leadUpdateError } = await admin.from('leads_site')
       .update({ status: 'convertido', converted_company_id: companyId, updated_at: new Date().toISOString() })
-      .eq('id', leadId).is('converted_company_id', null)
-    if (leadUpdateError) {
+      .eq('id', leadId).is('converted_company_id', null).select('id').maybeSingle()
+    if (leadUpdateError || !linkedLead) {
       await rollbackCompany()
-      return NextResponse.json({ error: 'Não foi possível vincular o lead ao cadastro pendente: ' + leadUpdateError.message }, { status: 500 })
+      return NextResponse.json({ error: leadUpdateError?.message || 'Este lead foi convertido por outra operação. Atualize a lista e tente novamente.' }, { status: 409 })
     }
     return NextResponse.json({
       ok: true, paymentRequired: true, companyId, companyCode: company.codigo,
