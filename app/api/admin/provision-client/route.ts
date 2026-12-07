@@ -129,36 +129,6 @@ export async function POST(request: NextRequest) {
     await admin.from('crm_companies').delete().eq('id', companyId)
   }
 
-  if (paymentRequired) {
-    const { error: leadUpdateError } = await admin.from('leads_site')
-      .update({ status: 'convertido', converted_company_id: companyId, updated_at: new Date().toISOString() })
-      .eq('id', leadId).is('converted_company_id', null)
-    if (leadUpdateError) {
-      await rollbackCompany()
-      return NextResponse.json({ error: 'Não foi possível vincular o lead ao cadastro pendente: ' + leadUpdateError.message }, { status: 500 })
-    }
-    return NextResponse.json({
-      ok: true, paymentRequired: true, companyId, companyCode: company.codigo,
-      slug: company.slug, companyName: company.name, email,
-      accountStatus: 'pending', subscriptionStatus: 'pending',
-    })
-  }
-
-  if (paymentRequired) {
-    const { error: leadUpdateError } = await admin.from('leads_site')
-      .update({ status: 'convertido', converted_company_id: companyId, updated_at: new Date().toISOString() })
-      .eq('id', leadId).is('converted_company_id', null)
-    if (leadUpdateError) {
-      await rollbackCompany()
-      return NextResponse.json({ error: 'Não foi possível vincular o lead ao cadastro pendente: ' + leadUpdateError.message }, { status: 500 })
-    }
-    return NextResponse.json({
-      ok: true, paymentRequired: true, companyId, companyCode: company.codigo,
-      slug: company.slug, companyName: company.name, email,
-      accountStatus: 'pending', subscriptionStatus: 'pending',
-    })
-  }
-
   const { error: subscriptionError } = await admin.from('crm_subscriptions').insert({
     company_id: companyId, plan_code: planCode, plan_name: planName,
     monthly_price: monthlyPrice, property_limit: propertyLimit,
@@ -167,6 +137,22 @@ export async function POST(request: NextRequest) {
   if (subscriptionError) {
     await rollbackCompany()
     return NextResponse.json({ error: 'A empresa foi criada, mas não foi possível criar a assinatura. O cadastro foi revertido: ' + subscriptionError.message }, { status: 400 })
+  }
+
+
+  if (paymentRequired) {
+    const { error: leadUpdateError } = await admin.from('leads_site')
+      .update({ status: 'convertido', converted_company_id: companyId, updated_at: new Date().toISOString() })
+      .eq('id', leadId).is('converted_company_id', null)
+    if (leadUpdateError) {
+      await rollbackCompany()
+      return NextResponse.json({ error: 'Não foi possível vincular o lead ao cadastro pendente: ' + leadUpdateError.message }, { status: 500 })
+    }
+    return NextResponse.json({
+      ok: true, paymentRequired: true, companyId, companyCode: company.codigo,
+      slug: company.slug, companyName: company.name, email,
+      accountStatus: 'pending', subscriptionStatus: 'pending',
+    })
   }
 
 
