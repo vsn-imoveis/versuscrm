@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
 
   let body: {
-    name?: string; slug?: string; contactName?: string; email?: string; phone?: string;
+    name?: string; slug?: string; contactName?: string; email?: string; phone?: string; leadId?: string; paymentRequired?: boolean; planCode?: string;
     accountStatus?: string; subscriptionStatus?: string;
     monthlyPrice?: number; propertyLimit?: number; photoLimit?: number; planName?: string; userLimit?: number;
   }
@@ -129,16 +129,6 @@ export async function POST(request: NextRequest) {
     await admin.from('crm_companies').delete().eq('id', companyId)
   }
 
-  const { error: subscriptionError } = await admin.from('crm_subscriptions').insert({
-    company_id: companyId, plan_code: planCode, plan_name: planName,
-    monthly_price: monthlyPrice, property_limit: propertyLimit,
-    photo_limit: photoLimit, user_limit: userLimit, status: subscriptionStatus,
-  })
-  if (subscriptionError) {
-    await rollbackCompany()
-    return NextResponse.json({ error: 'A empresa foi criada, mas não foi possível criar a assinatura. O cadastro foi revertido: ' + subscriptionError.message }, { status: 400 })
-  }
-
   if (paymentRequired) {
     const { error: leadUpdateError } = await admin.from('leads_site')
       .update({ status: 'convertido', converted_company_id: companyId, updated_at: new Date().toISOString() })
@@ -153,6 +143,18 @@ export async function POST(request: NextRequest) {
       accountStatus: 'pending', subscriptionStatus: 'pending',
     })
   }
+
+  const { error: subscriptionError } = await admin.from('crm_subscriptions').insert({
+    company_id: companyId, plan_code: planCode, plan_name: planName,
+    monthly_price: monthlyPrice, property_limit: propertyLimit,
+    photo_limit: photoLimit, user_limit: userLimit, status: subscriptionStatus,
+  })
+  if (subscriptionError) {
+    await rollbackCompany()
+    return NextResponse.json({ error: 'A empresa foi criada, mas não foi possível criar a assinatura. O cadastro foi revertido: ' + subscriptionError.message }, { status: 400 })
+  }
+
+
 
   const { data: existingAuthUsers, error: authLookupError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
   if (authLookupError) {
