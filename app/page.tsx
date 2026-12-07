@@ -51,9 +51,9 @@ export default function Page() {
   async function loadPublicLeads() { setNotice('Consultando interessados do site...'); const { data, error } = await supabase.from('leads_site').select('id,nome,telefone,email,interesse,mensagem,status,origem_url,campanha,converted_company_id,created_at').order('created_at',{ascending:false}); if(error){setNotice('Não foi possível consultar leads_site: '+error.message);return} setPublicLeads((data||[]) as PublicLead[]); setNotice(`${(data||[]).filter((lead: PublicLead) => lead.status !== 'convertido').length} interessados encontrados.`) }
   async function updateLeadStatus(lead: PublicLead, status: string) { const { error } = await supabase.from('leads_site').update({status,updated_at:new Date().toISOString()}).eq('id',lead.id); if(error){setNotice('Não foi possível atualizar o status: '+error.message);return} setPublicLeads(prev=>prev.map(row=>row.id===lead.id?{...row,status}:row));setNotice('Status atualizado.') }
   async function convertLeadToClient(lead: PublicLead) {
-    if (!lead.email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(lead.email)) { setNotice('Este lead não possui e-mail válido para iniciar a contratação.'); return }
+    if (!lead.email || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(lead.email)) { setNotice('Este lead não possui e-mail válido para iniciar a contratação.'); return }
     if (lead.converted_company_id) { setNotice('Este lead já está vinculado a um cliente.'); return }
-    const selectedPlan = plans.find(p => p.name.toLowerCase() === String(lead.interesse || '').replace(/^plano\\s*/i, '').trim().toLowerCase() && p.active)
+    const selectedPlan = plans.find(p => p.name.toLowerCase() === String(lead.interesse || '').replace(/^plano\s*/i, '').trim().toLowerCase() && p.active)
     if (!selectedPlan) { setNotice('Não identifiquei um plano ativo no interesse deste lead. Confira o interesse antes de converter.'); return }
     if (!window.confirm(`Preparar ${lead.nome} para contratar o plano ${selectedPlan.name} (${money(selectedPlan.monthly_price)}/mês)? Será criado um cadastro pendente, sem liberar acesso antes da confirmação do pagamento.`)) return
     setNotice('Preparando cadastro e checkout...')
