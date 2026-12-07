@@ -85,7 +85,8 @@ export default function Page() {
     if (leadError) { setNotice('Cadastro pendente criado, mas não foi possível atualizar o lead: ' + leadError.message); await loadData(); return }
     setPublicLeads(prev=>prev.map(row=>row.id===lead.id?{...row,status:'convertido',converted_company_id:provision.companyId}:row))
     setLeadStatusDraft(prev=>({...prev,[lead.id]:'convertido'}))
-    setNotice(`Cadastro pendente criado para ${provision.companyName}. Empresa: ${provision.companyId}. Plano: ${selectedPlan.name}. O acesso ficará bloqueado até a confirmação do Asaas.`)
+    const checkoutLink = `https://versuscrm.com.br/contratar?plano=${encodeURIComponent(selectedPlan.code)}&empresa=${encodeURIComponent(provision.companyId)}`
+    setNotice(`Cadastro pendente criado para ${provision.companyName}. Envie este link ao cliente para concluir o pagamento: ${checkoutLink}`)
     await loadData()
   }
   async function deleteLead(lead: PublicLead) { if (!window.confirm(`Excluir definitivamente o lead de ${lead.nome}?`)) return; const { error } = await supabase.from('leads_site').delete().eq('id', lead.id); if (error) { setNotice('Não foi possível excluir o lead.'); return } setPublicLeads(prev => prev.filter(row => row.id !== lead.id)); setNotice('Lead excluído com sucesso.') }
