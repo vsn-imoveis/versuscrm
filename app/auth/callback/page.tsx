@@ -1,79 +1,35 @@
 "use client";
-
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 
 function AuthCallbackContent() {
-  const searchParams = useSearchParams();
-  const [message, setMessage] = useState("Validando convite e preparando seu acesso...");
-
-  // Snapshot primitive query values; never dereference the nullable hook result in async work.
-  const code = searchParams?.get("code") ?? null;
-  const errorDescription = searchParams?.get("error_description") ?? null;
-  const next = searchParams?.get("next") ?? "/";
-
-  useEffect(() => {
-    let active = true;
-    async function completeAuth() {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!supabaseUrl || !supabaseKey) {
-        setMessage("Configuração de autenticação indisponível. Contate o suporte.");
-        return;
-      }
-
-      const supabase = createBrowserClient(supabaseUrl, supabaseKey);
-      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-      const accessToken = hashParams.get("access_token");
-      const refreshToken = hashParams.get("refresh_token");
-      const hashError = hashParams.get("error_description");
-
-      if (hashError || errorDescription) {
-        setMessage("O convite não pôde ser validado: " + (hashError || errorDescription || "").replace(/\+/g, " "));
-        return;
-      }
-
-      let authError: { message: string } | null = null;
-      if (accessToken && refreshToken) {
-        const result = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-        authError = result.error;
-      } else if (code) {
-        const result = await supabase.auth.exchangeCodeForSession(code);
-        authError = result.error;
-      } else {
-        const result = await supabase.auth.getSession();
-        if (!result.data.session) {
-          setMessage("Não recebemos os dados do convite. Solicite um novo link e tente novamente.");
-          return;
-        }
-      }
-      if (authError) {
-        setMessage("Não foi possível concluir o convite: " + authError.message);
-        return;
-      }
-
-      const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
-      window.history.replaceState({}, document.title, window.location.pathname);
-      if (active) window.location.replace(safeNext);
-    }
-    completeAuth().catch(error => {
-      if (active) setMessage("Falha ao finalizar autenticação: " + (error?.message || "Erro inesperado."));
-    });
-    return () => { active = false; };
-  }, [code, errorDescription, next]);
-
-  return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "#f5f6f8", color: "#202a33", fontFamily: "Arial, sans-serif" }}>
-      <section style={{ width: "min(440px, 100%)", background: "#fff", border: "1px solid #e3e6e8", borderRadius: 16, padding: 28, textAlign: "center", boxShadow: "0 8px 30px rgba(23,29,36,.06)" }}>
-        <div style={{ width: 44, height: 4, borderRadius: 4, background: "#d3aa62", margin: "0 auto 22px" }} />
-        <h1 style={{ margin: "0 0 12px", fontSize: 24 }}>Ativação da conta</h1>
-        <p role="status" aria-live="polite" style={{ color: "#68737d", lineHeight: 1.6 }}>{message}</p>
-      </section>
-    </main>
-  );
+ const params=useSearchParams();
+ const [message,setMessage]=useState("Validando link seguro...");
+ const [recovery,setRecovery]=useState(false);
+ const [password,setPassword]=useState("");
+ const [confirm,setConfirm]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [supabase,setSupabase]=useState<any>(null);
+ const next=params?.get("next")||"/";
+ useEffect(()=>{(async()=>{
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY??process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if(!url||!key){setMessage("Configuração de autenticação indisponível.");return}
+  const client=createBrowserClient(url,key);setSupabase(client);
+  const hash=new URLSearchParams(location.hash.replace(/^#/,""));
+  const access=hash.get("access_token"),refresh=hash.get("refresh_token"),type=hash.get("type");
+  const code=params?.get("code");
+  let error:any=null;
+  if(access&&refresh){const r=await client.auth.setSession({access_token:access,refresh_token:refresh});error=r.error}
+  else if(code){const r=await client.auth.exchangeCodeForSession(code);error=r.error}
+  else {const r=await client.auth.getSession();if(!r.data.session){setMessage("Link inválido ou expirado. Solicite outro e-mail.");return}}
+  if(error){setMessage("Não foi possível validar o link: "+error.message);return}
+  history.replaceState({},document.title,location.pathname+location.search);
+  if(type==="recovery"){setRecovery(true);setMessage("Crie uma nova senha para sua conta.");return}
+  const safe=next.startsWith("/")&&!next.startsWith("//")?next:"/";
+  location.replace(safe);
+ })().catch(e=>setMessage("Falha ao validar: "+(e?.message||"erro inesperado")))},[params,next]);
+ async function save(){if(password.length<8){setMessage("A senha deve ter pelo menos 8 caracteres.");return}if(password!==confirm){setMessage("As senhas não coincidem.");return}setBusy(true);const {error}=await supabase.auth.updateUser({password});setBusy(false);if(error){setMessage("Não foi possível salvar: "+error.message);return}await supabase.auth.signOut();location.replace(next.startsWith("/")&&!next.startsWith("//")?next:"/")}
+ return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,background:"#f5f6f8",fontFamily:"Arial,sans-serif"}}><section style={{width:"min(440px,100%)",background:"#fff",border:"1px solid #e3e6e8",borderRadius:16,padding:28}}><div style={{height:4,width:44,background:"#d3aa62",marginBottom:22}}/><h1>{recovery?"Redefinir senha":"Validando acesso"}</h1><p role="status">{message}</p>{recovery&&<><label>Nova senha</label><input type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} style={{display:"block",width:"100%",padding:12,margin:"8px 0 16px",boxSizing:"border-box"}}/><label>Confirmar senha</label><input type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} style={{display:"block",width:"100%",padding:12,margin:"8px 0 16px",boxSizing:"border-box"}}/><button disabled={busy} onClick={save} style={{padding:14,background:"#d3aa62",border:0,borderRadius:8,fontWeight:700}}>{busy?"Salvando...":"Salvar nova senha"}</button></>}</section></main>
 }
-
-export default function AuthCallbackPage() {
-  return <Suspense fallback={<main style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>Carregando...</main>}><AuthCallbackContent /></Suspense>;
-}
+export default function AuthCallbackPage(){return <Suspense fallback={<main>Validando...</main>}><AuthCallbackContent/></Suspense>}
