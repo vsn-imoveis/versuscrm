@@ -12,8 +12,8 @@ export async function POST(request: NextRequest) {
  let body:{email?:string;redirectTo?:string};
  try{body=await request.json()}catch{return NextResponse.json(generic)}
  const email=String(body.email??"").trim().toLowerCase();
- let redirectTo:URL;
- try{redirectTo=new URL(String(body.redirectTo??""));if(redirectTo.origin!==new URL(request.url).origin||!redirectTo.pathname.endsWith("/admin/painel-login.html"))throw Error()}catch{return NextResponse.json(generic)}
+ let tenantLogin:URL,redirectTo:URL;
+ try{tenantLogin=new URL(String(body.redirectTo??""));if(tenantLogin.origin!==new URL(request.url).origin||!tenantLogin.pathname.endsWith("/admin/painel-login.html"))throw Error();redirectTo=new URL("/auth/callback",tenantLogin.origin);redirectTo.searchParams.set("next",tenantLogin.pathname)}catch{return NextResponse.json(generic)}
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json(generic);
  const admin=createClient(supabaseUrl,secretKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data,error}=await admin.auth.admin.generateLink({type:"recovery",email,options:{redirectTo:redirectTo.toString()}});
