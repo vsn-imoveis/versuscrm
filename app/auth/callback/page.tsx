@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 
-export default function AuthCallbackPage() {
+function AuthCallbackContent() {
   const searchParams = useSearchParams();
   const [message, setMessage] = useState("Validando convite e preparando seu acesso...");
 
@@ -24,8 +24,8 @@ export default function AuthCallbackPage() {
 
       const supabase = createBrowserClient(supabaseUrl, supabaseKey);
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-      const access_token = hashParams.get("access_token");
-      const refresh_token = hashParams.get("refresh_token");
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
       const code = searchParams.get("code");
       const errorDescription =
         hashParams.get("error_description") || searchParams.get("error_description");
@@ -36,8 +36,8 @@ export default function AuthCallbackPage() {
       }
 
       let authError: { message: string } | null = null;
-      if (access_token && refresh_token) {
-        const result = await supabase.auth.setSession({ access_token, refresh_token });
+      if (accessToken && refreshToken) {
+        const result = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
         authError = result.error;
       } else if (code) {
         const result = await supabase.auth.exchangeCodeForSession(code);
@@ -55,7 +55,6 @@ export default function AuthCallbackPage() {
         return;
       }
 
-      // Remove tokens da barra de endereço antes de navegar.
       const next = searchParams.get("next") || "/";
       const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
       window.history.replaceState({}, document.title, window.location.pathname);
@@ -77,5 +76,13 @@ export default function AuthCallbackPage() {
         <p role="status" aria-live="polite" style={{ color: "#68737d", lineHeight: 1.6 }}>{message}</p>
       </section>
     </main>
+  );
+}
+
+export default function AuthCallbackPage() {
+  return (
+    <Suspense fallback={<main style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>Carregando...</main>}>
+      <AuthCallbackContent />
+    </Suspense>
   );
 }
