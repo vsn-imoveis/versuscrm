@@ -14,8 +14,25 @@ export async function POST(request: NextRequest) {
  const email=String(body.email??"").trim().toLowerCase();
  let tenantLogin:URL,redirectTo:URL;
  try{tenantLogin=new URL(String(body.redirectTo??""));if(tenantLogin.origin!==new URL(request.url).origin||!tenantLogin.pathname.endsWith("/admin/painel-login.html"))throw Error();redirectTo=new URL("/auth/callback",tenantLogin.origin);redirectTo.searchParams.set("next",tenantLogin.pathname)}catch{return NextResponse.json(generic)}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json(generic);
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return NextResponse.json(generic);
+ const tenantMatch=tenantLogin.pathname.match(/^\\/([^/]+)\\/admin\\/painel-login\\.html$/);
+ if(!tenantMatch)return NextResponse.json(generic);
+ const slug=decodeURIComponent(tenantMatch[1]);
  const admin=createClient(supabaseUrl,secretKey,{auth:{persistSession:false,autoRefreshToken:false}});
+ // Resolve the tenant from its slug, then verify that the requested email's Auth user
+ // is explicitly a member of that tenant. Never issue a recovery link cross-company.
+ const {data:company,error:companyError}=await admin.from("crm_companies").select("id").eq("slug",slug).maybeSingle();
+ if(companyError||!company)return NextResponse.json(generic);
+ let matchingUser:any=null;
+ for(let page=1;page<=100;page++){
+  const {data:users,error:userError}=await admin.auth.admin.listUsers({page,perPage:1000});
+  if(userError||!users?.users?.length)break;
+  matchingUser=users.users.find((u:any)=>String(u.email||"").trim().toLowerCase()===email)||null;
+  if(matchingUser||users.users.length<1000)break;
+ }
+ if(!matchingUser)return NextResponse.json(generic);
+ const {data:membership,error:membershipError}=await admin.from("crm_memberships").select("company_id,user_id").eq("company_id",company.id).eq("user_id",matchingUser.id).maybeSingle();
+ if(membershipError||!membership)return NextResponse.json(generic);
  const {data,error}=await admin.auth.admin.generateLink({type:"recovery",email,options:{redirectTo:redirectTo.toString()}});
  if(error||!data?.properties?.action_link){console.warn("[password-recovery] generateLink failed",error?.message);return NextResponse.json(generic)}
  const actionLink=data.properties.action_link;
