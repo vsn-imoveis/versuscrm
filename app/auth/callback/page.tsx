@@ -11,7 +11,8 @@ function AuthCallbackContent() {
  const [confirm,setConfirm]=useState("");
  const [busy,setBusy]=useState(false);
  const [supabase,setSupabase]=useState<any>(null);
- const next=params?.get("next")||"/";\n const recoveryFlow=params?.get("flow")==="recovery";
+ const next=params?.get("next")||"/";
+ const recoveryFlow=params?.get("flow")==="recovery";
  useEffect(()=>{(async()=>{
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY??process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!key){setMessage("Configuração de autenticação indisponível.");return}
