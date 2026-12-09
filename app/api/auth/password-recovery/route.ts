@@ -15,9 +15,9 @@ export async function POST(request: NextRequest) {
  let tenantLogin:URL,redirectTo:URL;
  try{tenantLogin=new URL(String(body.redirectTo??""));if(tenantLogin.origin!==new URL(request.url).origin||!tenantLogin.pathname.endsWith("/admin/painel-login.html"))throw Error();redirectTo=new URL("/auth/callback",tenantLogin.origin);redirectTo.searchParams.set("next",tenantLogin.pathname);redirectTo.searchParams.set("flow","recovery")}catch{return NextResponse.json(generic)}
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json(generic);
- const tenantMatch=tenantLogin.pathname.match(/^\\/([^/]+)\\/admin\\/painel-login\\.html$/);
- if(!tenantMatch)return NextResponse.json(generic);
- const slug=decodeURIComponent(tenantMatch[1]);
+ const tenantMatch=tenantLogin.pathname.split("/").filter(Boolean); const slugPart=tenantMatch.length===3&&tenantMatch[1]==="admin"&&tenantMatch[2]==="painel-login.html"?tenantMatch[0]:null;
+ if(!slugPart)return NextResponse.json(generic);
+ const slug=decodeURIComponent(slugPart);
  const admin=createClient(supabaseUrl,secretKey,{auth:{persistSession:false,autoRefreshToken:false}});
  // Resolve the tenant from its slug, then verify that the requested email's Auth user
  // is explicitly a member of that tenant. Never issue a recovery link cross-company.
