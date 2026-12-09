@@ -4,7 +4,6 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "https://xmwkakimyifmspzoziji.supabase.co";
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
 const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 type AsaasWebhook = {
@@ -27,7 +26,7 @@ export async function POST(request: NextRequest) {
   if (!secret || !suppliedSecret || suppliedSecret !== secret) {
     return jsonError("Webhook Asaas não autenticado.", 401);
   }
-  if (!url || !anonKey || !serviceKey) {
+  if (!url || !serviceKey) {
     console.error("[asaas-webhook] Supabase server configuration missing");
     return jsonError("Configuração do servidor incompleta.", 500);
   }
@@ -94,20 +93,16 @@ export async function POST(request: NextRequest) {
     });
     if (metadataError) return jsonError("Não foi possível sincronizar os dados do usuário.", 500);
   } else {
-    // Temporary password follows the current admin provisioning convention.
-    const firstName = contactName.split(/\\s+/)[0].normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (!firstName) return jsonError("Nome do responsável inválido para provisionamento.", 422);
-    const { data: created, error: createError } = await admin.auth.admin.createUser({
-      email,
-      password: firstName + "admin",
-      email_confirm: true,
-      user_metadata: { company_id: companyId, company_name: company.name },
+    const redirectTo = (process.env.NEXT_PUBLIC_SITE_URL || "https://app.versuscrm.com.br") + "/auth/callback";
+    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo,
+      data: { full_name: contactName, company_id: companyId, company_name: company.name },
     });
-    if (createError || !created.user) {
-      console.error("[asaas-webhook] Auth creation failed", createError?.message);
-      return jsonError("Não foi possível criar o usuário após confirmação do pagamento.", 500);
+    if (inviteError || !invited.user) {
+      console.error("[asaas-webhook] Auth invitation failed", inviteError?.message);
+      return jsonError("Pagamento confirmado, mas não foi possível enviar o convite de acesso. O webhook pode ser reprocessado.", 500);
     }
-    userId = created.user.id;
+    userId = invited.user.id;
     createdUser = true;
   }
 
