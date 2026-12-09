@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
  const email=String(body.email??"").trim().toLowerCase();
  let tenantLogin:URL,redirectTo:URL;
  try{tenantLogin=new URL(String(body.redirectTo??""));if(tenantLogin.origin!==new URL(request.url).origin||!tenantLogin.pathname.endsWith("/admin/painel-login.html"))throw Error();redirectTo=new URL("/auth/callback",tenantLogin.origin);redirectTo.searchParams.set("next",tenantLogin.pathname);redirectTo.searchParams.set("flow","recovery")}catch{return NextResponse.json(generic)}
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return NextResponse.json(generic);
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json(generic);
  const tenantMatch=tenantLogin.pathname.match(/^\\/([^/]+)\\/admin\\/painel-login\\.html$/);
  if(!tenantMatch)return NextResponse.json(generic);
  const slug=decodeURIComponent(tenantMatch[1]);
