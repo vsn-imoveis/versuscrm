@@ -87,6 +87,19 @@ export async function POST(request: NextRequest) {
     if (String(lead.email).trim().toLowerCase() !== email) return NextResponse.json({ error: 'O e-mail do cadastro não corresponde ao lead de origem.' }, { status: 409 })
   }
 
+  // Enforce one company/client per normalized contact email.
+  const { data: existingCompanyByEmail, error: emailLookupError } = await admin
+    .from('crm_companies').select('id,name,slug,contact_email')
+    .ilike('contact_email', email).maybeSingle()
+  if (emailLookupError) return NextResponse.json({ error: 'Não foi possível verificar se o e-mail já está cadastrado: ' + emailLookupError.message }, { status: 500 })
+  if (existingCompanyByEmail) {
+    return NextResponse.json({
+      error: `O e-mail "${email}" já está cadastrado no cliente "${existingCompanyByEmail.name}". Cada cliente deve utilizar um e-mail exclusivo.`,
+      code: 'CLIENT_EMAIL_EXISTS',
+      company: existingCompanyByEmail,
+    }, { status: 409 })
+  }
+
   // Check both unique constraints before inserting. The name index is based
   // on lower(trim(name)), so use a case-insensitive lookup and return a useful
   // conflict response instead of exposing a raw Postgres duplicate-key error.
