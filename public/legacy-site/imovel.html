@@ -27,6 +27,17 @@ body{margin:0;color:#0b2940;background:#fff;font-family:Manrope,Arial,sans-serif
 
 /* Detalhe do imóvel — mobile */
 @media(max-width:600px){
+  /* Mobile gallery: one active slide cell; portrait photos fit over a blurred full-frame backdrop */
+  .gallery{height:auto!important;aspect-ratio:4/3;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+  .gallery .gallery-cell{display:none!important;grid-area:1/1/2/2;min-width:0;min-height:0}
+  .gallery .gallery-cell:first-child{display:block!important}
+  .gallery .gallery-cell.is-portrait .gallery-bg{display:block!important;filter:blur(22px) brightness(.72);transform:scale(1.12)}
+  .gallery .gallery-cell img.gallery-photo{object-fit:cover}
+  .gallery .gallery-cell.is-portrait img.gallery-photo{object-fit:contain!important;background:transparent!important}
+  .gallery button{width:40px;height:40px;font-size:25px}
+  .gallery .counter{left:10px;bottom:10px;padding:6px 9px}
+  .thumbs{gap:7px;padding:9px 7px}
+  .thumbs img{width:58px;height:44px;flex:0 0 58px;object-fit:cover}
   html,body{width:100%;max-width:100%;overflow-x:clip}
   .site-header{position:relative;flex-wrap:wrap;min-width:0}
   .header-search{flex:1;min-width:0}
