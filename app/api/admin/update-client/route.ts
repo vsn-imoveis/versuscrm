@@ -7,7 +7,7 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || 
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || 'sb_publishable_bDiXCzTT1gXO_xbVGhnAXg_Muy4lx03'
 const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
 const asaasKey = process.env.API_KEY_ASAAS || process.env.ASAAS_API_KEY
-const asaasBase = (process.env.ASAAS_API_URL || 'https://api-sandbox.asaas.com').replace(/\/$/, '')
+const asaasBase = (process.env.ASAAS_API_URL || 'https://api.asaas.com').replace(/\/$/, '')
 
 export async function POST(request: NextRequest) {
   if (!serviceKey) return NextResponse.json({ error: 'Configuração administrativa do servidor incompleta.' }, { status: 500 })
@@ -58,9 +58,18 @@ export async function POST(request: NextRequest) {
       return data
     }
     try {
+      // Customer IDs are environment-specific. If a legacy Sandbox ID is not present in Production,
+      // recover by exact email match in the live account, then create only if absent.
+      let existingInProduction = false
       if (asaasCustomerId) {
-        await callAsaas('/v3/customers/' + encodeURIComponent(asaasCustomerId), 'GET')
-      } else {
+        try {
+          await callAsaas('/v3/customers/' + encodeURIComponent(asaasCustomerId), 'GET')
+          existingInProduction = true
+        } catch {
+          asaasCustomerId = null
+        }
+      }
+      if (!existingInProduction) {
         const found = await callAsaas('/v3/customers?email=' + encodeURIComponent(email) + '&limit=100', 'GET')
         const matches = (found.data || []).filter((item: any) => String(item.email || '').trim().toLowerCase() === email)
         if (matches.length > 1) return NextResponse.json({ error: 'Há mais de um cliente no Asaas com este e-mail. Resolva a duplicidade antes de ativar SincAsaas.' }, { status: 409 })
