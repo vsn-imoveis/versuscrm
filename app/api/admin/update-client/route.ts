@@ -80,6 +80,9 @@ export async function POST(request: NextRequest) {
           asaasCustomerId = String(created.id)
         }
       }
+      // Synchronize contact details on the resolved live customer, including existing matches.
+      const normalizedPhone = String(phone || '').replace(/\D/g, '')
+      await callAsaas('/v3/customers/' + encodeURIComponent(String(asaasCustomerId)), 'PUT', { name: contactName || name, email, mobilePhone: normalizedPhone || undefined, externalReference: companyId })
     } catch (e) {
       return NextResponse.json({ error: 'Não foi possível sincronizar com o Asaas: ' + (e instanceof Error ? e.message : 'erro desconhecido') }, { status: 502 })
     }
