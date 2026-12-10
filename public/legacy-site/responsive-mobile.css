@@ -81,3 +81,15 @@ table{max-width:100%}
   .admin-content,.main-content{min-width:0;max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Mobile tenant header: preserve full brand and compact search/actions */
+@media(max-width:600px){
+  .header{flex-wrap:nowrap!important;gap:8px!important;padding-left:12px!important;padding-right:12px!important;min-height:64px!important;height:64px!important;}
+  .header .brand-text{width:auto!important;flex:0 0 auto!important;min-width:0!important;max-width:38%!important;}
+  .header .brand-text span,.header .brand-text #siteBrandName{font-size:clamp(20px,6vw,27px)!important;white-space:nowrap!important;}
+  .header .brand-text small,.header .brand-text #siteBrandSub{letter-spacing:2px!important;}
+  .header .nav{display:none!important;}
+  .header .actions{margin-left:auto!important;flex:0 0 auto!important;}
+  .header .contact{white-space:nowrap!important;padding:8px 10px!important;font-size:10px!important;}
+  .header .wa-top{flex:0 0 30px!important;width:30px!important;height:30px!important;}
+}
