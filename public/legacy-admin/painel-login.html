@@ -171,7 +171,7 @@ function tenantUrl(href){
  return '/'+encodeURIComponent(slug)+'/admin/'+file+u.search+u.hash;
 }
 function setActive(anchor){document.querySelectorAll('.sidebar-menu a[href]').forEach(function(a){a.classList.toggle('active',a===anchor)})}
-function hideAllViews(){var report=document.getElementById('reportApp');if(report)report.style.display='none';var dash=document.getElementById('dashboard');if(dash)dash.style.display='none';var clients=document.getElementById('clientsApp');if(clients)clients.hidden=true;var users=document.getElementById('usersPage');if(users)users.remove();var siteSettings=document.getElementById('siteSettingsPage');if(siteSettings)siteSettings.remove();document.querySelectorAll('#app iframe#versusContentFrame,iframe#versusContentFrame').forEach(function(frame){frame.remove()});window.__versusContentFrame=null;}
+function hideAllViews(){var planPage=document.getElementById('myPlanPage');if(planPage&&window.__versusMyPlanPreviousNodes){var app=document.getElementById('app');app.innerHTML='';app.appendChild(window.__versusMyPlanPreviousNodes);window.__versusMyPlanPreviousNodes=null;}var report=document.getElementById('reportApp');if(report)report.style.display='none';var dash=document.getElementById('dashboard');if(dash)dash.style.display='none';var clients=document.getElementById('clientsApp');if(clients)clients.hidden=true;var users=document.getElementById('usersPage');if(users)users.remove();var siteSettings=document.getElementById('siteSettingsPage');if(siteSettings)siteSettings.remove();document.querySelectorAll('#app iframe#versusContentFrame,iframe#versusContentFrame').forEach(function(frame){frame.remove()});window.__versusContentFrame=null;}
 function openScreen(url,anchor){
  var app=document.getElementById('app');if(!app)return;
  var parsed=new URL(url,location.href);
@@ -563,6 +563,7 @@ async function openUserManagement(){
   return false;
 }
 async function openMyPlanSection(){
+  if(!window.__versusMyPlanPreviousNodes){window.__versusMyPlanPreviousNodes=document.createDocumentFragment();while(A.firstChild)window.__versusMyPlanPreviousNodes.appendChild(A.firstChild);}
   const role=String(window.__VERSUS_CONFIG?.membershipRole||currentProfile?.role||'').toLowerCase();
   if(!['owner','admin'].includes(role)&&currentProfile?.role!=='admin'){
     toast('Somente o proprietário ou administrador pode consultar o plano.','err');
