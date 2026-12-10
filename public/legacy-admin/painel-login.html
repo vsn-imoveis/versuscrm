@@ -569,7 +569,7 @@ async function openMyPlanSection(){
     return false;
   }
   if(!window.__versusMyPlanPreviousNodes){window.__versusMyPlanPreviousNodes=document.createDocumentFragment();while(A.firstChild)window.__versusMyPlanPreviousNodes.appendChild(A.firstChild);}
-  A.innerHTML='<div id="myPlanPage"><div class="head"><div><h1>Meu plano</h1><p>Consulte seu plano contratado e os limites disponíveis para sua imobiliária.</p></div></div><div class="card"><div id="myPlanContent"><p class="muted">Carregando informações do plano...</p></div></div></div>';
+  A.innerHTML='<div id="myPlanPage"><div class="card"><div id="myPlanContent"><p class="muted">Carregando informações do plano...</p></div></div></div>';
   document.querySelectorAll('[data-settings-nav]').forEach(a=>a.classList.remove('active'));
   const el=document.getElementById('myPlanContent');
   try{
