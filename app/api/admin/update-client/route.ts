@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const { data: profile, error: profileError } = await admin.from('profiles').select('role').eq('id', authData.user.id).maybeSingle()
   if (profileError || profile?.role !== 'admin') return NextResponse.json({ error: 'Somente o administrador do VersusCRM pode editar clientes.' }, { status: 403 })
 
-  let body: { companyId?: string; name?: string; slug?: string; contactName?: string; email?: string; phone?: string | null; accountStatus?: string; subscriptionStatus?: string; monthlyPrice?: number; propertyLimit?: number; photoLimit?: number; planName?: string; userLimit?: number }
+  let body: { companyId?: string; name?: string; slug?: string; contactName?: string; email?: string; phone?: string | null; accountStatus?: string; subscriptionStatus?: string; monthlyPrice?: number; propertyLimit?: number; photoLimit?: number; planName?: string; userLimit?: number; asaasSyncEnabled?: boolean }
   try { body = await request.json() } catch { return NextResponse.json({ error: 'Requisição inválida.' }, { status: 400 }) }
 
   const companyId = String(body.companyId || '').trim()
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
 
   const { error: companyError } = await admin.from('crm_companies').update({
     name, slug, contact_name: contactName, contact_email: email, contact_phone: phone,
-    status: accountStatus, max_properties: propertyLimit, max_photos_per_property: photoLimit,
+    status: accountStatus, max_properties: propertyLimit, max_photos_per_property: photoLimit, asaas_sync_enabled: body.asaasSyncEnabled === true,
   }).eq('id', companyId)
   if (companyError) {
     if (slug !== company.slug) await admin.from('crm_company_slug_aliases').delete().eq('alias_slug', company.slug)
