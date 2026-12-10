@@ -569,4 +569,27 @@ document.querySelectorAll('a.back').forEach(a=>{a.href=tenantHomeHref;a.target='
  let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(arrange,100)});
 })();
 </script>
+
+<style id="mobile-horizontal-overflow-fix">
+@media(max-width:600px){
+ html,body{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:clip!important}
+ body{margin:0!important}
+ .site-header{width:100%!important;max-width:100vw!important;min-width:0!important;padding:0 10px!important;gap:7px!important;overflow:hidden!important}
+ .site-header .brand{flex:0 0 76px!important;width:76px!important;min-width:0!important;align-items:flex-start!important}
+ .site-header .brand b{font-size:27px!important;max-width:100%;white-space:nowrap!important}
+ .site-header .brand small{font-size:5px!important;letter-spacing:2px!important;margin-left:5px!important}
+ .site-header .header-search{flex:1 1 0!important;width:0!important;min-width:0!important;margin:0!important}
+ .site-header .header-search input{width:100%!important;min-width:0!important;font-size:10px!important;padding-left:9px!important;padding-right:35px!important}
+ .site-header .header-search input::placeholder{font-size:9px!important}
+ .site-header .header-actions{flex:0 0 auto!important;min-width:0!important;gap:4px!important}
+ .site-header .header-btn.login{font-size:10px!important;padding:5px 2px!important;max-width:48px!important;overflow:hidden!important}
+ .wrap,.hero,.layout,.main,.side,.card,.facts,.fact{min-width:0!important;max-width:100%!important}
+ .layout{width:100%!important;overflow:clip!important}
+ .main,.side{width:100%!important;box-sizing:border-box!important}
+ .facts{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .fact{overflow-wrap:anywhere!important}
+ .title,.address,.description{overflow-wrap:anywhere!important;word-break:normal!important}
+ .gallery,.thumbs{max-width:100vw!important}
+}
+</style>
 </body></html>
