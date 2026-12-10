@@ -94,6 +94,7 @@ save.onclick=async()=>{
     const photo=await uploadTenantImage(photoFile,cur.data?.site_photo_url);
     const cover=await uploadTenantImage(coverFile,cur.data?.site_cover_url);
     const share=await uploadTenantImage(shareFile,cur.data?.site_share_image_url);
+    syncAbout();
     const row={
       name:siteName.value.trim(),
       logo_url:siteLogoUrl.value.trim()||null,
