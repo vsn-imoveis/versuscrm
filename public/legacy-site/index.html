@@ -280,7 +280,7 @@ async function loadSiteSettings(){
     const aboutEyebrow=document.getElementById('siteAboutEyebrow');
     const firstContactName=String(s.contact_name||'').trim().split(/\\s+/)[0];
     if(aboutTitle)aboutTitle.textContent=firstContactName?'Atendimento imobiliário com '+firstContactName:'Atendimento imobiliário personalizado';
-    if(aboutDescription)aboutDescription.textContent=s.about_text||('Encontre seu próximo imóvel com '+(s.site_name||'nossa equipe')+', com atendimento próximo e orientação em todas as etapas.');
+    if(aboutDescription){const raw=String(s.about_text||'').trim();if(raw){aboutDescription.innerHTML=raw;aboutDescription.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(n=>n.remove());aboutDescription.querySelectorAll('*').forEach(el=>{Array.from(el.attributes).forEach(a=>{if(a.name!=='style')el.removeAttribute(a.name);else if(/url|expression|javascript/i.test(a.value))el.removeAttribute('style')})});aboutDescription.style.whiteSpace='normal';}else aboutDescription.textContent='Encontre seu próximo imóvel com '+(s.site_name||'nossa equipe')+', com atendimento próximo e orientação em todas as etapas.';}
     if(aboutCta)aboutCta.textContent=firstContactName?'Fale com '+firstContactName+' →':'Fale conosco →';
     if(aboutEyebrow)aboutEyebrow.textContent=s.site_name||'SEU PRÓXIMO IMÓVEL COMEÇA AQUI';
     const phoneNumber=String(s.whatsapp||s.phone||'').trim();
