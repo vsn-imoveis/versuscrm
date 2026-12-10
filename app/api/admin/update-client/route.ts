@@ -75,7 +75,8 @@ export async function POST(request: NextRequest) {
         if (matches.length > 1) return NextResponse.json({ error: 'Há mais de um cliente no Asaas com este e-mail. Resolva a duplicidade antes de ativar SincAsaas.' }, { status: 409 })
         if (matches.length === 1) asaasCustomerId = String(matches[0].id)
         else {
-          const normalizedPhone = String(phone || '').replace(/\\D/g, '')\n          const created = await callAsaas('/v3/customers', 'POST', { name: contactName || name, email, mobilePhone: normalizedPhone || undefined, externalReference: companyId, notificationDisabled: true })
+          const normalizedPhone = String(phone || '').replace(/\D/g, '')
+          const created = await callAsaas('/v3/customers', 'POST', { name: contactName || name, email, mobilePhone: normalizedPhone || undefined, externalReference: companyId, notificationDisabled: true })
           if (!created?.id) throw new Error('Asaas não retornou o ID do cliente criado.')
           asaasCustomerId = String(created.id)
         }
