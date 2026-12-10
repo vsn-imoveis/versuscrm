@@ -192,11 +192,25 @@ function openScreen(url,anchor){
    return;
  }
  hideAllViews();
+ // O item "Painel de Imóveis" é a tela nativa do painel. Não o abra em iframe:
+ // isso aninhava o painel-login.html e fazia o relatório reaparecer fora do layout.
+ if(file==='painel-login.html'&&!hash){
+   var report=document.getElementById('reportApp');
+   var mainHead=document.querySelector('#app > .head');
+   if(report)report.style.display='';
+   if(mainHead)mainHead.style.display='';
+   var dashboard=document.getElementById('dashboard');
+   if(dashboard)dashboard.style.display='';
+   app.style.overflow='auto';
+   history.pushState({versusMenu:'painel-login.html',versusUrl:parsed.pathname},'',location.pathname);
+   setActive(anchor);
+   return;
+ }
  var head=document.querySelector('#app > .head');if(head)head.style.display='none';
  var frame=document.createElement('iframe');
  frame.id='versusContentFrame';
  frame.title='Conteúdo administrativo';
- frame.style.cssText='display:block;width:100%;height:calc(100vh - 180px);min-height:720px;border:0;background:#f5f6f8';
+ frame.style.cssText='display:block;width:100%;height:100%;min-height:100%;border:0;background:#f5f6f8';
  parsed.searchParams.set('versus_content','1');
  var target=parsed.pathname+parsed.search+parsed.hash;
  frame.src=target;
