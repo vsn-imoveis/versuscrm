@@ -6,6 +6,8 @@ export const runtime = 'nodejs'
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || 'https://xmwkakimyifmspzoziji.supabase.co'
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || 'sb_publishable_bDiXCzTT1gXO_xbVGhnAXg_Muy4lx03'
 const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+const asaasKey = process.env.ASAAS_API_KEY
+const asaasBase = (process.env.ASAAS_API_URL || 'https://api.asaas.com').replace(/\\/$/, '')
 
 export async function POST(request: NextRequest) {
   if (!serviceKey) return NextResponse.json({ error: 'Configuração administrativa do servidor incompleta.' }, { status: 500 })
@@ -44,8 +46,35 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Confira os dados, e-mail, mensalidade e limites informados.' }, { status: 400 })
   }
 
-  const { data: company, error: lookupError } = await admin.from('crm_companies').select('id,slug').eq('id', companyId).maybeSingle()
+  const { data: company, error: lookupError } = await admin.from('crm_companies').select('id,slug,asaas_customer_id,asaas_sync_enabled').eq('id', companyId).maybeSingle()
   if (lookupError || !company) return NextResponse.json({ error: 'Cliente não encontrado.' }, { status: 404 })
+  let asaasCustomerId: string | null = company.asaas_customer_id || null
+  if (body.asaasSyncEnabled === true) {
+    if (!asaasKey) return NextResponse.json({ error: 'ASAAS_API_KEY não configurada no servidor.' }, { status: 500 })
+    const callAsaas = async (path: string, method: 'GET' | 'POST', payload?: unknown) => {
+      const response = await fetch(asaasBase + path, { method, cache: 'no-store', headers: { 'Content-Type': 'application/json', access_token: asaasKey }, ...(payload ? { body: JSON.stringify(payload) } : {}) })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(String(data?.errors?.[0]?.description || data?.message || 'Erro retornado pelo Asaas'))
+      return data
+    }
+    try {
+      if (asaasCustomerId) {
+        await callAsaas('/v3/customers/' + encodeURIComponent(asaasCustomerId), 'GET')
+      } else {
+        const found = await callAsaas('/v3/customers?email=' + encodeURIComponent(email) + '&limit=100', 'GET')
+        const matches = (found.data || []).filter((item: any) => String(item.email || '').trim().toLowerCase() === email)
+        if (matches.length > 1) return NextResponse.json({ error: 'Há mais de um cliente no Asaas com este e-mail. Resolva a duplicidade antes de ativar SincAsaas.' }, { status: 409 })
+        if (matches.length === 1) asaasCustomerId = String(matches[0].id)
+        else {
+          const created = await callAsaas('/v3/customers', 'POST', { name: contactName || name, email, phone: phone || undefined, externalReference: companyId, notificationDisabled: true })
+          if (!created?.id) throw new Error('Asaas não retornou o ID do cliente criado.')
+          asaasCustomerId = String(created.id)
+        }
+      }
+    } catch (e) {
+      return NextResponse.json({ error: 'Não foi possível sincronizar com o Asaas: ' + (e instanceof Error ? e.message : 'erro desconhecido') }, { status: 502 })
+    }
+  }
   const { data: duplicateSlug, error: duplicateSlugError } = await admin.from('crm_companies').select('id').eq('slug', slug).neq('id', companyId).maybeSingle()
   if (duplicateSlugError) return NextResponse.json({ error: 'Não foi possível validar o endereço do site: ' + duplicateSlugError.message }, { status: 500 })
   if (duplicateSlug) return NextResponse.json({ error: 'Este endereço de site já está em uso. Escolha outro.' }, { status: 409 })
@@ -63,7 +92,7 @@ export async function POST(request: NextRequest) {
 
   const { error: companyError } = await admin.from('crm_companies').update({
     name, slug, contact_name: contactName, contact_email: email, contact_phone: phone,
-    status: accountStatus, max_properties: propertyLimit, max_photos_per_property: photoLimit, asaas_sync_enabled: body.asaasSyncEnabled === true,
+    status: accountStatus, max_properties: propertyLimit, max_photos_per_property: photoLimit, asaas_sync_enabled: body.asaasSyncEnabled === true, ...(body.asaasSyncEnabled === true && asaasCustomerId ? { asaas_customer_id: asaasCustomerId } : {}),
   }).eq('id', companyId)
   if (companyError) {
     if (slug !== company.slug) await admin.from('crm_company_slug_aliases').delete().eq('alias_slug', company.slug)
