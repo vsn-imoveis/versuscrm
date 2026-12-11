@@ -32,6 +32,8 @@ const maxInstallmentsDuringConstruction = (constructionMonths?: unknown) => {
 
 export default function LaunchPaymentSimulator(props: Props) {
   const price = positive(props.startingPrice);
+  const [referencePrice, setReferencePrice] = useState(price);
+  useEffect(() => { setReferencePrice(price); }, [price]);
   const maxMonths = maxInstallmentsDuringConstruction(props.constructionMonths);
   // O prazo máximo de parcelas acompanha automaticamente a previsão de entrega.
   const minimumEntry = Math.min(90, Math.max(0, positive(props.entryPercent)));
@@ -48,16 +50,16 @@ export default function LaunchPaymentSimulator(props: Props) {
   }, [maxMonths]);
 
   const result = useMemo(() => {
-    const entryValue = price * entry / 100;
-    const keysValue = price * keys / 100;
-    const balanceBeforeMonthly = Math.max(price - entryValue - keysValue, 0);
+    const entryValue = referencePrice * entry / 100;
+    const keysValue = referencePrice * keys / 100;
+    const balanceBeforeMonthly = Math.max(referencePrice - entryValue - keysValue, 0);
     const monthlyValue = configuredMonthly > 0
       ? configuredMonthly
       : months > 0 ? balanceBeforeMonthly / months : 0;
     const totalMonthly = monthlyValue * months;
-    const remaining = price - entryValue - keysValue - totalMonthly;
+    const remaining = referencePrice - entryValue - keysValue - totalMonthly;
     return { entryValue, keysValue, monthlyValue, totalMonthly, remaining };
-  }, [price, entry, months, keys, configuredMonthly]);
+  }, [referencePrice, entry, months, keys, configuredMonthly]);
 
   const sliderStyle: React.CSSProperties = { width: "100%", accentColor: "#d3aa62", cursor: "pointer" };
   const labelStyle: React.CSSProperties = { display: "flex", justifyContent: "space-between", fontSize: 12, margin: "12px 0 4px", color: "#f4efe6" };
@@ -78,7 +80,7 @@ export default function LaunchPaymentSimulator(props: Props) {
 
         <div className="launch-payment-summary" style={{ background: "rgba(255,255,255,.07)", borderRadius: 12, padding: 16, minWidth:0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.1)", fontSize: 13, gap: 12 }}>
-            <span>Valor de referência</span><b style={gold}>{brl(price)}</b>
+            <span style={{ alignSelf: "center" }}>Valor de referência</span><input aria-label="Valor de referência editável" inputMode="numeric" type="text" value={brl(referencePrice)} onChange={(e) => { const digits = e.target.value.replace(/\\D/g, ""); setReferencePrice(digits ? Number(digits) / 100 : 0); }} style={{ width: "min(100%, 180px)", minWidth: 0, textAlign: "right", background: "transparent", color: "#f4efe6", border: "1px solid rgba(211,170,98,.45)", borderRadius: 6, padding: "5px 7px", font: "inherit", fontWeight: 700, outlineOffset: 2 }} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.1)", fontSize: 13, gap: 12 }}>
             <span>Entrada</span><b style={gold}>{brl(result.entryValue)}</b>
