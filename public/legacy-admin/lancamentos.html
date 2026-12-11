@@ -157,7 +157,7 @@ box.querySelectorAll('[data-plan-image]').forEach(input=>input.addEventListener(
 }));
 box.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{currentPlans=currentPlans.filter(p=>p._key!==b.dataset.remove);renderPlans();}));
 }
-function collectPlans(){return $('.plan').map((el,i)=>{const o={id:el.dataset.key.startsWith('new_')?null:el.dataset.key,sort_order:i,active:true};el.querySelectorAll('[data-field]').forEach(input=>{let v=input.value.trim();if(input.dataset.field==='starting_price'){const digits=v.replace(/\D/g,'');v=digits?Number(digits)/100:null;}else if(['area','bedrooms','suites','bathrooms','parking'].includes(input.dataset.field))v=v===''?null:Number(v);o[input.dataset.field]=v===''?null:v;});return o;});}
+function collectPlans(){return Array.from(document.querySelectorAll('.plan')).map((el,i)=>{const o={id:el.dataset.key.startsWith('new_')?null:el.dataset.key,sort_order:i,active:true};el.querySelectorAll('[data-field]').forEach(input=>{let v=input.value.trim();if(input.dataset.field==='starting_price'){const digits=v.replace(/[^0-9]/g,'');v=digits?Number(digits)/100:null;}else if(['area','bedrooms','suites','bathrooms','parking'].includes(input.dataset.field))v=v===''?null:Number(v);o[input.dataset.field]=v===''?null:v;});return o;});}
 let importedPdfText='',importedPdfName='',importedPdfPages=0,parsedPdfData=null;
 function pdfSetProgress(p,label){$('#pdfProgress').hidden=false;$('#pdfStatus').textContent=label;$('#pdfPercent').textContent=Math.round(p)+'%';$('#pdfProgressBar').style.width=p+'%';}
 function normalizePdfText(s){return String(s||'').replace(/[\u00a0\t]+/g,' ').replace(/ +/g,' ').replace(/\r/g,'\n').replace(/\n{3,}/g,'\n\n').trim();}
