@@ -27,7 +27,7 @@ export default function PropertyLeadForm({ slug, propertyTitle, companyName, pro
           p_slug: slug,
           p_name: String(data.get("name") ?? ""),
           p_email: String(data.get("email") ?? ""),
-          p_phone: String(data.get("phone") ?? ""),
+          p_phone: String(data.get("phone") ?? "").replace(/\D/g, ""),
           p_interest: [propertyType || "Imóvel", transactionType === "rent" ? "Locação" : transactionType === "sale" ? "Compra" : transactionType === "both" ? "Compra e locação" : ""].filter(Boolean).join(" · "),
           p_property: [propertyCode, propertyTitle].filter(Boolean).join(" · "),
           p_message: String(data.get("message") ?? ""),
@@ -57,7 +57,7 @@ export default function PropertyLeadForm({ slug, propertyTitle, companyName, pro
         <input name="email" type="email" required maxLength={254} autoComplete="email" style={inputStyle} />
       </label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>WhatsApp
-        <input name="phone" required maxLength={50} autoComplete="tel" style={inputStyle} />
+        <input name="phone" type="tel" required maxLength={16} autoComplete="tel" inputMode="numeric" placeholder="(11) 99999-9999" onChange={(e) => { const d=e.currentTarget.value.replace(/\D/g,"").slice(0,11); e.currentTarget.value=d.length<=2?d:d.length<=6?`(${d.slice(0,2)}) ${d.slice(2)}`:d.length<=10?`(${d.slice(2,6)}`:`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`; }} style={inputStyle} />
       </label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Mensagem
         <textarea name="message" required rows={4} maxLength={5000} defaultValue={`Olá, gostaria de mais informações sobre este imóvel anunciado por ${companyName}.`} style={{ ...inputStyle, resize: "vertical" }} />
