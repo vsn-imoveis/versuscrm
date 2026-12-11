@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Props = {
   startingPrice?: number | string | null;
@@ -33,6 +33,7 @@ const maxInstallmentsDuringConstruction = (constructionMonths?: unknown) => {
 export default function LaunchPaymentSimulator(props: Props) {
   const price = positive(props.startingPrice);
   const [referenceInput, setReferenceInput] = useState(price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const referenceInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => { setReferenceInput(price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }, [price]);
   const referencePrice = (() => {
     const raw = referenceInput.trim().replace(/\s/g, "");
@@ -87,7 +88,7 @@ export default function LaunchPaymentSimulator(props: Props) {
 
         <div className="launch-payment-summary" style={{ background: "rgba(255,255,255,.07)", borderRadius: 12, padding: 16, minWidth:0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.1)", fontSize: 13, gap: 12 }}>
-            <span style={{ alignSelf: "center" }}>Valor de referência</span><div style={{ display: "flex", alignItems: "center", gap: 5, border: "1px solid rgba(211,170,98,.45)", borderRadius: 6, padding: "5px 7px", width: "min(100%, 180px)", minWidth: 0 }}><span style={{ color: "#f4efe6", fontWeight: 700 }}>R$</span><input aria-label="Valor de referência editável" inputMode="decimal" type="text" value={referenceInput} onChange={(e) => { const raw = e.target.value.replace(/[^0-9,.]/g, ""); const parts = raw.split(","); const integer = (parts[0] || "").replace(/\./g, ""); const decimals = parts.length > 1 ? parts.slice(1).join("").slice(0,2) : ""; setReferenceInput(integer + (parts.length > 1 ? "," + decimals : "")); }} onBlur={() => { const parsed = referencePrice; setReferenceInput(parsed.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }} style={{ width: "100%", minWidth: 0, textAlign: "right", background: "transparent", color: "#f4efe6", border: 0, padding: 0, font: "inherit", fontWeight: 700, outline: "none" }} /></div>
+            <span style={{ alignSelf: "center" }}>Valor de referência</span><div style={{ display: "flex", alignItems: "center", gap: 5, border: "1px solid rgba(211,170,98,.45)", borderRadius: 6, padding: "5px 7px", width: "min(100%, 180px)", minWidth: 0 }}><span style={{ color: "#f4efe6", fontWeight: 700 }}>R$</span><input aria-label="Valor de referência editável" inputMode="decimal" type="text" value={referenceInput} ref={referenceInputRef} onChange={(e) => { const input=e.currentTarget; const raw=input.value.replace(/[^0-9,.]/g,""); const caret=input.selectionStart??raw.length; const digitsBefore=raw.slice(0,caret).replace(/\D/g,"").length; const commaBefore=raw.slice(0,caret).includes(","); const parts=raw.split(","); const integer=(parts[0]||"").replace(/\D/g,""); const decimals=parts.length>1?parts.slice(1).join("").replace(/\D/g,"").slice(0,2):""; const grouped=integer.replace(/\B(?=(\d{3})+(?!\d))/g,"."); const formatted=grouped+(parts.length>1?","+decimals:""); setReferenceInput(formatted); requestAnimationFrame(()=>{const el=referenceInputRef.current;if(!el)return;let pos=0,count=0;while(pos<formatted.length&&count<digitsBefore){if(/\d/.test(formatted[pos]))count++;pos++;}if(commaBefore){const comma=formatted.indexOf(",");if(comma>=0)pos=Math.max(pos,comma+1);}el.setSelectionRange(pos,pos);}); }} onBlur={() => { const parsed = referencePrice; setReferenceInput(parsed.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }} style={{ width: "100%", minWidth: 0, textAlign: "right", background: "transparent", color: "#f4efe6", border: 0, padding: 0, font: "inherit", fontWeight: 700, outline: "none" }} /></div>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.1)", fontSize: 13, gap: 12 }}>
             <span>Entrada</span><b style={gold}>{brl(result.entryValue)}</b>
