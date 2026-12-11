@@ -80,7 +80,7 @@ export default function LaunchPaymentSimulator(props: Props) {
 
         <div className="launch-payment-summary" style={{ background: "rgba(255,255,255,.07)", borderRadius: 12, padding: 16, minWidth:0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.1)", fontSize: 13, gap: 12 }}>
-            <span style={{ alignSelf: "center" }}>Valor de referência</span><input aria-label="Valor de referência editável" inputMode="numeric" type="text" value={brl(referencePrice)} onChange={(e) => { const digits = e.target.value.replace(/\\D/g, ""); setReferencePrice(digits ? Number(digits) / 100 : 0); }} style={{ width: "min(100%, 180px)", minWidth: 0, textAlign: "right", background: "transparent", color: "#f4efe6", border: "1px solid rgba(211,170,98,.45)", borderRadius: 6, padding: "5px 7px", font: "inherit", fontWeight: 700, outlineOffset: 2 }} />
+            <span style={{ alignSelf: "center" }}>Valor de referência</span><input aria-label="Valor de referência editável" inputMode="numeric" type="text" value={brl(referencePrice)} onChange={(e) => { const digits = e.target.value.replace(/\D/g, ""); setReferencePrice(digits ? Number(digits) / 100 : 0); }} style={{ width: "min(100%, 180px)", minWidth: 0, textAlign: "right", background: "transparent", color: "#f4efe6", border: "1px solid rgba(211,170,98,.45)", borderRadius: 6, padding: "5px 7px", font: "inherit", fontWeight: 700, outlineOffset: 2 }} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.1)", fontSize: 13, gap: 12 }}>
             <span>Entrada</span><b style={gold}>{brl(result.entryValue)}</b>
