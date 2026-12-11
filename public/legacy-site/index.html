@@ -102,6 +102,29 @@ function renderLaunches(list,target){
     return '<a class="launch-card-link" href="'+escapeHtml(href)+'" target="_blank" rel="noopener noreferrer" aria-label="Ver lançamento '+name+'"><article class="card"><div class="card-photo"><img src="'+escapeHtml(photo)+'" alt="'+name+'" loading="lazy" onerror="this.onerror=null;this.src=\'/hero-v12.jpg\'"><span class="badge">LANÇAMENTO</span></div><div class="card-body"><div class="place">'+place+'</div><div class="type">'+type+' · '+name+'</div>'+(description?'<p>'+description+'</p>':'')+'<div class="price-row"><div class="price">'+price+'</div></div>'+(delivery?'<small>'+delivery+'</small>':'')+'</div></article></a>';
   }).join('');
 }
+function renderMixedCatalog(list,target){
+  const cards=document.getElementById(target);
+  if(!cards)return;
+  if(!Array.isArray(list)||!list.length){
+    cards.innerHTML='<div class="property-loading">Nenhum imóvel ou lançamento publicado no momento.</div>';
+    return;
+  }
+  const properties=list.filter(item=>!item.__isLaunch);
+  const launches=list.filter(item=>item.__isLaunch);
+  const propertyHtml=properties.map(card).join('');
+  let launchHtml='';
+  if(launches.length){
+    const holder=document.createElement('div');
+    holder.id='__mixedLaunchRender';
+    holder.style.display='none';
+    document.body.appendChild(holder);
+    renderLaunches(launches,'__mixedLaunchRender');
+    launchHtml=holder.innerHTML;
+    holder.remove();
+  }
+  cards.innerHTML=propertyHtml+launchHtml;
+}
+
 function renderAllPropertiesPage(){
   const start=(allPropertiesPage-1)*ALL_PROPERTIES_PAGE_SIZE;
   renderProperties(allMatchingProperties.slice(start,start+ALL_PROPERTIES_PAGE_SIZE),'allPropertyCards');
@@ -140,47 +163,43 @@ function searchProperties(applyFilters=false){
   const normalize=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
   const saleMatch=p=>p.for_sale===true||p.transaction_type==='sale'||p.transaction_type==='both';
   const rentMatch=p=>p.for_rent===true||p.transaction_type==='rent'||p.transaction_type==='both';
-  let list=isLaunch?allLaunches.slice():allProperties.slice();
-  if(isAll)list=list.concat(allLaunches.map(item=>({...item,__isLaunch:true})));
+
+  let list=isLaunch?allLaunches.map(item=>({...item,__isLaunch:true})):allProperties.slice();
+  if(isAll)list=allProperties.slice().concat(allLaunches.map(item=>({...item,__isLaunch:true})));
   if(isLaunch&&requestedLaunch)list=list.filter(item=>String(item.id)===requestedLaunch);
 
   if(!isLaunch){
     if(mode==='Comprar')list=list.filter(saleMatch);
     if(mode==='Alugar')list=list.filter(rentMatch);
-    if(applyFilters&&type)list=list.filter(p=>normalize(p.property_type)===normalize(type));
-    if(applyFilters&&city){
-      const selectedCity=normalize(city);
-      list=list.filter(p=>{
-        const propertyCity=normalize(p.city);
-        return propertyCity===selectedCity||propertyCity.startsWith(selectedCity+' ')||propertyCity.startsWith(selectedCity+'-')||propertyCity.startsWith(selectedCity+'/');
-      });
-    }
-    if(applyFilters&&region)list=list.filter(p=>normalize(p.region||window.locationRegionByNeighborhood?.[p.neighborhood])===normalize(region));
-    if(applyFilters&&neighborhood)list=list.filter(p=>normalize(p.neighborhood)===normalize(neighborhood));
-    if(applyFilters&&priceRange){
-      list=list.filter(p=>{
-        const value=Number((mode==='Alugar'?p.rent_price:p.price)||0);
-        if(mode==='Alugar'){
-          if(priceRange==='rent-0-2000')return value>0&&value<=2000;
-          if(priceRange==='rent-2000-5000')return value>2000&&value<=5000;
-          if(priceRange==='rent-5000-10000')return value>5000&&value<=10000;
-          if(priceRange==='rent-10000+')return value>10000;
-        }else{
-          if(priceRange==='0-500000')return value>0&&value<=500000;
-          if(priceRange==='500000-1000000')return value>500000&&value<=1000000;
-          if(priceRange==='1000000+')return value>1000000;
-        }
-        return true;
-      });
-    }
-  }else{
-    if(applyFilters&&type)list=list.filter(p=>normalize(p.property_type)===normalize(type));
-    if(applyFilters&&city)list=list.filter(p=>normalize(p.city)===normalize(city));
-    if(applyFilters&&region)list=list.filter(p=>normalize(p.region||window.locationRegionByNeighborhood?.[p.neighborhood])===normalize(region));
-    if(applyFilters&&neighborhood)list=list.filter(p=>normalize(p.neighborhood)===normalize(neighborhood));
   }
 
-  const allMatching=list.slice();
+  if(applyFilters&&type)list=list.filter(p=>normalize(p.property_type)===normalize(type));
+  if(applyFilters&&city){
+    const selectedCity=normalize(city);
+    list=list.filter(p=>{
+      const propertyCity=normalize(p.city);
+      return propertyCity===selectedCity||propertyCity.startsWith(selectedCity+' ')||propertyCity.startsWith(selectedCity+'-')||propertyCity.startsWith(selectedCity+'/');
+    });
+  }
+  if(applyFilters&&region)list=list.filter(p=>normalize(p.region||window.locationRegionByNeighborhood?.[p.neighborhood])===normalize(region));
+  if(applyFilters&&neighborhood)list=list.filter(p=>normalize(p.neighborhood)===normalize(neighborhood));
+  if(applyFilters&&priceRange&&!isLaunch){
+    list=list.filter(p=>{
+      const value=Number((mode==='Alugar'?p.rent_price:p.price)||0);
+      if(mode==='Alugar'){
+        if(priceRange==='rent-0-2000')return value>0&&value<=2000;
+        if(priceRange==='rent-2000-5000')return value>2000&&value<=5000;
+        if(priceRange==='rent-5000-10000')return value>5000&&value<=10000;
+        if(priceRange==='rent-10000+')return value>10000;
+      }else{
+        if(priceRange==='0-500000')return value>0&&value<=500000;
+        if(priceRange==='500000-1000000')return value>500000&&value<=1000000;
+        if(priceRange==='1000000+')return value>1000000;
+      }
+      return true;
+    });
+  }
+
   const featuredTitle=document.querySelector('#comprar .featured-head h2');
   const allTitle=document.querySelector('#todos-imoveis .featured-head h2');
   allPropertiesPage=1;
@@ -197,42 +216,15 @@ function searchProperties(applyFilters=false){
   if(isAll){
     if(featuredTitle)featuredTitle.textContent='Destaques por categoria';
     if(allTitle)allTitle.textContent='Todos os imóveis';
-    const featuredSale=allProperties.filter(p=>saleMatch(p)&&p.featured===true).slice(0,2);
-    const featuredRent=allProperties.filter(p=>rentMatch(p)&&p.featured===true).slice(0,2);
-    const featuredLaunch=allLaunches.filter(p=>p.featured===true).slice(0,2);
-    const mixedFeatured=[
-      ...featuredSale.map(p=>({...p,__category:'Comprar'})),
-      ...featuredRent.map(p=>({...p,__category:'Alugar'})),
-      ...featuredLaunch.map(p=>({...p,__isLaunch:true,__category:'Lançamentos'}))
+    const highlighted=[
+      ...allProperties.filter(p=>saleMatch(p)&&p.featured===true).slice(0,2).map(p=>({...p,__category:'Comprar'})),
+      ...allProperties.filter(p=>rentMatch(p)&&p.featured===true).slice(0,2).map(p=>({...p,__category:'Alugar'})),
+      ...allLaunches.filter(p=>p.featured===true).slice(0,2).map(p=>({...p,__isLaunch:true,__category:'Lançamentos'}))
     ];
-    const defaultFeatured=mixedFeatured.length?mixedFeatured:allProperties.filter(p=>p.featured===true).slice(0,4).map(p=>({...p,__category:saleMatch(p)?'Comprar':'Alugar'})).concat(allLaunches.filter(p=>p.featured===true).slice(0,2).map(p=>({...p,__isLaunch:true,__category:'Lançamentos'})));
-    const cards=document.getElementById('propertyCards');
-    if(cards){
-      cards.innerHTML=defaultFeatured.length?defaultFeatured.map(p=>{
-        if(p.__isLaunch){
-          const temp=document.createElement('div');renderLaunches([p],'__temp_launch_cards__');
-          return '';
-        }
-        return card(p).replace('<span class="badge','<span class="badge').replace('</span></div><div class="card-body">','</span></div><div class="card-body">');
-      }).join(''):'<div class="property-loading">Nenhum destaque publicado no momento.</div>';
-      const launchCards=defaultFeatured.filter(p=>p.__isLaunch);
-      if(launchCards.length){
-        const temp=document.createElement('div');
-        renderLaunches(launchCards,'propertyCards');
-      }
-    }
-    allMatchingProperties=allMatching.filter(p=>!p.__isLaunch);
-    const mixedList=allMatching.filter(p=>p.__isLaunch);
-    if(mixedList.length){
-      // Renderiza os imóveis e os lançamentos em sequência na mesma listagem.
-      renderProperties(allMatchingProperties.slice(0,ALL_PROPERTIES_PAGE_SIZE),'allPropertyCards');
-      if(mixedList.length) {
-        const holder=document.getElementById('allPropertyCards');
-        if(holder)holder.insertAdjacentHTML('beforeend','');
-      }
-    }else{
-      renderProperties(allMatchingProperties.slice(0,ALL_PROPERTIES_PAGE_SIZE),'allPropertyCards');
-    }
+    renderMixedCatalog(highlighted,'propertyCards');
+    allMatchingProperties=list.filter(p=>!p.__isLaunch);
+    const allMixedPage=list.slice(0,ALL_PROPERTIES_PAGE_SIZE);
+    renderMixedCatalog(allMixedPage,'allPropertyCards');
     const pager=document.getElementById('allPropertiesPagination');if(pager)pager.innerHTML='';
     return;
   }
@@ -240,7 +232,7 @@ function searchProperties(applyFilters=false){
   if(featuredTitle)featuredTitle.textContent='Imóveis em destaque';
   if(allTitle)allTitle.textContent='Todos os imóveis';
   renderProperties(list.filter(p=>p.featured===true),'propertyCards');
-  allMatchingProperties=allMatching;
+  allMatchingProperties=list;
   renderAllPropertiesPage();
 }
 window.locationRegionByNeighborhood=window.locationRegionByNeighborhood||{'Jardim Ampliação':'Vila Andrade','Paraíso do Morumbi':'Vila Andrade'};
