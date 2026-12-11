@@ -68,7 +68,7 @@ function propertySlug(p){
 function propertyUrl(p){return '/'+encodeURIComponent(tenantSlug)+'/imoveis/'+encodeURIComponent(p.id);}
 function openProperty(id){const p=allProperties.find(x=>x.id===decodeURIComponent(id));if(p)window.open(propertyUrl(p),'_blank','noopener');}
 const ALL_PROPERTIES_PAGE_SIZE=12;
-let allMatchingProperties=[];
+let allMatchingProperties=[];let allMixedCatalog=[];
 let allPropertiesPage=1;
 function renderProperties(list,target='propertyCards'){
   const cards=document.getElementById(target);
@@ -125,6 +125,18 @@ function renderMixedCatalog(list,target){
   cards.innerHTML=propertyHtml+launchHtml;
 }
 
+function renderAllMixedPage(){
+  const start=(allPropertiesPage-1)*ALL_PROPERTIES_PAGE_SIZE;
+  renderMixedCatalog(allMixedCatalog.slice(start,start+ALL_PROPERTIES_PAGE_SIZE),'allPropertyCards');
+  const pager=document.getElementById('allPropertiesPagination');if(!pager)return;
+  const pages=Math.ceil(allMixedCatalog.length/ALL_PROPERTIES_PAGE_SIZE);
+  if(pages<=1){pager.innerHTML='';return;}
+  let html='<button type="button" '+(allPropertiesPage===1?'disabled':'')+' data-page="'+(allPropertiesPage-1)+'">‹</button>';
+  for(let p=1;p<=pages;p++)html+='<button type="button" class="'+(p===allPropertiesPage?'active':'')+'" data-page="'+p+'">'+p+'</button>';
+  html+='<button type="button" '+(allPropertiesPage===pages?'disabled':'')+' data-page="'+(allPropertiesPage+1)+'">›</button><span>Página '+allPropertiesPage+' de '+pages+'</span>';
+  pager.innerHTML=html;
+  pager.querySelectorAll('button[data-page]').forEach(btn=>btn.addEventListener('click',()=>{const page=Number(btn.dataset.page);if(page<1||page>pages||page===allPropertiesPage)return;allPropertiesPage=page;renderAllMixedPage();document.getElementById('todos-imoveis')?.scrollIntoView({behavior:'smooth',block:'start'});}));
+}
 function renderAllPropertiesPage(){
   const start=(allPropertiesPage-1)*ALL_PROPERTIES_PAGE_SIZE;
   renderProperties(allMatchingProperties.slice(start,start+ALL_PROPERTIES_PAGE_SIZE),'allPropertyCards');
@@ -222,10 +234,15 @@ function searchProperties(applyFilters=false){
       ...allLaunches.filter(p=>p.featured===true||p.is_featured===true||p.details?.featured===true||p.details?.is_featured===true).slice(0,2).map(p=>({...p,__isLaunch:true,__category:'Lançamentos'}))
     ];
     renderMixedCatalog(highlighted,'propertyCards');
-    allMatchingProperties=list.filter(p=>!p.__isLaunch);
-    const allMixedPage=list.slice(0,ALL_PROPERTIES_PAGE_SIZE);
-    renderMixedCatalog(allMixedPage,'allPropertyCards');
-    const pager=document.getElementById('allPropertiesPagination');if(pager)pager.innerHTML='';
+    const propertyItems=allProperties.slice();
+    const launchItems=allLaunches.map(item=>({...item,__isLaunch:true}));
+    allMixedCatalog=[];
+    for(let i=0;i<Math.max(propertyItems.length,launchItems.length);i++){
+      if(propertyItems[i])allMixedCatalog.push(propertyItems[i]);
+      if(launchItems[i])allMixedCatalog.push(launchItems[i]);
+    }
+    allPropertiesPage=1;
+    renderAllMixedPage();
     return;
   }
 
