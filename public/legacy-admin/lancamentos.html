@@ -438,7 +438,7 @@ function applyParsedPdf(){
  $('#pdfNotice').textContent=notice;
 }
 function resetForm(){ $('#launchForm').reset();$('#launchForm').elements.id.value='';currentPlans=[];renderPlans();renderAmenities();renderGalleryPreview();activateTab('import');$('#formMsg').textContent='';}
-function setForm(d){resetForm();const f=$('#launchForm');Object.entries(d).forEach(([k,v])=>{const el=f.elements.namedItem(k);if(!el||v==null)return;if(el.type==='checkbox')el.checked=!!v;else if(el.type==='date')el.value=String(v).slice(0,10);else if(k==='gallery_urls')el.value=Array.isArray(v)?v.join('\n'):'';else el.value=Array.isArray(v)?v.join(', '):v;});f.elements.id.value=d.id||'';renderAmenities(d.amenities||[]);(d.plans||[]).forEach(addPlan);renderPlans();renderGalleryPreview();activateTab('main');}
+function setForm(d){resetForm();const f=$('#launchForm');Object.entries(d).forEach(([k,v])=>{const el=f.elements.namedItem(k);if(!el||v==null)return;if(el.type==='checkbox')el.checked=!!v;else if(el.type==='date')el.value=String(v).slice(0,10);else if(k==='gallery_urls')el.value=Array.isArray(v)?v.join('\n'):'';else if(el.dataset.currency==='brl')el.value=Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});else el.value=Array.isArray(v)?v.join(', '):v;});f.elements.id.value=d.id||'';renderAmenities(d.amenities||[]);(d.plans||[]).forEach(addPlan);renderPlans();renderGalleryPreview();activateTab('main');}
 async function uploadLaunchFile(file,folder){
  if(!file)return null;
  const companyId=window.__VERSUS_TENANT__?.companyId;
