@@ -94,7 +94,7 @@ export default function LaunchPaymentSimulator(props: Props) {
             <span>Entrada</span><b style={gold}>{brl(result.entryValue)}</b>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.1)", fontSize: 13, gap: 12 }}>
-            <span>Parcela mensal</span><b style={gold}>{months}x de {brl(result.monthlyValue)}</b>
+            <span>Parcelas mensais</span><b style={gold}>{months}x de {result.monthlyValue.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })} <small style={{ display: "block", fontSize: 11, fontWeight: 500, textAlign: "right" }}>Total: {brl(result.totalMonthly)}</small></b>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", fontSize: 13, gap: 12 }}>
             <span>Chaves</span><b style={gold}>{brl(result.keysValue)}</b>
