@@ -92,7 +92,7 @@ body.vsn-sidebar-collapsed .sidebar-sub a:before{content:none!important}
 <div class="field"><label for="region">Região</label><input id="region" placeholder="Ex.: Vila Andrade"></div>
 <div class="field"><label for="published">Publicação</label><select id="published"><option value="">Todos</option><option value="true">Publicado</option><option value="false">Rascunho</option></select></div>
 </div><div class="filter-actions"><button class="btn secondary" id="clearBtn">Limpar filtros</button><button class="btn primary" id="filterBtn">Buscar</button></div></div>
-<div class="panel"><div id="statusMsg" class="status"></div><div class="table-wrap"><table><thead><tr><th>Empreendimento</th><th>Localização</th><th>Tipo / status</th><th>Entrega</th><th>Publicação</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table></div><div id="empty" class="empty" hidden>Nenhum lançamento encontrado com esses filtros.</div><div class="pagination"><span id="count"></span><div><button class="btn secondary" id="prevBtn">Anterior</button> <button class="btn secondary" id="nextBtn">Próxima</button></div></div></div>
+<div class="panel"><div id="statusMsg" class="status"></div><div class="table-wrap"><table><thead><tr><th>Ações</th><th>Empreendimento</th><th>Localização</th><th>Tipo / status</th><th>Entrega</th><th>Publicação</th></tr></thead><tbody id="rows"></tbody></table></div><div id="empty" class="empty" hidden>Nenhum lançamento encontrado com esses filtros.</div><div class="pagination"><span id="count"></span><div><button class="btn secondary" id="prevBtn">Anterior</button> <button class="btn secondary" id="nextBtn">Próxima</button></div></div></div>
 </section></div></div>
 <script>
 const SUPA_URL=window.__VERSUS_CONFIG.supabaseUrl,SUPA_KEY=window.__VERSUS_CONFIG.supabaseAnonKey;const db=supabase.createClient(SUPA_URL,SUPA_KEY);
@@ -159,16 +159,16 @@ function render(){
     const publishLabel=published?'Despublicar':'Publicar';
     const publishClass=published?'danger':'primary';
     return '<tr>'+
-      '<td><strong>'+name+'</strong><span class="subtext">'+code+developer+'</span></td>'+
-      '<td>'+location+'</td>'+
-      '<td>'+type+'<br><span class="subtext">'+status+'</span></td>'+
-      '<td>'+delivery+'</td>'+
-      '<td><span class="badge '+(published?'published':'draft')+'">'+(published?'Publicado':'Rascunho')+'</span></td>'+
       '<td><div class="row-actions">'+
       '<a class="btn secondary" style="text-decoration:none" href="'+esc(publicUrl)+'" target="_blank" rel="noopener">Ver página</a>'+
       '<a class="btn secondary" style="text-decoration:none" href="'+editUrl+'">Editar</a>'+
       '<button class="btn '+publishClass+'" data-pub="'+esc(d.id)+'" data-state="'+String(published)+'">'+publishLabel+'</button>'+
-      '</div></td></tr>';
+      '</div></td>'+
+      '<td><strong>'+name+'</strong><span class="subtext">'+code+developer+'</span></td>'+
+      '<td>'+location+'</td>'+
+      '<td>'+type+'<br><span class="subtext">'+status+'</span></td>'+
+      '<td>'+delivery+'</td>'+
+      '<td><span class="badge '+(published?'published':'draft')+'">'+(published?'Publicado':'Rascunho')+'</span></td></tr>';
   }).join('');
 
   $('#empty').hidden=items.length>0;
