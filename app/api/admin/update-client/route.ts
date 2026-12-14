@@ -33,15 +33,36 @@ export async function POST(request: NextRequest) {
   const email = String(body.email || '').trim().toLowerCase()
   const phone = String(body.phone || '').trim() || null
   const planName = String(body.planName || '').trim()
-  const { data: selectedPlan, error: planError } = await admin.from('crm_plans').select('code,name,monthly_price,property_limit,photo_limit,user_limit,active').eq('name', planName).eq('active', true).maybeSingle()
-  if (planError || !selectedPlan) return NextResponse.json({ error: 'Plano não encontrado ou inativo. Atualize o catálogo de planos.' }, { status: 400 })
+  const [planResult, currentSubscriptionResult] = await Promise.all([
+    admin.from('crm_plans').select('code,name,monthly_price,property_limit,photo_limit,user_limit,active').eq('name', planName).eq('active', true).maybeSingle(),
+    admin.from('crm_subscriptions').select('plan_code,plan_name,monthly_price,property_limit,photo_limit,user_limit').eq('company_id', companyId).maybeSingle(),
+  ])
+  if (currentSubscriptionResult.error) return NextResponse.json({ error: 'Não foi possível consultar a assinatura atual: ' + currentSubscriptionResult.error.message }, { status: 500 })
+  const currentSubscription = currentSubscriptionResult.data
+  const selectedPlan = planResult.data || (currentSubscription?.plan_name === planName ? {
+    code: currentSubscription.plan_code,
+    name: currentSubscription.plan_name,
+    monthly_price: currentSubscription.monthly_price,
+    property_limit: currentSubscription.property_limit,
+    photo_limit: currentSubscription.photo_limit,
+    user_limit: currentSubscription.user_limit,
+  } : null)
+  if (!selectedPlan) return NextResponse.json({ error: planResult.error?.message || 'Plano não encontrado ou inativo. Escolha um plano ativo ou mantenha o plano legado atual.' }, { status: 400 })
   const monthlyPrice = Number(selectedPlan.monthly_price)
   const propertyLimit = Number(selectedPlan.property_limit)
   const photoLimit = Number(selectedPlan.photo_limit)
   const userLimit = Number(selectedPlan.user_limit)
   const planCode = selectedPlan.code
-  const accountStatus = body.accountStatus === 'inactive' ? 'inactive' : 'active'
-  const subscriptionStatus = body.subscriptionStatus === 'inactive' ? 'inactive' : 'active'
+  const accountStatuses = ['pending', 'active', 'suspended', 'cancelled'] as const
+  const subscriptionStatuses = ['trial', 'active', 'pending', 'past_due', 'cancelled'] as const
+  const accountStatus = body.accountStatus
+  const subscriptionStatus = body.subscriptionStatus
+  if (!accountStatuses.includes(accountStatus as typeof accountStatuses[number])) {
+    return NextResponse.json({ error: 'Selecione uma situação válida para a conta.' }, { status: 400 })
+  }
+  if (!subscriptionStatuses.includes(subscriptionStatus as typeof subscriptionStatuses[number])) {
+    return NextResponse.json({ error: 'Selecione uma situação válida para a assinatura.' }, { status: 400 })
+  }
   if (!companyId || !name || !slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !contactName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || ![monthlyPrice, propertyLimit, photoLimit].every(Number.isFinite) || monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1 || !Number.isInteger(userLimit) || userLimit < 1) {
     return NextResponse.json({ error: 'Confira os dados, e-mail, mensalidade e limites informados.' }, { status: 400 })
   }

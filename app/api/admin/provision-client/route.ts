@@ -63,8 +63,10 @@ export async function POST(request: NextRequest) {
   const phone = String(body.phone || '').trim() || null
   const paymentRequired = body.paymentRequired === true
   const leadId = String(body.leadId || '').trim()
-  const accountStatus = paymentRequired ? 'pending' : (body.accountStatus === 'inactive' ? 'inactive' : 'active')
-  const subscriptionStatus = paymentRequired ? 'pending' : (body.subscriptionStatus === 'inactive' ? 'inactive' : 'active')
+  const accountStatuses = ['pending', 'active', 'suspended', 'cancelled'] as const
+  const subscriptionStatuses = ['trial', 'active', 'pending', 'past_due', 'cancelled'] as const
+  const accountStatus = paymentRequired ? 'pending' : (body.accountStatus || 'active')
+  const subscriptionStatus = paymentRequired ? 'pending' : (body.subscriptionStatus || 'active')
   const monthlyPrice = Number(body.monthlyPrice)
   const propertyLimit = Number(body.propertyLimit)
   const photoLimit = Number(body.photoLimit)
@@ -76,7 +78,10 @@ export async function POST(request: NextRequest) {
   if (!name || !slugBase || !contactName || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slugBase) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       ![monthlyPrice, propertyLimit, photoLimit].every(Number.isFinite) ||
-      monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1 || !Number.isInteger(userLimit) || userLimit < 1 || (paymentRequired && !leadId)) {
+      monthlyPrice < 0 || propertyLimit < 1 || photoLimit < 1 || !Number.isInteger(userLimit) || userLimit < 1 ||
+      !accountStatuses.includes(accountStatus as typeof accountStatuses[number]) ||
+      !subscriptionStatuses.includes(subscriptionStatus as typeof subscriptionStatuses[number]) ||
+      (paymentRequired && !leadId)) {
     return NextResponse.json({ error: 'Confira nome, endereço, contato, e-mail, mensalidade e limites.' }, { status: 400 })
   }
 
