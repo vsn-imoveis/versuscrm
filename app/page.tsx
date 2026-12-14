@@ -348,6 +348,7 @@ function Nav({ children, icon, active, onClick }: { children: React.ReactNode; i
 function Stat({ label, value, hint }: { label: string; value: string | number; hint: string }) { return <article className="rounded-xl border border-[#dfe4e8] bg-white p-5"><p className="text-sm text-[#68737d]">{label}</p><strong className="mt-3 block text-3xl">{value}</strong><small className="mt-1 block text-[#68737d]">{hint}</small></article> }
 
 function OverviewDashboard({ companies, subscriptions, propertyUsage, propertyUsageError }: { companies: Company[]; subscriptions: Subscription[]; propertyUsage: PropertyUsage[] | null; propertyUsageError: string }) {
+  const [usagePage, setUsagePage] = useState(1)
   const activeCompanies = companies.filter(company => company.status === 'active').length
   const trialSubscriptions = subscriptions.filter(subscription => subscription.status === 'trial').length
   const activeSubscriptions = subscriptions.filter(subscription => subscription.status === 'active')
@@ -384,7 +385,10 @@ function OverviewDashboard({ companies, subscriptions, propertyUsage, propertyUs
     const limit = usage?.limit || subscription?.property_limit || company.max_properties || 0
     const used = usage?.used || 0
     return { company, subscription, limit, used, remaining: Math.max(0, limit - used), percent: limit ? Math.min(100, used / limit * 100) : 0 }
-  }).sort((left, right) => right.percent - left.percent || right.used - left.used)
+  }).sort((left, right) => right.percent - left.percent || left.remaining - right.remaining || left.company.name.localeCompare(right.company.name, 'pt-BR'))
+  const usagePageCount = Math.max(1, Math.ceil(propertyRows.length / 10))
+  const currentUsagePage = Math.min(usagePage, usagePageCount)
+  const visiblePropertyRows = propertyRows.slice((currentUsagePage - 1) * 10, currentUsagePage * 10)
   const upgradeCandidates = propertyRows.filter(row => row.percent >= 80)
 
   return <div className="mt-6 grid gap-5">
@@ -415,7 +419,7 @@ function OverviewDashboard({ companies, subscriptions, propertyUsage, propertyUs
     <section className="grid gap-5 xl:grid-cols-2">
       <article className="rounded-xl border border-[#dfe4e8] bg-white p-5 shadow-sm xl:col-span-2">
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold text-[#0b2940]">Uso do limite de imóveis</h3><p className="mt-1 text-xs text-[#68737d]">Imóveis cadastrados em relação à quantidade contratada por cliente</p></div>{propertyUsage && <span className={`rounded-full px-3 py-1 text-xs font-semibold ${upgradeCandidates.length ? 'bg-[#fff8e8] text-[#775c25]' : 'bg-[#edf7ef] text-[#28733f]'}`}>{upgradeCandidates.length ? `${upgradeCandidates.length} para acompanhar` : 'Nenhum cliente perto do limite'}</span>}</div>
-        {propertyUsage ? <div className="mt-5 divide-y divide-[#edf0f2]">{propertyRows.map(({ company, subscription, limit, used, remaining, percent }) => {
+        {propertyUsage ? <><div className="mt-5 divide-y divide-[#edf0f2]">{visiblePropertyRows.map(({ company, subscription, limit, used, remaining, percent }) => {
           const attention = percent >= 80
           const reached = used >= limit
           const barColor = reached ? 'bg-[#bd5148]' : attention ? 'bg-[#d3aa62]' : 'bg-[#173d57]'
@@ -424,7 +428,7 @@ function OverviewDashboard({ companies, subscriptions, propertyUsage, propertyUs
             <div><div className="mb-1.5 flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-[#344451]">{used} de {limit} imóveis contratados</span><span className="text-[#68737d]">{Math.round(percent)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-[#edf0f2]"><div className={`h-full rounded-full ${barColor}`} style={{ width: `${percent}%` }}/></div></div>
             <div className="text-left md:min-w-40 md:text-right"><span className={`text-xs font-semibold ${reached ? 'text-[#a33c35]' : attention ? 'text-[#775c25]' : 'text-[#68737d]'}`}>{reached ? 'Limite atingido · oferecer aumento' : attention ? `${remaining} disponíveis · oferecer aumento` : `${remaining} imóveis disponíveis`}</span></div>
           </div>
-        })}</div> : <p className={`mt-5 rounded-lg p-4 text-sm ${propertyUsageError ? 'bg-[#fff3f1] text-[#9b3f37]' : 'bg-[#f7f8f9] text-[#68737d]'}`}>{propertyUsageError || 'Carregando o uso de imóveis...'}</p>}
+        })}</div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#edf0f2] pt-4"><span className="text-xs text-[#68737d]">{propertyRows.length ? `Mostrando ${(currentUsagePage - 1) * 10 + 1}–${Math.min(currentUsagePage * 10, propertyRows.length)} de ${propertyRows.length} clientes` : 'Nenhum cliente cadastrado'}</span>{usagePageCount > 1 && <div className="flex items-center gap-2"><button type="button" disabled={currentUsagePage <= 1} onClick={() => setUsagePage(page => Math.max(1, page - 1))} className="rounded-lg border border-[#dfe4e8] px-3 py-2 text-xs font-semibold text-[#344451] disabled:opacity-40">Anterior</button><span className="text-xs text-[#68737d]">Página {currentUsagePage} de {usagePageCount}</span><button type="button" disabled={currentUsagePage >= usagePageCount} onClick={() => setUsagePage(page => Math.min(usagePageCount, page + 1))} className="rounded-lg border border-[#dfe4e8] px-3 py-2 text-xs font-semibold text-[#344451] disabled:opacity-40">Próxima</button></div>}</div></> : <p className={`mt-5 rounded-lg p-4 text-sm ${propertyUsageError ? 'bg-[#fff3f1] text-[#9b3f37]' : 'bg-[#f7f8f9] text-[#68737d]'}`}>{propertyUsageError || 'Carregando o uso de imóveis...'}</p>}
       </article>
 
       <article className="rounded-xl border border-[#dfe4e8] bg-white p-5 shadow-sm"><div><h3 className="font-bold text-[#0b2940]">Planos contratados</h3><p className="mt-1 text-xs text-[#68737d]">Composição das assinaturas cadastradas</p></div>{plans.length ? <div className="mt-5 grid gap-4">{plans.map(([name, count]) => <div key={name}><div className="mb-1.5 flex items-center justify-between text-sm"><span className="font-medium text-[#344451]">{name}</span><span className="text-xs text-[#68737d]">{count} {count === 1 ? 'cliente' : 'clientes'}</span></div><div className="h-2 overflow-hidden rounded-full bg-[#edf0f2]"><div className="h-full rounded-full bg-[#173d57]" style={{ width: `${count / maxPlanCount * 100}%` }}/></div></div>)}</div> : <p className="mt-5 rounded-lg bg-[#f7f8f9] p-4 text-sm text-[#68737d]">Nenhuma assinatura cadastrada.</p>}</article>
