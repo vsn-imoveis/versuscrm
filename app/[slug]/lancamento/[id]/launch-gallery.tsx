@@ -88,10 +88,10 @@ export default function LaunchGallery({ images, title }: Props) {
         .launch-lightbox-prev{left:26px}.launch-lightbox-next{right:26px}
         .launch-lightbox-counter{position:absolute;top:30px;left:28px;border-radius:14px;background:#fff;color:#17212b;padding:12px 17px;font-size:14px;font-weight:700;box-shadow:0 2px 12px rgba(0,0,0,.08)}
         @media(max-width:760px){
-          .launch-gallery-preview{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(160px,48vw,220px);height:auto!important;min-height:0!important}
+          .launch-gallery-preview{width:100%;max-width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(160px,48vw,220px);height:auto!important;min-height:0!important}
           .launch-gallery-preview-item:not(:first-of-type){display:none}
-          .launch-gallery-preview-arrow{width:42px;height:42px;font-size:28px}
-          .launch-gallery-preview-prev{left:8px}.launch-gallery-preview-next{right:8px}
+          .launch-gallery-preview-arrow{width:38px;height:38px;font-size:26px;box-sizing:border-box}
+          .launch-gallery-preview-prev{left:10px}.launch-gallery-preview-next{right:10px}
           .launch-gallery-preview-counter{left:10px;bottom:10px}
           .launch-gallery-thumbnails{gap:6px;margin-top:8px}
           .launch-gallery-thumbnails button{flex-basis:60px;width:60px;height:46px}
