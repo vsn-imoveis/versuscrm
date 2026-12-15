@@ -146,7 +146,6 @@ export default async function PublicLaunchPage({ params }: Props) {
       </form>
       <div className="header-actions" style={{display:"flex",alignItems:"center",gap:12}}>
         {phone ? <LaunchContactModal slug={slug} launchId={launch.id} launchName={launch.name} companyName={tenant.name} targetPhone={phone} variant="header" primaryColor={tenant.primary_color||"#d3aa62"} /> : <a href={"/"+encodeURIComponent(slug)} style={{color:"#fff",textDecoration:"none"}}>Início</a>}
-        <a className="header-btn login" href={"/"+encodeURIComponent(slug)} style={{color:"#fff",textDecoration:"none",fontWeight:800,fontSize:12,padding:"12px 4px",whiteSpace:"nowrap"}}>Entrar</a>
       </div>
     </header>
     <div className="launch-page-container" style={{maxWidth:1240,margin:"auto",padding:"28px 22px 80px"}}>
