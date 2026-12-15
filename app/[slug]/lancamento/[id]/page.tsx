@@ -122,10 +122,11 @@ export default async function PublicLaunchPage({ params }: Props) {
   const video = safeUrl(d.video_url);
   const videoEmbed = video.includes("youtube.com/watch?v=") ? "https://www.youtube.com/embed/" + new URL(video).searchParams.get("v") : video.includes("youtu.be/") ? "https://www.youtube.com/embed/" + new URL(video).pathname.slice(1) : video;
   const statusLabels: Record<string, string> = { pre_launch: "Pré-lançamento", launch: "Lançamento", under_construction: "Em obras", ready: "Pronto" };
+  const launchStatus = d.status ? statusLabels[String(d.status)] || String(d.status) : "";
   const facts = [
     ["Torres", d.towers], ["Andares", d.floors], ["Unidades", d.total_units], ["Elevadores", d.elevators],
     ["Área do terreno", d.land_area ? Number(d.land_area).toLocaleString("pt-BR") + " m²" : ""],
-    ["Entrega", dateBR(launch.delivery_date)], ["Status", statusLabels[String(d.status)] || d.status]
+    ["Entrega", dateBR(launch.delivery_date)]
   ].filter((x) => x[1] !== null && x[1] !== undefined && x[1] !== "");
   const price = launch.price || d.starting_price;
   return <main style={{minHeight:"100vh",background:"#fff",color:"#0b2940",fontFamily:"Arial, sans-serif"}}>
@@ -160,7 +161,8 @@ export default async function PublicLaunchPage({ params }: Props) {
         <aside className="launch-contact-aside" style={{position:"sticky",top:20,marginTop:-245,zIndex:5,border:"1px solid #e1e6e9",borderRadius:15,padding:22,boxShadow:"0 10px 28px #0b294014",background:"#fff"}}>
           <div style={{fontSize:10,letterSpacing:2,color:"#7d8990",fontWeight:800}}>VALORES A PARTIR DE</div>
           <div style={{fontSize:30,fontWeight:800,color:"#061d2d",margin:"8px 0 18px"}}>{money(price)}</div>
-          {launch.delivery_date ? <div style={{padding:"12px 0",borderTop:"1px solid #e1e6e9",fontSize:13}}>Previsão de entrega <strong style={{display:"block",marginTop:5}}>{dateBR(launch.delivery_date)}</strong></div> : null}
+          {launchStatus ? <div style={{padding:"12px 0",borderTop:"1px solid #e1e6e9",fontSize:13}}>Status <strong style={{display:"block",marginTop:5,fontSize:16,color:"#061d2d"}}>{launchStatus}</strong></div> : null}
+          {launch.delivery_date ? <div style={{padding:"12px 0",borderTop:launchStatus ? "1px solid #e1e6e9" : "1px solid #e1e6e9",fontSize:13}}>Previsão de entrega <strong style={{display:"block",marginTop:5}}>{dateBR(launch.delivery_date)}</strong></div> : null}
           {phone ? <LaunchContactModal slug={slug} launchId={launch.id} launchName={launch.name} companyName={tenant.name} targetPhone={phone} variant="aside" primaryColor={tenant.primary_color||"#d3aa62"} /> : null}
           <div style={{fontSize:11,color:"#78848c",lineHeight:1.5,marginTop:14}}>Consulte disponibilidade, valores e condições atualizadas com nossa equipe.</div>
         </aside>
