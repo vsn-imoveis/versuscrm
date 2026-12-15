@@ -156,7 +156,7 @@ export default async function PublicLaunchPage({ params }: Props) {
           <div style={{fontSize:11,fontWeight:800,letterSpacing:2,color:"#b78d48",textTransform:"uppercase"}}>{launch.property_type || "Lançamento imobiliário"}</div>
           <h1 style={{fontSize:"clamp(30px,4vw,44px)",lineHeight:1.1,margin:"9px 0",color:"#061d2d"}}>{launch.name}</h1>
           <div style={{fontSize:14,color:"#65737c"}}>{[launch.address,launch.neighborhood,launch.city,d.state].filter(Boolean).join(" · ")}</div>
-          {facts.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,160px))",gap:8,marginTop:20}}>{facts.map(([label,value])=><div key={String(label)} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",border:"1px solid #e1e6e9",borderRadius:10}}>{factIcon(String(label))}<div><strong style={{fontSize:17,display:"block"}}>{String(value)}</strong><span style={{fontSize:10,color:"#6c7881"}}>{label}</span></div></div>)}</div> : null}
+          {facts.length ? <div className="launch-facts-grid" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,160px))",gap:8,marginTop:20}}>{facts.map(([label,value])=><div className="launch-fact-card" key={String(label)} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",border:"1px solid #e1e6e9",borderRadius:10}}>{factIcon(String(label))}<div><strong style={{fontSize:17,display:"block"}}>{String(value)}</strong><span style={{fontSize:10,color:"#6c7881"}}>{label}</span></div></div>)}</div> : null}
           {launch.description ? <section style={{marginTop:34}}><h2>Sobre o empreendimento</h2><p style={{fontSize:15,lineHeight:1.8,color:"#52616a",whiteSpace:"pre-line"}}>{launch.description}</p></section> : null}
           <InteractivePlans plans={plans} />
           {amenities.length ? <section style={{marginTop:32}}><h2>Lazer e diferenciais</h2><div style={{display:"flex",flexWrap:"wrap",gap:9}}>{amenities.map((item:any,i:number)=><span key={i} style={{display:"inline-flex",alignItems:"center",gap:7,padding:"9px 13px",border:"1px solid #e1e6e9",borderRadius:22,fontSize:12}}><span aria-hidden="true" style={{fontSize:15,lineHeight:1}}>{amenityIcon(item)}</span>{amenityLabel(item)}</span>)}</div></section> : null}
@@ -179,18 +179,23 @@ export default async function PublicLaunchPage({ params }: Props) {
     <style>{`@media (max-width:760px) {
 .launch-page-container{padding:14px 14px 44px!important}
 main>header.site-header{min-height:64px!important;padding:6px 14px!important;gap:10px!important}
-main>header.site-header .brand{width:104px!important;min-width:104px!important;height:50px!important}
+main>header.site-header .brand{width:120px!important;min-width:120px!important;height:50px!important;flex:0 0 120px!important}
 main>header.site-header .brand img{max-width:104px!important;max-height:48px!important}
-main>header.site-header .brand b{font-size:23px!important}
+main>header.site-header .brand b{font-size:18px!important;white-space:nowrap!important;max-width:none!important}
 main>header.site-header .header-search{display:none!important}
-main>header.site-header .header-actions{margin-left:auto!important;gap:7px!important}
-main>header.site-header .header-btn{font-size:11px!important;padding:9px 10px!important}
+main>header.site-header .header-actions{margin-left:auto!important;gap:5px!important;min-width:0!important;flex:0 0 auto!important}
+main>header.site-header .header-actions .header-btn{font-size:10px!important;padding:8px 9px!important;min-width:0!important}
 .launch-breadcrumb{font-size:11px!important;line-height:1.5!important;overflow-wrap:anywhere!important;margin-bottom:12px!important}
 .launch-gallery{height:clamp(210px,58vw,300px)!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
 .launch-gallery img:first-child{grid-column:1!important;grid-row:1!important;min-width:0!important}
 .launch-gallery img:not(:first-child){display:none!important}
 .launch-content-grid{grid-template-columns:minmax(0,1fr)!important;gap:20px!important}
 .launch-main-column{padding-top:18px!important;min-width:0!important}
+.launch-facts-grid{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))!important;gap:6px!important}
+.launch-fact-card{min-width:0!important;gap:6px!important;padding:8px 6px!important}
+.launch-fact-card svg{width:20px!important;height:20px!important;flex:0 0 20px!important}
+.launch-fact-card strong{font-size:15px!important}
+.launch-fact-card span{font-size:9px!important}
 .launch-main-column h1{font-size:clamp(26px,7vw,34px)!important;overflow-wrap:anywhere!important}
 .launch-main-column h2{font-size:21px!important;line-height:1.25!important}
 .launch-main-column p{overflow-wrap:anywhere!important}
@@ -200,6 +205,6 @@ main>header.site-header .header-btn{font-size:11px!important;padding:9px 10px!im
 .launch-main-column iframe{max-width:100%!important}
 main footer{padding:22px 16px!important;line-height:1.6!important}
 }
-@media(max-width:420px){.launch-page-container{padding-left:11px!important;padding-right:11px!important}main>header.site-header .brand{width:88px!important;min-width:88px!important}main>header.site-header .brand b{font-size:20px!important}main>header.site-header .header-btn{font-size:10px!important;padding:8px 9px!important}.launch-gallery{height:220px!important}.launch-contact-aside{padding:14px!important}}`}</style>
+@media(max-width:420px){.launch-page-container{padding-left:11px!important;padding-right:11px!important}main>header.site-header .brand{width:112px!important;min-width:112px!important;flex-basis:112px!important}main>header.site-header .brand b{font-size:17px!important}.launch-gallery{height:220px!important}.launch-contact-aside{padding:14px!important}}`}</style>
   </main>;
 }
