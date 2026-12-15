@@ -125,8 +125,7 @@ export default async function PublicLaunchPage({ params }: Props) {
   const launchStatus = d.status ? statusLabels[String(d.status)] || String(d.status) : "";
   const facts = [
     ["Torres", d.towers], ["Andares", d.floors], ["Unidades", d.total_units], ["Elevadores", d.elevators],
-    ["Área do terreno", d.land_area ? Number(d.land_area).toLocaleString("pt-BR") + " m²" : ""],
-    ["Entrega", dateBR(launch.delivery_date)]
+    ["Área do terreno", d.land_area ? Number(d.land_area).toLocaleString("pt-BR") + " m²" : ""]
   ].filter((x) => x[1] !== null && x[1] !== undefined && x[1] !== "");
   const price = launch.price || d.starting_price;
   return <main style={{minHeight:"100vh",background:"#fff",color:"#0b2940",fontFamily:"Arial, sans-serif"}}>
