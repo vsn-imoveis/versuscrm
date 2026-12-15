@@ -123,6 +123,13 @@ export default async function PublicLaunchPage({ params }: Props) {
   const videoEmbed = video.includes("youtube.com/watch?v=") ? "https://www.youtube.com/embed/" + new URL(video).searchParams.get("v") : video.includes("youtu.be/") ? "https://www.youtube.com/embed/" + new URL(video).pathname.slice(1) : video;
   const statusLabels: Record<string, string> = { pre_launch: "Pré-lançamento", launch: "Lançamento", under_construction: "Em obras", ready: "Pronto" };
   const launchStatus = d.status ? statusLabels[String(d.status)] || String(d.status) : "";
+  const factIcon = (label: string) => {
+    const iconProps = { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "#d3aa62", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+    if (label === "Torres") return <svg {...iconProps}><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3M16 13h1M16 17h1M3 21h18" /></svg>;
+    if (label === "Andares") return <svg {...iconProps}><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5" /></svg>;
+    if (label === "Unidades") return <svg {...iconProps}><path d="M3 21V5h8v16M11 10h10v11M6 8h2M6 12h2M6 16h2M14 13h2M18 13h1M14 17h2M18 17h1M2 21h20" /></svg>;
+    return null;
+  };
   const facts = [
     ["Torres", d.towers], ["Andares", d.floors], ["Unidades", d.total_units], ["Elevadores", d.elevators],
     ["Área do terreno", d.land_area ? Number(d.land_area).toLocaleString("pt-BR") + " m²" : ""]
@@ -150,7 +157,7 @@ export default async function PublicLaunchPage({ params }: Props) {
           <div style={{fontSize:11,fontWeight:800,letterSpacing:2,color:"#b78d48",textTransform:"uppercase"}}>{launch.property_type || "Lançamento imobiliário"}</div>
           <h1 style={{fontSize:"clamp(30px,4vw,44px)",lineHeight:1.1,margin:"9px 0",color:"#061d2d"}}>{launch.name}</h1>
           <div style={{fontSize:14,color:"#65737c"}}>{[launch.address,launch.neighborhood,launch.city,d.state].filter(Boolean).join(" · ")}</div>
-          {facts.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,160px))",gap:8,marginTop:20}}>{facts.map(([label,value])=><div key={String(label)} style={{padding:"10px 12px",border:"1px solid #e1e6e9",borderRadius:10}}><strong style={{fontSize:17,display:"block"}}>{String(value)}</strong><span style={{fontSize:10,color:"#6c7881"}}>{label}</span></div>)}</div> : null}
+          {facts.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,160px))",gap:8,marginTop:20}}>{facts.map(([label,value])=><div key={String(label)} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",border:"1px solid #e1e6e9",borderRadius:10}}>{factIcon(String(label))}<div><strong style={{fontSize:17,display:"block"}}>{String(value)}</strong><span style={{fontSize:10,color:"#6c7881"}}>{label}</span></div></div>)}</div> : null}
           {launch.description ? <section style={{marginTop:34}}><h2>Sobre o empreendimento</h2><p style={{fontSize:15,lineHeight:1.8,color:"#52616a",whiteSpace:"pre-line"}}>{launch.description}</p></section> : null}
           <InteractivePlans plans={plans} />
           {amenities.length ? <section style={{marginTop:32}}><h2>Lazer e diferenciais</h2><div style={{display:"flex",flexWrap:"wrap",gap:9}}>{amenities.map((item:any,i:number)=><span key={i} style={{display:"inline-flex",alignItems:"center",gap:7,padding:"9px 13px",border:"1px solid #e1e6e9",borderRadius:22,fontSize:12}}><span aria-hidden="true" style={{fontSize:15,lineHeight:1}}>{amenityIcon(item)}</span>{amenityLabel(item)}</span>)}</div></section> : null}
