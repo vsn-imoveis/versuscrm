@@ -99,7 +99,7 @@ Deno.serve(async req => {
     if(memberCountError)return out({error:"Não foi possível conferir o limite de usuários."},500);
     if((memberCount||0)>=userLimit)return out({error:"O plano "+(subscription?.plan_name||planCode)+" permite até "+userLimit+" usuário(s). Remova um membro ou altere o plano para adicionar outro."},403);
     const email=String(b?.email||"").trim().toLowerCase(),name=String(b?.fullName||"").trim(),role=String(b?.role||"agent");
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!name) return out({error:"Informe nome e e-mail válidos."},400);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!name) return out({error:"Informe nome e e-mail válidos."},400);
     if(!["admin","manager","agent","member"].includes(role)||(!isOwner&&role==="admin")) return out({error:"Você não tem permissão para conceder essa função."},403);
     let found:any;
     for(let page=1;page<=10&&!found;page++){const {data,error}=await db.auth.admin.listUsers({page,perPage:1000});if(error)return out({error:"Não foi possível verificar o e-mail informado."},500);found=data.users.find(x=>String(x.email||"").trim().toLowerCase()===email);if(data.users.length<1000)break;}
