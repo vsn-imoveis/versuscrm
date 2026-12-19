@@ -4,16 +4,33 @@ import { getPublicTenant } from "@/lib/tenant";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ view?: string; launch?: string }> };
 
+function plainText(value: string | null | undefined): string {
+  return String(value ?? "")
+    .replace(/<\\/p\\s*>|<\\/div\\s*>|<\\/li\\s*>|<br\\s*\\/?\\s*>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const tenant = await getPublicTenant(slug);
   if (!tenant) return { title: "Imobiliária não encontrada" };
   return {
     title: tenant.name,
-    description: tenant.about_text || `Encontre imóveis selecionados por ${tenant.name}.`,
+    description: plainText(tenant.about_text) || `Encontre imóveis selecionados por ${tenant.name}.`,
     openGraph: {
       title: tenant.name,
-      description: tenant.about_text || `Conheça os imóveis de ${tenant.name}.`,
+      description: plainText(tenant.about_text) || `Conheça os imóveis de ${tenant.name}.`,
       images: tenant.site_share_image_url ? [tenant.site_share_image_url] : tenant.logo_url ? [tenant.logo_url] : [],
     },
   };
