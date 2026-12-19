@@ -6,7 +6,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ view?:
 
 function plainText(value: string | null | undefined): string {
   return String(value ?? "")
-    .replace(/<\\/p\\s*>|<\\/div\\s*>|<\\/li\\s*>|<br\\s*\\/?\\s*>/gi, " ")
+    .replace(/<\/p\s*>|<\/div\s*>|<\/li\s*>|<br\s*\/?\s*>/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -14,9 +14,9 @@ function plainText(value: string | null | undefined): string {
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, 300);
 }
