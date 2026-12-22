@@ -139,6 +139,23 @@ boot();
 </script><script id="site-visual-customizer">
 (function(){
 const cfg=window.__VERSUS_CONFIG||{},$=id=>document.getElementById(id);
+// Alternância explícita das abas Perfil e Layout / Cores.
+const tabButtons=[...document.querySelectorAll('.site-config-tab')];
+function activateSiteTab(name){
+  const visual=name==='visual';
+  $('siteProfilePanel').hidden=visual;
+  $('siteVisualPanel').hidden=!visual;
+  tabButtons.forEach(button=>{
+    const active=button.dataset.tab===name;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-selected',String(active));
+    button.setAttribute('tabindex',active?'0':'-1');
+  });
+}
+tabButtons.forEach(button=>button.addEventListener('click',()=>{
+  activateSiteTab(button.dataset.tab);
+}));
+activateSiteTab('profile');
 const palettes=[
 {id:'navy-gold',name:'Marinho & Champagne',colors:['#071F2D','#D6B36A','#F7F5F0']},
 {id:'green-bronze',name:'Verde & Bronze',colors:['#123B35','#B58A55','#F6F3EB']},
