@@ -1,5 +1,10 @@
 (()=>{
-const P={vsn:{navy:'#061D2D',navyDark:'#08243A',navyDeep:'#061D2D',gold:'#D3AA62',goldLight:'#E1BE7C',light:'#FFFFFF',surface:'#F7F8FA',text:'#0B2940'},
+const P={
+'navy-gold':{navy:'#071F2D',navyDark:'#092B3C',navyDeep:'#041A27',gold:'#D6B36A',goldLight:'#E6C77F',light:'#F7F5F0',surface:'#FFFFFF',text:'#0B2940'},
+'green-bronze':{navy:'#123B35',navyDark:'#0D302B',navyDeep:'#09241F',gold:'#B58A55',goldLight:'#C49D6D',light:'#F6F3EB',surface:'#FFFFFF',text:'#233C37'},
+'graphite-copper':{navy:'#282B2D',navyDark:'#1E2022',navyDeep:'#151718',gold:'#B8754D',goldLight:'#CC8D68',light:'#F3EEE8',surface:'#FFFFFF',text:'#303234'},
+'slate-terracotta':{navy:'#344B5E',navyDark:'#293C4B',navyDeep:'#1E2D39',gold:'#B96E52',goldLight:'#CE8A70',light:'#FAF6F0',surface:'#FFFFFF',text:'#34424D'},
+'burgundy-gold':{navy:'#4A2636',navyDark:'#3A1E2B',navyDeep:'#2B1620',gold:'#C6A15B',goldLight:'#D9B976',light:'#F5F0E8',surface:'#FFFFFF',text:'#3E2B32'},
 cyrela:{navy:'#000000',navyDark:'#171717',navyDeep:'#0A0A0A',gold:'#777777',goldLight:'#909090',light:'#FFFFFF',surface:'#FFFFFF',text:'#242424'},
 eztec:{navy:'#D01239',navyDark:'#A80F2D',navyDeep:'#5C2D0A',gold:'#5C2D0A',goldLight:'#B98257',light:'#F3F3F3',surface:'#FFFFFF',text:'#333333'},
 tegra:{navy:'#000000',navyDark:'#171717',navyDeep:'#000000',gold:'#EBB92D',goldLight:'#F2CB65',light:'#F9F9F9',surface:'#FFFFFF',text:'#202020'},
@@ -15,9 +20,8 @@ eztec:{body:'Sarabun',heading:'Sarabun'},tegra:{body:'Roboto',heading:'Roboto'},
 luxury:{body:'Montserrat',heading:'Cormorant Garamond'},architect:{body:'DM Sans',heading:'DM Sans'},humanist:{body:'Nunito Sans',heading:'Libre Baskerville'},urban:{body:'Roboto',heading:'Oswald'},helbor:{body:'Manrope',heading:'Cormorant Garamond'}
 };
 const FONT_CSS='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lato:wght@400;700;900&family=Manrope:wght@400;500;600;700;800&family=Merriweather:wght@400;700&family=Montserrat:wght@600;700;800&family=Playfair+Display:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=Sarabun:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700;900&family=DM+Sans:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Nunito+Sans:wght@400;500;600;700;800&family=Raleway:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&display=swap';
-function parseCustom(value){if(!String(value||'').startsWith('custom:'))return null;try{const p=JSON.parse(String(value).slice(7));return p&&p.navy&&p.gold&&p.light&&p.text?p:null}catch(_){return null}}
 function rgb(hex){const v=String(hex||'#000000').replace('#','');if(!/^[0-9a-f]{6}$/i.test(v))return '6,29,45';return [0,2,4].map(i=>parseInt(v.slice(i,i+2),16)).join(',')}
-function apply(s){if(!s)return;const c=s.colors||{};const custom=s.theme_colors&&s.theme_colors.navy?s.theme_colors:(c.primary?{navy:c.primary,navyDark:c.secondary||c.primary,navyDeep:c.secondary||c.primary,gold:c.accent||'#D3AA62',goldLight:c.accent||'#D3AA62',light:c.background||'#FFFFFF',surface:c.surface||c.background||'#FFFFFF',text:c.text||'#0B2940'}:parseCustom(s.theme_palette));const p=custom||P[s.theme_palette]||P.cyrela;const f=F[s.font_style]||F[s.font]||F.modern;const style=document.documentElement.style;
+function apply(s){if(!s)return;const p=P[s.theme_palette]||P['navy-gold'];const f=F[s.font_style]||F.modern;const style=document.documentElement.style;
 const vars={'--navy':p.navy,'--navy-dark':p.navyDark||p.navy,'--navy-deep':p.navyDeep||p.navyDark||p.navy,'--navy-rgb':rgb(p.navy),'--gold':p.gold,'--gold-light':p.goldLight||p.gold,'--text':p.text,'--text-rgb':rgb(p.text),'--site-surface':p.surface||p.light,'--site-background':p.light,'--site-footer':p.footer||p.navyDark||p.navy,'--site-overlay-opacity':String(p.overlayOpacity??0.72),'--font-body':f.body,'--font-heading':f.heading};
 Object.entries(vars).forEach(([k,v])=>style.setProperty(k,v));
 document.documentElement.classList.add('site-theme-ready');
@@ -88,10 +92,7 @@ if(!document.getElementById('siteThemeFonts')){const l=document.createElement('l
 if(!document.getElementById('siteThemeTypography')){const st=document.createElement('style');st.id='siteThemeTypography';st.textContent='body,button,input,select,textarea{font-family:var(--font-body),Arial,sans-serif!important}h1,h2,h3,h4,.section-title,.featured h2{font-family:var(--font-heading),Arial,sans-serif!important}.search,.property-card,.card,.modal-content{background-color:var(--site-surface,#fff)}';document.head.appendChild(st)}
 }
 window.applySiteAppearance=apply;
-function normalize(v){return {...(v||{}),theme_palette:v?.palette||'vsn',font_style:v?.font||'modern'};}
-function applyTexts(v){const t=v?.texts||{};const hero=document.querySelector('.hero');if(!hero)return;const eyebrow=hero.querySelector('.hero-inner>.eyebrow');if(eyebrow&&t.eyebrow)eyebrow.textContent=t.eyebrow;const h=hero.querySelector('.hero-inner>h1');if(h){const highlight=h.querySelector('.gold-text');if(t.title){if(highlight){h.childNodes[0].textContent=t.title+' ';}else h.textContent=t.title;}if(highlight&&t.highlight)highlight.textContent=t.highlight;else if(highlight&&t.title&&!t.highlight)highlight.remove();else if(!highlight&&t.highlight){const span=document.createElement('span');span.className='gold-text';span.textContent=t.highlight;h.append(' ',span);}}const p=hero.querySelector('.hero-inner>p');if(p&&t.description)p.textContent=t.description;const note=hero.querySelector('.hero-note');const sideTitle=note?.querySelector('b');if(sideTitle&&t.sideTitle)sideTitle.textContent=t.sideTitle;const sideDescription=note?.querySelector('p');if(sideDescription&&t.sideDescription)sideDescription.textContent=t.sideDescription;const cta=document.querySelector('.header .contact');if(cta&&t.cta)cta.textContent=t.cta;}
-function applyTenant(v){const n=normalize(v);apply(n);applyTexts(v);}
-window.applyTenantSiteAppearance=applyTenant;
-applyTenant(window.siteCustomization||{});
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='versus-preview-customization')return;applyTenant(e.data.customization||{});});
+function normalize(v){return {...(v||{}),theme_palette:v?.palette||'navy-gold',font_style:v?.font||'modern'};}
+window.applyTenantSiteAppearance=function(v){apply(normalize(v));};
+window.applyTenantSiteAppearance(window.siteCustomization||{});
 })();
