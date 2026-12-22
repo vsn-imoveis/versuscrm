@@ -1,33 +1,414 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia do site</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Merriweather:wght@400;700&family=Montserrat:wght@600;700;800&family=Playfair+Display:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-:root{--primary:#061d2d;--secondary:#082b3d;--accent:#d3aa62;--bg:#f7f8f8;--surface:#fff;--text:#0b2940;--body:Manrope;--heading:Montserrat}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:var(--body),Arial,sans-serif;color:var(--text);background:var(--bg)}button,select{font:inherit}.site-header{height:68px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 5%;gap:20px}.brand{font:38px Georgia,serif;color:var(--accent);line-height:1}.brand small{display:block;text-align:center;font:7px var(--body);letter-spacing:4px;color:#fff;margin-top:5px}.nav{display:flex;align-items:center;gap:26px;font-size:12px;font-weight:700}.nav a{color:#fff;text-decoration:none}.contact{border:0;border-radius:24px;padding:11px 20px;background:var(--accent);color:var(--primary);font-weight:800}
-.hero{min-height:300px;position:relative;display:flex;align-items:center;padding:44px 6%;color:#fff;background:linear-gradient(90deg,rgba(3,25,40,.96),rgba(3,25,40,.70),rgba(3,25,40,.15)),url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=85') center/cover}
-.hero-content{position:relative;max-width:670px}.eyebrow{font-size:10px;letter-spacing:3px;font-weight:800;color:var(--accent);text-transform:uppercase}.hero h1{font:800 clamp(34px,4.7vw,58px)/1.04 var(--heading);letter-spacing:-1.8px;margin:14px 0}.hero h1 em{font-style:normal;color:var(--accent)}.hero p{font-size:14px;line-height:1.65;max-width:590px;margin:0}
-.search{position:relative;width:calc(100% - 12%);max-width:1120px;margin:-28px auto 0;background:var(--surface);border-radius:12px;padding:14px 18px 18px;box-shadow:0 10px 28px rgba(8,35,52,.13);z-index:2}.tabs{display:flex;gap:7px;margin-bottom:14px}.tab{border:1px solid #e1e6e9;background:#fafbfc;color:var(--text);border-radius:8px;padding:10px 22px;font-size:12px}.tab.active{background:var(--accent);border-color:var(--accent);color:var(--primary);font-weight:800}.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}.field label{display:block;font-size:10px;font-weight:700;margin-bottom:6px}.field select{width:100%;height:40px;border:1px solid #dfe4e7;border-radius:7px;background:#fff;color:#52616c;padding:0 9px;font-size:11px}.search-btn{height:40px;padding:0 19px;border:0;border-radius:22px;background:var(--accent);color:var(--primary);font-size:11px;font-weight:800;white-space:nowrap}
-.featured{max-width:1120px;width:calc(100% - 12%);margin:28px auto 40px}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.section-head h2{font:700 22px var(--heading);margin:0;color:var(--text)}.section-head a{font-size:11px;color:var(--accent);font-weight:800;text-decoration:none}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{overflow:hidden;border:1px solid #e5e8ea;border-radius:10px;background:var(--surface);box-shadow:0 4px 14px rgba(8,35,52,.05)}.photo{height:125px;background-size:cover;background-position:center}.card-body{padding:11px}.tag{display:inline-block;padding:4px 7px;border-radius:4px;background:var(--primary);color:#fff;font-size:8px;font-weight:800}.card h3{font:700 12px var(--heading);margin:8px 0 4px}.card p{font-size:9px;color:#7b858c;margin:0 0 9px}.price{font-size:12px;font-weight:800;color:var(--text)}
-body[data-layout="editorial"] .hero{min-height:390px;align-items:flex-end;padding-bottom:55px}
-body[data-layout="premium"] .hero{background-image:linear-gradient(90deg,rgba(8,12,18,.96),rgba(8,12,18,.6)),url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=85')}
-body[data-layout="modern"] .hero{min-height:330px;border-radius:0 0 28px 28px}
-body[data-layout="classic"] .hero{min-height:300px}
-@media(max-width:700px){.site-header{height:58px;padding:0 18px}.brand{font-size:30px}.nav{display:none}.contact{padding:9px 13px;font-size:11px}.hero{min-height:320px;padding:34px 22px;background-position:60% center}.hero h1{font-size:36px}.hero p{font-size:12px}.search{width:calc(100% - 24px);padding:12px;margin-top:-22px}.tabs{display:grid;grid-template-columns:repeat(3,1fr)}.tab{padding:10px 4px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.search-btn{grid-column:1/-1;width:100%}.featured{width:calc(100% - 24px);margin-top:24px}.section-head h2{font-size:17px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.photo{height:100px}.card-body{padding:8px}.card h3{font-size:10px}}
-</style></head><body data-layout="classic">
-<header class="site-header"><div class="brand" id="brand">VSN<small>IMÓVEIS</small></div><nav class="nav"><a>Comprar</a><a>Alugar</a><a>Vender meu imóvel</a><a>Sobre nós</a><a>Contato</a></nav><button class="contact" id="headerCta">Fale comigo</button></header>
-<section class="hero"><div class="hero-content"><div class="eyebrow" id="eyebrow">Seu próximo capítulo começa aqui</div><h1><span id="heroTitle">Encontre o imóvel ideal</span> <em id="heroHighlight">em São Paulo</em></h1><p id="heroDescription">Apartamentos, casas e imóveis comerciais nas melhores regiões da cidade, com atendimento personalizado e segurança em todas as etapas.</p></div></section>
-<section class="search"><div class="tabs"><button class="tab active">Comprar</button><button class="tab">Alugar</button><button class="tab">Lançamentos</button></div><div class="filters">
-<div class="field"><label>Tipo de imóvel</label><select><option>Todos</option><option>Apartamento</option><option>Casa</option></select></div>
-<div class="field"><label>Cidade</label><select><option>São Paulo</option></select></div>
-<div class="field"><label>Região</label><select><option>Todas</option></select></div>
-<div class="field"><label>Faixa de preço</label><select><option>Todas</option></select></div>
-<button class="search-btn">⌕ Buscar imóveis</button></div></section>
-<section class="featured"><div class="section-head"><h2>Imóveis em destaque</h2><a>VER TODOS →</a></div><div class="cards">
-<article class="card"><div class="photo" style="background-image:url('https://images.unsplash.com/photo-1600601857924-6bfe6a9c4b1f?auto=format&fit=crop&w=700&q=80')"></div><div class="card-body"><span class="tag">VENDA</span><h3>Apartamento em Pinheiros</h3><p>2 quartos · 1 vaga · 68 m²</p><div class="price">R$ 650.000</div></div></article>
-<article class="card"><div class="photo" style="background-image:url('https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=700&q=80')"></div><div class="card-body"><span class="tag">VENDA</span><h3>Apartamento em Moema</h3><p>3 quartos · 2 vagas · 92 m²</p><div class="price">R$ 890.000</div></div></article>
-<article class="card"><div class="photo" style="background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=700&q=80')"></div><div class="card-body"><span class="tag">LOCAÇÃO</span><h3>Apartamento no Morumbi</h3><p>2 quartos · 1 vaga · 75 m²</p><div class="price">R$ 3.200/mês</div></div></article>
-<article class="card"><div class="photo" style="background-image:url('https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=700&q=80')"></div><div class="card-body"><span class="tag">VENDA</span><h3>Casa em condomínio</h3><p>3 quartos · 2 vagas · 140 m²</p><div class="price">R$ 1.250.000</div></div></article>
-</div></section>
-<script>
-(function(){function apply(s){if(!s)return;var p=s.colors||{};var root=document.documentElement;var vars={primary:'--primary',secondary:'--secondary',accent:'--accent',background:'--bg',surface:'--surface',text:'--text'};Object.keys(vars).forEach(function(k){if(/^#[0-9a-f]{6}$/i.test(String(p[k]||'')))root.style.setProperty(vars[k],p[k])});var fonts={modern:['Manrope','Montserrat'],classic:['Roboto','Playfair Display'],editorial:['Manrope','Playfair Display'],minimal:['Inter','Inter']};var f=fonts[s.font]||fonts.modern;root.style.setProperty('--body',f[0]);root.style.setProperty('--heading',f[1]);document.body.dataset.layout=['classic','editorial','premium','modern'].includes(s.layout)?s.layout:'classic';var t=s.texts||{};if(t.eyebrow)document.getElementById('eyebrow').textContent=t.eyebrow;if(t.title)document.getElementById('heroTitle').textContent=t.title;if(t.highlight)document.getElementById('heroHighlight').textContent=t.highlight;if(t.description)document.getElementById('heroDescription').textContent=t.description;if(t.cta){document.getElementById('headerCta').textContent=t.cta}}window.addEventListener('message',function(e){if(e.data&&e.data.type==='versus-site-preview')apply(e.data.settings)});window.addEventListener('DOMContentLoaded',function(){if(window.parent!==window)window.parent.postMessage({type:'versus-preview-ready'},'*')})})();
-</script></body></html>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="VSN Imóveis — encontre imóveis para comprar, alugar ou vender em São Paulo. Apartamentos, casas e oportunidades selecionadas."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="/"><meta property="og:image" content="/hero-v12.jpg"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:type" content="website"><meta property="og:title" content="VSN Imóveis | Seu próximo imóvel começa aqui"><meta property="og:description" content="Compre, alugue ou venda seu imóvel em São Paulo com a VSN Imóveis."><meta property="og:url" content="/"><meta property="og:site_name" content="VSN Imóveis"><title>Prévia demonstrativa do site Versus</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preload" as="style" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.5.0/css/font-awesome.min.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.5.0/css/font-awesome.min.css"></noscript><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet"></noscript><style>*{box-sizing:border-box}:root{--navy:#061d2d;--gold:#d3aa62;--line:#e1e6e9;--muted:#6c7881}html{scroll-behavior:smooth}body{margin:0;color:#0b2940;background:#fff;font-family:Manrope,Arial,sans-serif;overflow-x:hidden}body{padding-top:72px}@media(max-width:600px){body{padding-top:76px}}a{text-decoration:none;color:inherit}button,select,input,textarea{font:inherit}.wrap{width:min(1400px,calc(100% - 72px));margin:auto}.header{position:fixed;top:0;left:0;right:0;width:100%;z-index:1000;height:72px;background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 4.7%;gap:38px}.brand-text{width:112px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#d3aa62;text-decoration:none;line-height:1}.brand-text span{font-family:Georgia,"Times New Roman",serif;font-size:40px;letter-spacing:-1px}.brand-text small{font-family:Manrope,Arial,sans-serif;font-size:7px;letter-spacing:4px;color:#fff;margin-top:8px}.brand-text #siteBrandName{font-family:Georgia,"Times New Roman",serif;font-size:40px;letter-spacing:-1px;color:#d3aa62;text-align:center;line-height:1}.brand-text #siteBrandSub{font-family:Manrope,Arial,sans-serif;font-size:7px;letter-spacing:4px;color:#fff;margin-top:8px;text-transform:uppercase}.nav{display:flex;justify-content:center;gap:30px;flex:1;font-size:12px;font-weight:600}.nav a{white-space:nowrap}.actions{display:flex;align-items:center;gap:12px}.wa-top{width:38px;height:38px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center}.wa-top i{font-size:23px;color:#fff;line-height:1}.login-btn{border:0;background:transparent;color:#fff;text-decoration:none;font-weight:800;font-size:12px;padding:12px 4px;white-space:nowrap;cursor:pointer}.login-btn:hover{text-decoration:underline}.site-auth-controls{display:flex;align-items:center;gap:12px;color:#fff;font-family:inherit}.site-auth-profile{display:inline-flex;align-items:center;gap:9px;padding:7px 13px;border:0;border-radius:28px;background:#fff;color:#10283a;font:600 13px Manrope,Arial,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}.site-auth-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#f5ead7;display:grid;place-items:center;font-weight:800;color:#10283a}.site-auth-bell,.site-auth-logout{height:42px;min-width:44px;padding:0 13px;border:1px solid #385064;border-radius:12px;background:transparent;color:#fff;font-size:20px;cursor:pointer}.site-auth-logout{font-size:13px;font-weight:700}.site-auth-bell{border-radius:50%;width:48px;padding:0}.site-auth-controls a{text-decoration:none}@media(max-width:650px){.site-auth-controls{gap:6px}.site-auth-profile{padding:5px}.site-auth-avatar{width:31px;height:31px}.site-auth-logout{padding:0 9px;min-width:auto}}.contact{border:0;background:var(--gold);color:#111;padding:12px 22px;border-radius:24px;font-weight:800;font-size:12px;cursor:pointer}.hero{height:320px;position:relative;color:#fff;background:#082438;display:flex;align-items:center;padding:55px 5.5%}.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#031b2b 0%,rgba(3,27,43,.98) 24%,rgba(3,27,43,.30) 65%,rgba(3,27,43,.06)),var(--site-hero-image,url('/hero-v12.jpg')) center/cover}.hero-inner{position:relative;z-index:2;max-width:650px}.eyebrow{font-size:10px;letter-spacing:3px;font-weight:800;color:#e1b66b}.hero h1{font-family:Montserrat,Manrope,sans-serif;font-size:clamp(38px,5vw,62px);line-height:1.04;letter-spacing:-2px;margin:12px 0 17px}.gold-text{color:#e0b05d}.hero p{font-size:16px;line-height:1.6;max-width:600px;color:#edf2f4}.hero-note{position:absolute;right:3%;bottom:28px;width:180px;background:#041928e8;padding:17px 19px;z-index:3}.hero-note b{font-size:10px;letter-spacing:2px}.hero-note p{font-size:12px;line-height:1.35;margin:8px 0}.hero-note i{display:block;width:34px;border-top:2px solid var(--gold);margin-top:10px}.search{position:relative;z-index:5;width:min(1140px,calc(100% - 72px));margin:-35px auto 0;background:#fff;border:1px solid #edf0f2;border-radius:12px;box-shadow:0 10px 30px rgba(11,41,64,.12);padding:14px 19px 20px}.tabs{height:55px;display:flex;gap:5px;align-items:flex-start}.tab{height:38px;min-width:150px;border:1px solid #e2e6e9;border-radius:9px;background:#fafbfc;color:#243747;display:flex;align-items:center;justify-content:center;padding:0 24px;cursor:pointer;font-size:13px;font-weight:600}.tab.active{background:var(--gold);border-color:var(--gold);color:#111}.advanced{margin-left:auto;height:38px;border:0;background:none;color:#243747;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;padding:0 4px;cursor:pointer}.advanced svg{width:17px;fill:none;stroke:currentColor}.fields{display:grid;grid-template-columns:1.05fr 1fr 1fr 1.05fr auto;gap:10px;align-items:end}.field label{display:block;font-size:12px;margin-bottom:6px;font-weight:600}.field select{width:100%;height:45px;border:1px solid #dfe3e7;border-radius:8px;padding:0 12px;background:#fff;color:#263746;font-size:13px;outline:none}.field select:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(211,170,98,.15)}.search-btn{height:45px;min-width:190px;border:0;border-radius:24px;background:var(--gold);color:#061d2d;font-weight:800;cursor:pointer;padding:0 24px;white-space:nowrap}.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:28px auto 0;width:min(1140px,calc(100% - 72px))}.quick-card{height:176px;border-radius:12px;overflow:hidden;position:relative;background-size:cover;background-position:center;box-shadow:0 8px 24px rgba(11,41,64,.10);transition:transform .2s ease,box-shadow .2s ease}.quick-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(11,41,64,.15)}.quick-card:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#041b2bf2,rgba(4,27,43,.3))}.quick-content{position:absolute;left:24px;right:20px;bottom:20px;z-index:2;color:#fff;display:flex;align-items:center;gap:13px}.quick-content svg{width:40px;height:40px;stroke:var(--gold);fill:none;stroke-width:1.6}.quick-content h3{margin:0 0 4px;font-size:17px}.quick-content p{margin:0;font-size:11.5px}.arrow{margin-left:auto;width:36px;height:36px;border:1px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:18px}.featured{width:min(1140px,calc(100% - 72px));margin:24px auto 27px}.featured-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.featured h2{font-family:Montserrat;font-size:27px;margin:0}.all{font-size:12px;color:#064d80}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.pagination{display:flex;justify-content:center;align-items:center;gap:8px;margin:22px auto 0;flex-wrap:wrap}.pagination button{min-width:38px;height:38px;padding:0 12px;border:1px solid #dfe3e7;border-radius:8px;background:#fff;color:#0b2940;font-weight:700;cursor:pointer}.pagination button.active{background:var(--gold);border-color:var(--gold);color:#061d2d}.pagination button:disabled{opacity:.4;cursor:not-allowed}.pagination span{font-size:12px;color:var(--muted);margin:0 8px}.card{border:1px solid #e0e5e8;border-radius:9px;overflow:hidden;background:#fff;box-shadow:0 3px 14px rgba(11,41,64,.04)}.card-photo{height:135px;background-size:cover;background-position:center;position:relative}.card-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}.card-photo{overflow:hidden}.badge{position:absolute;top:10px;left:11px;background:var(--gold);color:#111;border-radius:5px;padding:6px 9px;font-size:9px;font-weight:900}.badge.loc{background:#102c43;color:#fff}.card-body{padding:12px}.place{font-size:14px;font-weight:800}.type{font-size:10px;color:#71808a;margin-top:3px}.meta{display:flex;align-items:center;gap:8px;margin:10px 0;color:#586872;font-size:10px;white-space:nowrap}.meta-item{display:inline-flex;align-items:center;gap:4px}.meta-item svg{width:16px;height:16px;fill:none;stroke:#b9914b;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.meta-sep{width:1px;height:16px;background:#e1e5e8}.price-row{display:flex;justify-content:space-between;align-items:center}.price{font-size:16px;font-weight:900}.price-arrow{width:27px;height:27px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:#b8892e;font-size:17px}.stats{background:var(--navy);color:#fff;padding:23px 4.7%;display:grid;grid-template-columns:repeat(4,1fr)}.stat{display:flex;justify-content:center;align-items:center;gap:11px;border-right:1px solid rgba(255,255,255,.18)}.stat:last-child{border:0}.stat svg{width:28px;height:28px;stroke:var(--gold);fill:none;stroke-width:1.7}.stat strong{display:block;font-size:13px}.stat span{font-size:10px;color:#c5cfd5}.founder{padding:68px 5.5%;background:#fff}.founder-inner.founder-no-photo{grid-template-columns:minmax(0,1fr)}.founder-inner.founder-no-photo .founder-copy{max-width:980px;width:100%;margin:0 auto;text-align:center}.founder-inner.founder-no-photo .founder-copy p{margin-left:auto;margin-right:auto}.founder-inner:not(.founder-no-photo){grid-template-columns:minmax(0,1fr) minmax(300px,.68fr);gap:64px}.founder-inner:not(.founder-no-photo) .founder-copy{max-width:720px}.founder-inner:not(.founder-no-photo) .founder-copy p{max-width:720px}.founder-inner:not(.founder-no-photo) .founder-photo{width:390px;justify-self:end}.founder-inner:not(.founder-no-photo) .founder-copy{text-align:left}.founder-inner{width:min(1180px,100%);margin:auto;display:grid;grid-template-columns:1fr .68fr;gap:82px;align-items:center}.founder-copy{max-width:580px}.founder-copy h2{font-family:Montserrat;font-size:40px;line-height:1.12;letter-spacing:-1px;margin:11px 0 18px}.founder-copy h2 span{color:#b78d48}.founder-copy p{font-size:15px;line-height:1.7;color:#63727d}.founder-name{font-size:17px;font-weight:800;margin-top:24px}.founder-role{font-size:12px;color:#84909a;margin-top:3px}.founder-photo{display:block;width:390px;max-width:100%;height:auto;justify-self:end;object-fit:initial;object-position:center center;border-radius:16px;box-shadow:0 18px 45px rgba(11,41,64,.14)}.services{background:#f8f9fa;padding:65px 5.5%}.services h2{font-family:Montserrat;font-size:30px;margin:0 0 7px}.services-sub{color:var(--muted);font-size:14px;margin:0 0 25px}.service-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1140px;margin:auto}.service{background:#fff;border:1px solid #e6eaed;border-radius:10px;padding:25px}.service-icon{width:40px;height:40px;border-radius:8px;background:#f5ead7;color:#b78d48;display:grid;place-items:center;font-size:20px}.service h3{margin:14px 0 7px}.service p{font-size:13px;line-height:1.6;color:var(--muted);min-height:60px}.service button{border:1px solid #d8dfe3;background:#fff;border-radius:22px;padding:10px 17px;font-weight:700;cursor:pointer}.about{display:block;min-height:360px;background:#f8f9fa}.about-img{display:none}.about-copy{min-height:360px;padding:55px 8%;display:flex;justify-content:center;align-items:center;flex-direction:column;text-align:center;margin:auto}.about-copy h2{font-family:Montserrat;font-size:29px;line-height:1.15;margin:10px 0;max-width:520px}.about-copy p{font-size:13px;line-height:1.6;color:var(--muted);max-width:560px;margin:0}.about-copy button{width:max-content;border:0;background:var(--gold);color:#061d2d;padding:12px 24px;border-radius:23px;font-weight:800;cursor:pointer;margin-top:18px}.footer{border-top:1px solid #e6eaec;min-height:118px;padding:20px 4.7%;display:flex;align-items:center;color:#0b2940}.footer-brand{width:14%;min-width:135px;padding-right:28px;border-right:1px solid #d8dee2}.footer-logo{font-family:Georgia,serif;font-size:35px;line-height:.75}.footer-logo small{display:block;text-align:center;margin-top:9px;font:7px Manrope;letter-spacing:4px}.footer-item{min-height:55px;display:flex;align-items:center;gap:11px;padding:0 24px;border-right:1px solid #d8dee2}.footer-item svg{width:23px;height:23px;fill:none;stroke:#0b2940;stroke-width:1.8;flex:none}.footer-item strong{display:block;font-size:11px}.footer-item span{display:block;font-size:9px;color:#7a8790;margin-top:3px}.social{display:flex;align-items:center;gap:18px;padding:0 25px;border-right:1px solid #d8dee2}.social a{width:32px;height:32px;border:1px solid #d8dee2;border-radius:50%;display:grid;place-items:center;transition:.2s}.social a:hover{border-color:var(--gold);transform:translateY(-1px)}.social svg{width:17px;height:17px;fill:#0b2940;stroke:#0b2940}.slogan{margin-left:auto;padding-left:60px;padding-right:105px;border-left:2px solid #aeb7bd;font-size:14px;line-height:1.4;white-space:nowrap;font-weight:600}.slogan i{display:block;width:48px;border-top:4px solid var(--gold);margin-top:9px}.float-wa{position:fixed;width:60px;height:60px;bottom:40px;right:40px;background-color:#25d366;color:#fff;border-radius:50px;text-align:center;font-size:30px;box-shadow:1px 1px 2px #888;z-index:1000;text-decoration:none}.float-wa i{margin-top:16px;display:inline-block}.modal{display:none;position:fixed;inset:0;background:rgba(5,15,24,.72);z-index:100;align-items:center;justify-content:center;padding:15px}.modal.open{display:flex}.modal-box{width:min(560px,100%);background:#fff;border-radius:16px;overflow:auto;max-height:92vh}.modal-head{background:var(--navy);color:#fff;padding:25px;position:relative}.modal-head h2{margin:0 0 6px}.modal-head p{margin:0;color:#c9d2d8;font-size:13px}.close{position:absolute;right:14px;top:14px;border:0;border-radius:50%;background:#ffffff1f;color:#fff;width:34px;height:34px;font-size:21px;cursor:pointer}.modal-body{padding:24px}.modal-body label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}.modal-body input,.modal-body select,.modal-body textarea{width:100%;padding:12px;border:1px solid #dfe4e7;border-radius:9px;margin-bottom:12px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal-body button{width:100%;border:0;background:var(--gold);padding:13px;border-radius:23px;font-weight:800;cursor:pointer}@media(max-width:900px){.nav{display:none}.header{padding:0 20px}.actions{margin-left:auto}.hero{height:420px;padding:45px 20px}.hero-note{display:none}.hero-inner{max-width:620px}.search,.quick,.featured{width:calc(100% - 30px)}.fields{grid-template-columns:1fr 1fr}.search-btn{grid-column:1/-1;width:100%}.cards{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr;gap:18px}.stat{border:0}.founder-inner{grid-template-columns:1fr;gap:35px}.founder-copy{max-width:650px}.founder-photo{justify-self:center}.about{grid-template-columns:1fr}.about-img{min-height:280px}.about-copy{padding:45px 30px}.service-grid{grid-template-columns:1fr 1fr}.footer{flex-wrap:wrap;gap:18px}.footer-brand{width:135px}.footer-item{flex:1;min-width:220px}.social{flex:none}.slogan{margin-left:0}}@media(max-width:600px){.header{height:76px;padding:0 28px;gap:12px}.brand-text{width:96px;height:62px;align-items:flex-start;justify-content:center}.brand-text span{font-size:40px}.brand-text small{font-size:6px;letter-spacing:3.5px;margin-left:10px}.contact{margin-left:auto;padding:11px 19px;font-size:11px}.wa-top{display:none}.hero{height:285px;padding:30px 36px 20px;align-items:flex-start}.hero h1{font-size:34px;line-height:1.06;letter-spacing:-1.4px;margin:12px 0 14px}.hero p{font-size:14px;line-height:1.5}.hero-note{display:none}.search{margin:-28px 24px 0;width:calc(100% - 48px);padding:12px 18px 20px;border-radius:17px}.tabs{overflow:hidden;height:52px;gap:7px}.tab{min-width:0;flex:1;height:42px;padding:0 8px;font-size:13px}.advanced{display:none}.fields{grid-template-columns:1fr;gap:10px}.fields .field:nth-child(4){display:none}.field label{font-size:13px;margin-bottom:5px}.field select{height:48px;border-radius:10px;font-size:15px}.search-btn{grid-column:auto;height:50px;border-radius:27px;font-size:15px;margin-top:2px}.quick{grid-template-columns:1fr}.quick-card{height:150px}.featured-head{display:block}.featured h2{font-size:25px}.cards{grid-template-columns:1fr}.card-photo{height:210px}.meta{flex-wrap:wrap}.stats{grid-template-columns:1fr 1fr;padding:22px 12px}.stat{justify-content:flex-start}.stat strong{font-size:12px}.founder{padding:50px 20px}.founder-copy{text-align:center}.founder-copy h2{font-size:31px}.founder-copy .eyebrow{font-size:9px}.founder-copy p{font-size:14px}.founder-copy .contact{margin-left:auto;margin-right:auto}.founder-photo{height:auto;max-width:432px;width:100%;justify-self:center}.services{padding:50px 20px}.service-grid{grid-template-columns:1fr}.about-copy{padding:38px 20px;text-align:center;align-items:center}.footer{display:grid;grid-template-columns:1fr;padding:28px 20px}.footer-brand,.footer-item,.social{border:0;padding:0}.slogan{border-left:0;border-top:1px solid #d8dee2;padding:16px 0 0;white-space:normal}.float-wa{width:52px;height:52px;right:13px;bottom:13px;font-size:26px}.float-wa i{margin-top:13px}.grid2{grid-template-columns:1fr}} <style id="site-settings-footer-css">.footer-brand{display:flex;align-items:center;justify-content:center}.footer-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;color:#0b2940;text-decoration:none;line-height:.75}.footer-logo span{display:block;text-align:center}.footer-logo img{display:none;max-width:120px;max-height:62px;object-fit:contain}.footer-logo.has-image span,.footer-logo.has-image small{display:none}.footer-logo.has-image img{display:block}.footer-contact-link{display:flex;align-items:center;gap:11px;color:inherit;text-decoration:none}.footer-contact-link svg{flex:none}.footer-wa-icon{width:23px;flex:none;font-size:23px;color:#0b2940;text-align:center}.footer-contact-link:hover strong{text-decoration:underline}.social a.disabled{display:none}.access-overlay{display:none;position:fixed;inset:0;background:rgba(2,15,25,.72);z-index:9999;align-items:center;justify-content:center;padding:20px}.access-overlay.open{display:flex}.access-box{width:min(440px,100%);background:#082438;color:#fff;border:1px solid #d3aa62;padding:30px;border-radius:16px;box-shadow:0 24px 70px #0006;position:relative}.access-box h2{font-family:Montserrat,Manrope,sans-serif;font-size:25px;margin:0 0 10px}.access-box p{color:#d7e0e6;font-size:14px;line-height:1.6;margin:0 0 22px}.access-options{display:grid;gap:12px}.access-options button{border:1px solid #d3aa62;border-radius:9px;padding:15px;background:#d3aa62;color:#10202a;font-weight:800;cursor:pointer}.access-options button.secondary{background:transparent;color:#fff}.access-close{position:absolute;right:14px;top:10px;background:none;border:0;color:#fff;font-size:28px;cursor:pointer}
+/* Responsividade VSN — ajustes progressivos para celulares e tablets */
+@media (max-width: 900px) {
+  .header { padding: 0 24px; gap: 18px; }
+  .nav { gap: 16px; }
+  .wrap, .featured, .quick, .search { width: calc(100% - 40px); }
+  .fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .search-btn { width: 100%; min-width: 0; }
+  .cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 640px) {
+  html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+  .header { min-height: 64px; height: auto; padding: 9px 16px; gap: 10px; flex-wrap: wrap; }
+  .brand-text { width: 86px; height: 48px; flex: 0 0 auto; }
+  .brand-text span, .brand-text #siteBrandName { font-size: 31px; }
+  .brand-text small, .brand-text #siteBrandSub { font-size: 6px; letter-spacing: 3px; margin-top: 5px; }
+  .nav { order: 3; flex: 1 0 100%; justify-content: flex-start; gap: 18px; overflow-x: auto; padding: 8px 0 3px; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { font-size: 11px; }
+  .actions { margin-left: auto; gap: 7px; }
+  .wa-top { width: 34px; height: 34px; }
+  .login-btn { font-size: 11px; padding: 8px 2px; }
+  .contact { padding: 10px 13px; font-size: 11px; }
+  .hero { min-height: 285px; height: auto; padding: 42px 22px 58px; }
+  .hero h1 { font-size: clamp(34px, 10vw, 46px); letter-spacing: -1.5px; }
+  .hero p { font-size: 14px; line-height: 1.55; }
+  .hero-note { display: none; }
+  .wrap, .featured, .quick, .search { width: calc(100% - 28px); }
+  .search { margin-top: -28px; padding: 12px; border-radius: 10px; }
+  .tabs { height: auto; min-height: 42px; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+  .tab { min-width: 0; flex: 1 0 auto; height: 36px; padding: 0 13px; font-size: 12px; }
+  .advanced { margin-left: 0; flex: 0 0 auto; font-size: 11px; }
+  .fields { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .field select, .field input { min-height: 44px; font-size: 14px; }
+  .search-btn { min-height: 46px; }
+  .quick { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 18px; }
+  .quick-card { height: 145px; }
+  .quick-content { left: 17px; right: 14px; bottom: 15px; gap: 10px; }
+  .quick-content svg { width: 34px; height: 34px; }
+  .quick-content h3 { font-size: 15px; }
+  .featured { margin-top: 24px; }
+  .featured-head { align-items: flex-start; gap: 12px; }
+  .featured h2 { font-size: 22px; }
+  .cards { grid-template-columns: minmax(0,1fr); gap: 13px; }
+  .card-photo { height: 190px; }
+  .pagination { gap: 5px; }
+  .pagination button { min-width: 35px; height: 36px; }
+  .footer, footer { max-width: 100%; }
+  img, video, iframe { max-width: 100%; }
+  input, select, textarea, button { max-width: 100%; }
+}
+@media (max-width: 380px) {
+  .actions .contact { padding: 9px 10px; }
+  .login-btn { font-size: 10px; }
+  .hero { padding-left: 17px; padding-right: 17px; }
+}
+.footer-credit{flex:1;min-width:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;color:#7a8790;font-size:10px;letter-spacing:.04em}.footer-credit a{color:#0b2940;font-size:13px;font-weight:800;text-decoration:none}.footer-credit a:hover{color:#b78d48;text-decoration:underline}@media(max-width:600px){.footer-credit{align-items:flex-start;text-align:left;padding:0}}.launch-card-link{display:block;color:inherit;text-decoration:none;cursor:pointer}.launch-card-link .card{height:100%;transition:transform .18s ease,box-shadow .18s ease}.launch-card-link:hover .card{transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,.12)}.launch-card-link:focus-visible{outline:3px solid #cda85f;outline-offset:4px;border-radius:12px}</style><link rel="stylesheet" href="/legacy-site/responsive-mobile.css"></head><body><header class="header"><a id="siteBrand" class="brand-text" href="/" aria-label="VSN Imóveis"><span id="siteBrandName">VSN</span><small id="siteBrandSub">IMÓVEIS</small></a><nav class="nav"><a href="#comprar">Comprar</a><a href="#alugar">Alugar</a><a href="#vender">Vender meu imóvel</a><a href="#sobre">Sobre nós</a><a href="#contato">Contato</a></nav><div class="actions"><a id="siteHeaderWhatsApp" class="wa-top" href="#" aria-label="WhatsApp" target="_blank" rel="noopener" hidden><i class="fa fa-whatsapp" aria-hidden="true"></i></a><button class="contact" onclick="openModal()">Fale comigo</button><button class="login-btn" id="siteLoginButton" type="button" onclick="openAccessModal()">Entrar</button></div></header><section class="hero"><div class="hero-inner"><div class="eyebrow">SEU PRÓXIMO CAPÍTULO COMEÇA AQUI</div><h1>Encontre o imóvel ideal em <span class="gold-text">São Paulo</span></h1><p>Apartamentos, casas e imóveis comerciais nas melhores regiões da cidade, com atendimento personalizado e segurança em todas as etapas.</p></div><div class="hero-note"><b>VIVA O MELHOR DE SÃO PAULO</b><p>Localização, conforto e valorização.</p><i></i></div></section><div class="search"><div class="tabs"><button class="tab active">Imóveis</button><button class="tab">Comprar</button><button class="tab">Alugar</button><button class="tab">Lançamentos</button><button class="advanced">Busca avançada <svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M8 7v0M15 17v0"/></svg></button></div><div class="fields"><div class="field"><label>Tipo de imóvel</label><select id="searchType"><option value="">Todos</option><option value="Apartamento">Apartamento</option><option value="Casa">Casa</option><option value="Comercial">Comercial</option></select></div><div class="field"><label>Cidade</label><select id="searchCity"><option value="São Paulo">São Paulo</option></select></div><div class="field"><label>Bairro</label><select id="searchNeighborhood"><option value="">Todos</option></select></div><div class="field"><label id="searchPriceLabel">Faixa de preço</label><select id="searchPrice"><option value="">Todos</option><option value="0-500000">Até R$ 500 mil</option><option value="500000-1000000">R$ 500 mil – R$ 1 milhão</option><option value="1000000+">Acima de R$ 1 milhão</option></select></div><button class="search-btn" type="button" id="searchPropertiesBtn">⌕&nbsp; Buscar imóveis</button></div></div><section class="featured" id="comprar"><div class="featured-head"><h2>Imóveis em destaque</h2></div><div class="cards" id="propertyCards"><div class="property-loading">Carregando imóveis...</div></div></section><section class="featured" id="todos-imoveis"><div class="featured-head"><h2>Todos os imóveis</h2></div><div class="cards" id="allPropertyCards"><div class="property-loading">Carregando imóveis...</div></div><div class="pagination" id="allPropertiesPagination" aria-label="Paginação dos imóveis"></div></section><section class="stats"><div class="stat"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12M8 20v-6h8v6"/></svg><div><strong>+500</strong><span>imóveis disponíveis</span></div></div><div class="stat"><svg viewBox="0 0 24 24"><path d="M3 20v-9l9-7 9 7v9M8 20v-6h8v6"/></svg><div><strong>+300</strong><span>clientes atendidos</span></div></div><div class="stat"><svg viewBox="0 0 24 24"><path d="m12 3 3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L3 10l6-1 3-6Z"/></svg><div><strong>Excelência</strong><span>em atendimento</span></div></div><div class="stat"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2"/></svg><div><strong>Principais regiões</strong><span>de São Paulo</span></div></div></section><section class="services" id="alugar"><h2>Encontre, alugue ou venda</h2><p class="services-sub">Soluções imobiliárias com atendimento de ponta a ponta.</p><div class="service-grid"><div class="service"><div class="service-icon">⌂</div><h3>Comprar um imóvel</h3><p>Buscamos oportunidades alinhadas ao seu perfil, região e orçamento.</p><button onclick="openModal()">Quero comprar</button></div><div class="service"><div class="service-icon">✓</div><h3>Alugar um imóvel</h3><p>Escolha seu próximo endereço com orientação em todas as etapas.</p><button onclick="openModal()">Quero alugar</button></div><div class="service" id="vender"><div class="service-icon">R$</div><h3>Vender meu imóvel</h3><p>Avaliação, divulgação estratégica e negociação profissional.</p><button onclick="openModal()">Quero vender</button></div></div></section><section class="founder" id="sobre"><div class="founder-inner"><div class="founder-copy"><div class="eyebrow" id="tenantAboutEyebrow">SOBRE A IMOBILIÁRIA</div><h2 id="tenantAboutTitle">Atendimento imobiliário personalizado</h2><p id="tenantAboutDescription">Conheça nossa imobiliária e conte com atendimento próximo em todas as etapas.</p><div class="founder-name" id="tenantContactName" hidden></div><div class="founder-role" id="tenantContactRole" hidden></div><button class="contact" style="margin-top:22px" onclick="openModal()">Fale conosco</button></div><img id="founderPhoto" class="founder-photo" alt="Imagem institucional da imobiliária" style="display:none"></div></section><footer class="footer" id="contato"><div class="footer-brand"><a id="siteFooterLogo" class="footer-logo" href="/" aria-label="VSN Imóveis"><span id="siteFooterLogoText">VSN</span><small id="siteFooterLogoSmall">IMÓVEIS</small><img id="siteFooterLogoImg" alt="VSN Imóveis"></a></div><div class="footer-item"><a id="siteFooterWhatsApp" class="footer-contact-link" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa fa-whatsapp footer-wa-icon" aria-hidden="true"></i><div><strong id="siteFooterPhone">(11) 99999-9999</strong><span>Fale pelo WhatsApp</span></div></a></div><div class="footer-item"><a id="siteFooterEmailLink" class="footer-contact-link" aria-label="E-mail"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3z"/><path d="m3 6 9 7 9-7"/></svg><div><strong id="siteFooterEmail">contato@vsnimoveis.com.br</strong><span>E-mail</span></div></a></div><div class="social"><a id="siteInstagram" href="#" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></a><a id="siteFacebook" href="#" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3c-3 0-5 2-5 5v3H6v4h3v5h4v-5h3.2l.8-4H13V9c0-.7.3-1 1-1Z"/></svg></a><a id="siteYoutube" href="#" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m10 9 5 3-5 3z"/></svg></a></div><div class="footer-credit"><span>Desenvolvido por</span><a href="https://versuscrm.com.br" target="_blank" rel="noopener noreferrer" aria-label="Desenvolvido por Versus CRM">Versus CRM</a></div><div class="slogan">Mais que imóveis.<br>Realizamos histórias.<i></i></div></footer><a id="siteFloatingWhatsApp" class="float-wa" href="#" target="_blank" rel="noopener" aria-label="Fale comigo pelo WhatsApp" title="Fale comigo pelo WhatsApp" hidden><i class="fa fa-whatsapp" aria-hidden="true"></i></a><div class="modal" id="modal" onclick="if(event.target===this)closeModal()" style="background:rgba(2,8,23,.78);backdrop-filter:blur(5px);z-index:9999;align-items:center;justify-content:center;padding:20px"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="tenant-lead-title" style="width:min(100%,575px);background:#0b1830;border:1px solid #263858;border-radius:22px;overflow:hidden;color:#f2f4f8;font-family:Manrope,Arial,sans-serif;box-shadow:0 24px 70px #0008"><div style="padding:30px 32px 24px;border-bottom:1px solid #1d2c4a;position:relative"><button class="close" type="button" onclick="closeModal()" aria-label="Fechar" style="position:absolute;right:18px;top:14px;background:transparent;border:0;color:#a3afc4;font-size:28px;cursor:pointer">×</button><div id="tenantLeadBrand" style="font-size:11px;letter-spacing:.16em;font-weight:800;color:#f3cf7a;margin-bottom:10px">IMÓVEIS</div><h2 id="tenant-lead-title" style="font-size:30px;font-weight:800;margin:0 28px 8px 0;line-height:1.2">Vamos conversar?</h2><p style="font-size:16px;color:#a3afc4;margin:0">Deixe seus dados para continuar o atendimento pelo WhatsApp.</p></div><div style="padding:30px 32px"><form id="leadForm"><label style="display:block;color:#f2f4f8;font-size:14px;font-weight:700;margin-bottom:8px">Nome completo</label><input name="nome" required autocomplete="name" placeholder="Como podemos te chamar?" style="display:block;width:100%;box-sizing:border-box;padding:15px 16px;border-radius:10px;border:1px solid #344564;background:#050d1c;color:#f2f4f8;margin-bottom:22px;font-size:16px"><label style="display:block;color:#f2f4f8;font-size:14px;font-weight:700;margin-bottom:8px">Seu WhatsApp</label><input name="whatsapp" required type="tel" autocomplete="tel" placeholder="(11) 99999-9999" style="display:block;width:100%;box-sizing:border-box;padding:15px 16px;border-radius:10px;border:1px solid #344564;background:#050d1c;color:#f2f4f8;margin-bottom:22px;font-size:16px"><label style="display:block;color:#f2f4f8;font-size:14px;font-weight:700;margin-bottom:8px">Seu e-mail</label><input name="email" required type="email" autocomplete="email" placeholder="voce@exemplo.com" style="display:block;width:100%;box-sizing:border-box;padding:15px 16px;border-radius:10px;border:1px solid #344564;background:#050d1c;color:#f2f4f8;margin-bottom:22px;font-size:16px"><label style="display:block;color:#f2f4f8;font-size:14px;font-weight:700;margin-bottom:8px">O que você procura?</label><select name="interesse" style="display:block;width:100%;box-sizing:border-box;padding:15px 16px;border-radius:10px;border:1px solid #344564;background:#050d1c;color:#f2f4f8;margin-bottom:24px;font-size:16px"><option>Comprar um imóvel</option><option>Alugar um imóvel</option><option>Anunciar meu imóvel</option><option>Conhecer a imobiliária</option></select><input type="hidden" name="imovel" value=""><input type="hidden" name="mensagem" value=""><div id="err" role="alert" style="color:#ff9b9b;font-size:13px;margin:0 0 14px;text-align:center"></div><button type="submit" style="width:100%;padding:17px 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#f3cf7a,#e0b04f);color:#1a1405;font-size:17px;font-weight:800;cursor:pointer">Continuar para o WhatsApp</button><p style="font-size:12px;color:#78869e;text-align:center;margin:14px 0 0">Seus dados serão usados para dar continuidade ao atendimento.</p></form></div></div></div><script>const siteParams=new URLSearchParams(location.search);const SUPABASE_URL=siteParams.get('supabaseUrl')||'';const SUPABASE_KEY=siteParams.get('supabaseKey')||'';const tenantSlug=siteParams.get('slug')||'';const companyId=siteParams.get('companyId')||'';if(tenantSlug==='vsn-imoveis'){const tenantFavicon=document.createElement('link');tenantFavicon.rel='icon';tenantFavicon.type='image/png';tenantFavicon.href='/legacy-site/vsn-favicon.png';document.head.appendChild(tenantFavicon);}const tenantSettings={site_name:siteParams.get('tenantName')||'Imóveis',logo_url:siteParams.get('logoUrl')||'',primary_color:siteParams.get('primaryColor')||'',contact_name:siteParams.get('contactName')||'',email:siteParams.get('contactEmail')||'',phone:siteParams.get('contactPhone')||'',whatsapp:siteParams.get('whatsapp')||'',creci:siteParams.get('creci')||'',instagram:siteParams.get('instagramUrl')||'',facebook:siteParams.get('facebookUrl')||'',youtube:siteParams.get('youtubeUrl')||'',public_address:siteParams.get('publicAddress')||'',about_text:siteParams.get('aboutText')||'',site_photo_url:siteParams.get('sitePhotoUrl')||'',site_cover_url:siteParams.get('siteCoverUrl')||'',site_share_image_url:siteParams.get('siteShareImageUrl')||''};const siteCustomization=(()=>{try{return JSON.parse(siteParams.get('siteCustomization')||'{}')}catch{return {}}})();window.siteCustomization=siteCustomization;window.tenantSettings=tenantSettings;function renderTenantAbout(raw){const decode=document.createElement('textarea');let html=String(raw||'');for(let n=0;n<4&&/&lt;|&#0?60;|&#x0?3c;/i.test(html);n++){decode.innerHTML=html;html=decode.value;}const parsed=new DOMParser().parseFromString(html,'text/html');const fragment=document.createDocumentFragment();const allowed=new Set(['P','BR','B','STRONG','I','EM','U','UL','OL','LI','DIV','SPAN']);const blocked=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','LINK','META']);const copy=(src,dst)=>{Array.from(src.childNodes).forEach(n=>{if(n.nodeType===Node.TEXT_NODE){dst.appendChild(document.createTextNode(n.nodeValue||''));return;}if(n.nodeType!==Node.ELEMENT_NODE||blocked.has(n.tagName))return;if(!allowed.has(n.tagName)){copy(n,dst);return;}const el=document.createElement(n.tagName.toLowerCase());const style=n.getAttribute('style')||'';const safe=[];style.split(';').forEach(rule=>{const parts=rule.split(':');const k=(parts.shift()||'').trim().toLowerCase(),v=parts.join(':').trim();if(['color','text-align','font-size','font-weight','font-style','text-decoration','line-height'].includes(k)&&v&&!/[<>]|url|expression|javascript/i.test(v))safe.push(k+':'+v)});if(safe.length)el.setAttribute('style',safe.join(';'));dst.appendChild(el);copy(n,el);});};copy(parsed.body,fragment);return fragment;}
+(function(){const photo=document.getElementById('founderPhoto');const section=document.querySelector('.founder-inner');const url=String(tenantSettings.site_photo_url||'').trim();const companyName=String(tenantSettings.site_name||'Imobiliária').trim();const contactName=String(tenantSettings.contact_name||'').trim();const about=String(tenantSettings.about_text||'').trim();const eyebrow=document.getElementById('tenantAboutEyebrow');const title=document.getElementById('tenantAboutTitle');const description=document.getElementById('tenantAboutDescription');const nameEl=document.getElementById('tenantContactName');if(eyebrow)eyebrow.textContent='SOBRE '+companyName.toLocaleUpperCase('pt-BR');if(title)title.textContent=companyName;if(description){if(about)description.replaceChildren(renderTenantAbout(about));else description.textContent='Conheça '+companyName+' e conte com atendimento próximo e orientação em todas as etapas.';}if(nameEl&&contactName){nameEl.textContent=contactName;nameEl.hidden=false;}if(photo&&section&&/^https?:\/\//i.test(url)){photo.src=url;photo.style.display='block';}else{photo?.remove();section?.classList.add('founder-no-photo');}})();let allProperties=[];let allLaunches=[];const propertyCards=document.getElementById('propertyCards');const allPropertyCards=document.getElementById('allPropertyCards');function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2})}function iconBed(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V6M3 15h18v4M3 11h18a2 2 0 0 1 2 2v2M7 11V8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3"/></svg>'}function iconBath(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16"/><path d="M5 11V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1"/><path d="M4 11v2a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5v-2"/><path d="M7 18v2M17 18v2"/></svg>'}function iconCar(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.5-4.2A2 2 0 0 1 8.4 5.5h7.2a2 2 0 0 1 1.9 1.3L19 11l2 2v5h-2v-2H5v2H3v-5l2-2Z"/><path d="M5 11h14M6.5 13.5h.01M17.5 13.5h.01"/></svg>'}function iconArea(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6M4 4v6M20 4h-6M20 4v6M4 20h6M4 20v-6M20 20h-6M20 20v-6"/></svg>'}function cardImageError(img){const original=img.dataset.original||'';if(original&&img.src!==original){img.src=original;return}img.onerror=null;img.src='/hero-v12.jpg'}function escapeHtml(value){return String(value??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])).replace(/'/g,'&#39;');}
+function card(p){const photoRaw=(p.photo_thumbnails&&p.photo_thumbnails[0])||(p.photos&&p.photos[0])||'/hero-v12.jpg';const originalRaw=(p.photos&&p.photos[0])||'';const photo=/^https?:\/\//i.test(String(photoRaw))?String(photoRaw):'/hero-v12.jpg';const original=/^https?:\/\//i.test(String(originalRaw))?String(originalRaw):'';const safePhoto=escapeHtml(photo);const safeOriginal=escapeHtml(original);const sale=p.for_sale||p.transaction_type==='sale'||p.transaction_type==='both';const rent=p.for_rent||p.transaction_type==='rent'||p.transaction_type==='both';const badge=rent&&!sale?'LOCAÇÃO':'VENDA';const price=rent&&!sale?p.rent_price:p.price;return '<a class="card" href="'+propertyUrl(p)+'" target="_blank" rel="noopener" style="cursor:pointer;text-decoration:none;color:inherit"><div class="card-photo"><img src="'+safePhoto+'" data-original="'+safeOriginal+'" alt="Foto do imóvel em '+escapeHtml(p.neighborhood||p.city||'São Paulo')+'" loading="lazy" onerror="cardImageError(this)"><span class="badge '+(badge==='LOCAÇÃO'?'loc':'')+'">'+badge+'</span></div><div class="card-body"><div class="place">'+escapeHtml(p.neighborhood||p.city||'São Paulo')+'</div><div class="type">'+escapeHtml(p.property_type||'Imóvel')+'</div><div class="meta"><span class="meta-item">'+iconBed()+'<b>'+(p.bedrooms||0)+'</b></span><span class="meta-sep"></span><span class="meta-item">'+iconBath()+'<b>'+(p.bathrooms||0)+'</b></span><span class="meta-sep"></span><span class="meta-item">'+iconCar()+'<b>'+(p.parking||0)+'</b></span><span class="meta-sep"></span><span class="meta-item">'+iconArea()+'<b>'+(p.area?Number(p.area).toLocaleString('pt-BR')+' m²':'—')+'</b></span></div><div class="price-row"><div class="price">'+money(price)+(badge==='LOCAÇÃO'?'/mês':'')+'</div><span class="price-arrow">→</span></div></div></a>'}function seoSlugPart(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' e ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').replace(/-+/g,'-').slice(0,70).replace(/-+$/,'')}
+function propertySlug(p){
+  const condo=seoSlugPart(p.condominium_name||'');
+  const rua=seoSlugPart(p.address||'');
+  const dorms=Number(p.bedrooms||0);
+  const area=Number(p.area||0);
+  const type=(p.for_rent&&!p.for_sale)?'locacao':(p.for_sale&&!p.for_rent)?'venda':(p.transaction_type==='rent'?'locacao':p.transaction_type==='sale'?'venda':'imovel');
+  return [condo,rua,dorms?dorms+'-dorm':null,area?String(Math.round(area))+'m2':null,type].filter(Boolean).join('-');
+}
+function propertyUrl(p){return '/'+encodeURIComponent(tenantSlug)+'/imoveis/'+encodeURIComponent(p.id);}
+function openProperty(id){const p=allProperties.find(x=>x.id===decodeURIComponent(id));if(p)window.open(propertyUrl(p),'_blank','noopener');}
+const ALL_PROPERTIES_PAGE_SIZE=12;
+let allMatchingProperties=[];let allMixedCatalog=[];
+let allPropertiesPage=1;
+function renderProperties(list,target='propertyCards'){
+  const cards=document.getElementById(target);
+  if(!cards)return;
+  if(!Array.isArray(list)||!list.length){
+    cards.innerHTML='<div class="property-loading">Nenhum imóvel encontrado.</div>';
+    return;
+  }
+  cards.innerHTML=list.map(card).join('');
+}
+function renderLaunches(list,target){
+  const cards=document.getElementById(target);
+  if(!cards)return;
+  if(!Array.isArray(list)||!list.length){
+    cards.innerHTML='<div class="property-loading">Nenhum lançamento publicado no momento.</div>';
+    return;
+  }
+  const slugPart=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  cards.innerHTML=list.map(item=>{
+    const photo=Array.isArray(item.photos)&&String(item.photos[0]||'').indexOf('http')===0?item.photos[0]:'/hero-v12.jpg';
+    const name=escapeHtml(item.name||'Lançamento imobiliário');
+    const place=escapeHtml([item.neighborhood,item.city].filter(Boolean).join(' · ')||item.address||'');
+    const details=item.details&&typeof item.details==='object'?item.details:{};
+    const firstPlan=(Array.isArray(details.plans)?details.plans:[]).filter(plan=>plan&&plan.active!==false).sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0))[0]||{};
+    const rawType=details.unit_type||details.typology||details.property_type||item.property_type||'Apartamento';
+    const typeLabel=/residencial/i.test(String(rawType))?'Apartamento':rawType;
+    const type=escapeHtml(typeLabel);
+    const bedrooms=firstPlan.bedrooms??details.bedrooms??details.dormitories??item.bedrooms??0;
+    const bathrooms=firstPlan.bathrooms??details.bathrooms??details.baths??item.bathrooms??0;
+    const parking=firstPlan.parking??details.parking??details.garage??item.parking??0;
+    const area=firstPlan.area??details.area??details.private_area??item.area??0;
+    const planPrice=firstPlan.starting_price??details.starting_price;
+    const displayPrice=planPrice!==null&&planPrice!==undefined&&planPrice!==''?Number(planPrice):Number(item.price||0);
+    const price=displayPrice>0?money(displayPrice):'Consulte valores';
+    const delivery=item.delivery_date?'Entrega: '+new Date(item.delivery_date+'T12:00:00').toLocaleDateString('pt-BR'):'';
+    const code=String(item.code||item.details?.code||'').trim();
+    const friendly=[code,item.neighborhood,item.name].filter(Boolean).map(slugPart).filter(Boolean).join('-');
+    const tenantSlug=tenantSettings.slug||new URLSearchParams(location.search).get('slug')||'';
+    const href='/'+encodeURIComponent(tenantSlug)+'/lancamento/'+(friendly||encodeURIComponent(item.id))+'.html';
+    return '<a class="launch-card-link" href="'+escapeHtml(href)+'" target="_blank" rel="noopener noreferrer" aria-label="Ver lançamento '+name+'"><article class="card"><div class="card-photo"><img src="'+escapeHtml(photo)+'" alt="'+name+'" loading="lazy" onerror="this.onerror=null;this.src=&quot;/hero-v12.jpg&quot;"><span class="badge">LANÇAMENTO</span></div><div class="card-body"><div class="place">'+place+'</div><div class="type">'+type+'</div><div class="meta"><span class="meta-item">'+iconBed()+'<b>'+escapeHtml(bedrooms||'—')+'</b></span><span class="meta-sep"></span><span class="meta-item">'+iconBath()+'<b>'+escapeHtml(bathrooms||'—')+'</b></span><span class="meta-sep"></span><span class="meta-item">'+iconCar()+'<b>'+escapeHtml(parking||'—')+'</b></span><span class="meta-sep"></span><span class="meta-item">'+iconArea()+'<b>'+(area?Number(area).toLocaleString('pt-BR')+' m²':'—')+'</b></span></div><div class="price-row"><div class="price">'+price+'</div><span class="price-arrow">→</span></div>'+(delivery?'<small>'+delivery+'</small>':'')+'</div></article></a>';
+  }).join('');
+}
+function renderMixedCatalog(list,target){
+  const cards=document.getElementById(target);
+  if(!cards)return;
+  if(!Array.isArray(list)||!list.length){
+    cards.innerHTML='<div class="property-loading">Nenhum imóvel ou lançamento publicado no momento.</div>';
+    return;
+  }
+  const properties=list.filter(item=>!item.__isLaunch);
+  const launches=list.filter(item=>item.__isLaunch);
+  const propertyHtml=properties.map(card).join('');
+  let launchHtml='';
+  if(launches.length){
+    const holder=document.createElement('div');
+    holder.id='__mixedLaunchRender';
+    holder.style.display='none';
+    document.body.appendChild(holder);
+    renderLaunches(launches,'__mixedLaunchRender');
+    launchHtml=holder.innerHTML;
+    holder.remove();
+  }
+  cards.innerHTML=propertyHtml+launchHtml;
+}
+
+function renderAllMixedPage(){
+  const start=(allPropertiesPage-1)*ALL_PROPERTIES_PAGE_SIZE;
+  renderMixedCatalog(allMixedCatalog.slice(start,start+ALL_PROPERTIES_PAGE_SIZE),'allPropertyCards');
+  const pager=document.getElementById('allPropertiesPagination');if(!pager)return;
+  const pages=Math.ceil(allMixedCatalog.length/ALL_PROPERTIES_PAGE_SIZE);
+  if(pages<=1){pager.innerHTML='';return;}
+  let html='<button type="button" '+(allPropertiesPage===1?'disabled':'')+' data-page="'+(allPropertiesPage-1)+'">‹</button>';
+  for(let p=1;p<=pages;p++)html+='<button type="button" class="'+(p===allPropertiesPage?'active':'')+'" data-page="'+p+'">'+p+'</button>';
+  html+='<button type="button" '+(allPropertiesPage===pages?'disabled':'')+' data-page="'+(allPropertiesPage+1)+'">›</button><span>Página '+allPropertiesPage+' de '+pages+'</span>';
+  pager.innerHTML=html;
+  pager.querySelectorAll('button[data-page]').forEach(btn=>btn.addEventListener('click',()=>{const page=Number(btn.dataset.page);if(page<1||page>pages||page===allPropertiesPage)return;allPropertiesPage=page;renderAllMixedPage();document.getElementById('todos-imoveis')?.scrollIntoView({behavior:'smooth',block:'start'});}));
+}
+function renderAllPropertiesPage(){
+  const start=(allPropertiesPage-1)*ALL_PROPERTIES_PAGE_SIZE;
+  renderProperties(allMatchingProperties.slice(start,start+ALL_PROPERTIES_PAGE_SIZE),'allPropertyCards');
+  const pager=document.getElementById('allPropertiesPagination');
+  if(!pager)return;
+  const pages=Math.ceil(allMatchingProperties.length/ALL_PROPERTIES_PAGE_SIZE);
+  if(pages<=1){pager.innerHTML='';return;}
+  let html='<button type="button" '+(allPropertiesPage===1?'disabled':'')+' data-page="'+(allPropertiesPage-1)+'" aria-label="Página anterior">‹</button>';
+  for(let p=1;p<=pages;p++){
+    html+='<button type="button" class="'+(p===allPropertiesPage?'active':'')+'" data-page="'+p+'" aria-current="'+(p===allPropertiesPage?'page':'false')+'">'+p+'</button>';
+  }
+  html+='<button type="button" '+(allPropertiesPage===pages?'disabled':'')+' data-page="'+(allPropertiesPage+1)+'" aria-label="Próxima página">›</button><span>Página '+allPropertiesPage+' de '+pages+'</span>';
+  pager.innerHTML=html;
+  pager.querySelectorAll('button[data-page]').forEach(btn=>btn.addEventListener('click',()=>{
+    const page=Number(btn.dataset.page);
+    if(page<1||page>pages||page===allPropertiesPage)return;
+    allPropertiesPage=page;
+    renderAllPropertiesPage();
+    document.getElementById('todos-imoveis')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }));
+}
+function currentMode(){
+  const active=document.querySelector('.tab.active');
+  return active?active.textContent.trim():'Comprar';
+}
+function searchProperties(applyFilters=false){
+  const type=(document.getElementById('searchType')?.value||'').trim();
+  const city=(document.getElementById('searchCity')?.value||'').trim();
+  const neighborhood=(document.getElementById('searchNeighborhood')?.value||'').trim();
+  const priceRange=(document.getElementById('searchPrice')?.value||'').trim();
+  const mode=currentMode();
+  const isLaunch=mode==='Lançamentos';
+  const isAll=mode==='Imóveis';
+  const requestedLaunch=new URLSearchParams(window.location.search).get('launch');
+  const normalize=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+  const saleMatch=p=>p.for_sale===true||p.transaction_type==='sale'||p.transaction_type==='both';
+  const rentMatch=p=>p.for_rent===true||p.transaction_type==='rent'||p.transaction_type==='both';
+
+  let list=isLaunch?allLaunches.map(item=>({...item,__isLaunch:true})):allProperties.slice();
+  if(isAll)list=allProperties.slice().concat(allLaunches.map(item=>({...item,__isLaunch:true})));
+  if(isLaunch&&requestedLaunch)list=list.filter(item=>String(item.id)===requestedLaunch);
+
+  if(!isLaunch){
+    if(mode==='Comprar')list=list.filter(saleMatch);
+    if(mode==='Alugar')list=list.filter(rentMatch);
+  }
+
+  if(applyFilters&&type)list=list.filter(p=>normalize(p.property_type)===normalize(type));
+  if(applyFilters&&city){
+    const selectedCity=normalize(city);
+    list=list.filter(p=>{
+      const propertyCity=normalize(p.city);
+      return propertyCity===selectedCity||propertyCity.startsWith(selectedCity+' ')||propertyCity.startsWith(selectedCity+'-')||propertyCity.startsWith(selectedCity+'/');
+    });
+  }
+  if(applyFilters&&neighborhood)list=list.filter(p=>normalize(p.neighborhood)===normalize(neighborhood));
+  if(applyFilters&&priceRange&&!isLaunch){
+    list=list.filter(p=>{
+      const value=Number((mode==='Alugar'?p.rent_price:p.price)||0);
+      if(mode==='Alugar'){
+        if(priceRange==='rent-0-2000')return value>0&&value<=2000;
+        if(priceRange==='rent-2000-5000')return value>2000&&value<=5000;
+        if(priceRange==='rent-5000-10000')return value>5000&&value<=10000;
+        if(priceRange==='rent-10000+')return value>10000;
+      }else{
+        if(priceRange==='0-500000')return value>0&&value<=500000;
+        if(priceRange==='500000-1000000')return value>500000&&value<=1000000;
+        if(priceRange==='1000000+')return value>1000000;
+      }
+      return true;
+    });
+  }
+
+  const featuredTitle=document.querySelector('#comprar .featured-head h2');
+  const allTitle=document.querySelector('#todos-imoveis .featured-head h2');
+  allPropertiesPage=1;
+
+  if(isLaunch){
+    if(featuredTitle)featuredTitle.textContent='Lançamentos em destaque';
+    if(allTitle)allTitle.textContent='Todos os lançamentos';
+    renderLaunches(list.slice(0,3),'propertyCards');
+    renderLaunches(list.slice(0,ALL_PROPERTIES_PAGE_SIZE),'allPropertyCards');
+    const pager=document.getElementById('allPropertiesPagination');if(pager)pager.innerHTML='';
+    return;
+  }
+
+  if(isAll){
+    if(featuredTitle)featuredTitle.textContent='Destaques por categoria';
+    if(allTitle)allTitle.textContent='Todos os imóveis';
+    const propertyItems=list.filter(item=>!item.__isLaunch);
+    const launchItems=list.filter(item=>item.__isLaunch);
+    const highlighted=[
+      ...propertyItems.filter(p=>saleMatch(p)&&p.featured===true).slice(0,2).map(p=>({...p,__category:'Comprar'})),
+      ...propertyItems.filter(p=>rentMatch(p)&&p.featured===true).slice(0,2).map(p=>({...p,__category:'Alugar'})),
+      ...launchItems.filter(p=>p.featured===true||p.is_featured===true||p.details?.featured===true||p.details?.is_featured===true).slice(0,2).map(p=>({...p,__category:'Lançamentos'}))
+    ];
+    renderMixedCatalog(highlighted,'propertyCards');
+    allMixedCatalog=[];
+    for(let i=0;i<Math.max(propertyItems.length,launchItems.length);i++){
+      if(propertyItems[i])allMixedCatalog.push(propertyItems[i]);
+      if(launchItems[i])allMixedCatalog.push(launchItems[i]);
+    }
+    allPropertiesPage=1;
+    renderAllMixedPage();
+    return;
+  }
+
+  if(featuredTitle)featuredTitle.textContent='Imóveis em destaque';
+  if(allTitle)allTitle.textContent='Todos os imóveis';
+  renderProperties(list.filter(p=>p.featured===true),'propertyCards');
+  allMatchingProperties=list;
+  renderAllPropertiesPage();
+}
+function populateNeighborhoods(){
+  const neighborhoodEl=document.getElementById('searchNeighborhood');
+  if(!neighborhoodEl)return;
+  const values=[...new Set(allProperties.map(p=>p.neighborhood).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  neighborhoodEl.innerHTML='<option value="">Todos</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+}
+function updatePriceOptions(mode){
+  const select=document.getElementById('searchPrice');
+  const label=document.getElementById('searchPriceLabel');
+  if(!select)return;
+  const rent=mode==='Alugar';
+  if(label)label.textContent=rent?'Faixa de aluguel':'Faixa de preço';
+  select.innerHTML=rent
+    ? '<option value="">Todos</option><option value="rent-0-2000">Até R$ 2 mil/mês</option><option value="rent-2000-5000">R$ 2 mil a R$ 5 mil/mês</option><option value="rent-5000-10000">R$ 5 mil a R$ 10 mil/mês</option><option value="rent-10000+">Acima de R$ 10 mil/mês</option>'
+    : '<option value="">Todos</option><option value="0-500000">Até R$ 500 mil</option><option value="500000-1000000">R$ 500 mil – R$ 1 milhão</option><option value="1000000+">Acima de R$ 1 milhão</option>';
+}
+document.getElementById('searchPropertiesBtn')?.addEventListener('click',()=>searchProperties(true));
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  updatePriceOptions(currentMode());
+  searchProperties(false);
+}));
+async function loadProperties(){
+  try{
+    if(!SUPABASE_URL||!SUPABASE_KEY||!companyId)throw new Error('Configuração pública incompleta.');
+    const columns='id,code,title,transaction_type,property_type,price,rent_price,area,bedrooms,bathrooms,parking,neighborhood,city,address,condominium_name,photos,photo_thumbnails,for_sale,for_rent,published,featured';
+    const url=SUPABASE_URL+'/rest/v1/properties?select='+columns+'&company_id=eq.'+encodeURIComponent(companyId)+'&published=eq.true&order=created_at.desc';
+    const launchUrl=SUPABASE_URL+'/rest/v1/crm_launches?select=*&company_id=eq.'+encodeURIComponent(companyId)+'&published=eq.true&order=created_at.desc';
+    const headers={apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,Accept:'application/json'};
+    const [propertyResponse,launchResponse]=await Promise.all([fetch(url,{headers}),fetch(launchUrl,{headers})]);
+    if(!propertyResponse.ok)throw new Error('Supabase imóveis HTTP '+propertyResponse.status);
+    const [propertyData,launchData]=await Promise.all([propertyResponse.json(),launchResponse.ok?launchResponse.json():Promise.resolve([])]);
+    allProperties=Array.isArray(propertyData)?propertyData:[];
+    allLaunches=Array.isArray(launchData)?launchData:[];
+    if(!launchResponse.ok)console.warn('Não foi possível carregar lançamentos publicados:',launchResponse.status);
+    populateNeighborhoods();
+    searchProperties(false);
+  }catch(e){
+    console.error('Erro ao carregar imóveis:',e);
+    propertyCards.innerHTML='<div class="property-loading">Não foi possível carregar os imóveis agora.</div>';
+  }
+}
+if(new URLSearchParams(window.location.search).get('view')==='launches'){const launchTab=[...document.querySelectorAll('.tab')].find(t=>t.textContent.trim()==='Lançamentos');if(launchTab)launchTab.click();}
+propertyCards.innerHTML=['Apartamento em Pinheiros','Apartamento em Moema','Apartamento no Morumbi','Casa em condomínio'].map((name,i)=>'<article class="card"><div class="card-photo"><img src="/hero-v12.jpg" alt=""></div><div class="card-body"><span class="badge">'+(i===2?'LOCAÇÃO':'VENDA')+'</span><div class="place">'+name+'</div><div class="type">Imóvel demonstrativo</div><div class="meta">'+['2 quartos · 1 vaga · 68 m²','3 quartos · 2 vagas · 92 m²','2 quartos · 1 vaga · 75 m²','3 quartos · 2 vagas · 140 m²'][i]+'</div><div class="price-row"><div class="price">'+['R$ 650.000','R$ 890.000','R$ 3.200/mês','R$ 1.250.000'][i]+'</div></div></div></article>').join('');const all=document.getElementById('allPropertyCards');if(all)all.innerHTML=propertyCards.innerHTML;</script><script>const modal=document.getElementById('modal'),form=document.getElementById('leadForm'),err=document.getElementById('err');function openModal(){const brand=document.getElementById('tenantLeadBrand');if(brand)brand.textContent=tenantSettings.site_name||'IMÓVEIS';modal.classList.add('open');document.body.style.overflow='hidden'}function closeModal(){modal.classList.remove('open');document.body.style.overflow=''}document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active')}));form.addEventListener('submit',async e=>{e.preventDefault();const waWindow=window.open('about:blank','_blank');const b=form.querySelector('button[type=submit]');b.disabled=true;b.textContent='Registrando seus dados...';err.textContent='';try{const fields=Object.fromEntries(new FormData(form));fields.mensagem=String(fields.mensagem||'').trim()||('Interesse informado pelo visitante: '+String(fields.interesse||'Contato pelo site')+'. Solicita continuidade do atendimento pelo WhatsApp.');const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/register_public_crm_lead',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:tenantSlug,p_name:fields.nome,p_email:fields.email,p_phone:fields.whatsapp,p_interest:fields.interesse,p_property:fields.imovel,p_message:fields.mensagem})});const result=await r.json().catch(()=>null);if(!r.ok)throw Error(result?.message||'Não foi possível registrar seu contato. Tente novamente.');const digits=String(tenantSettings.whatsapp||tenantSettings.phone||'').replace(/\D/g,'');const destination=digits?(digits.startsWith('55')?digits:'55'+digits):'';if(!destination)throw Error('Esta imobiliária ainda não cadastrou um WhatsApp para atendimento.');const message='Olá! Acabei de enviar uma solicitação pelo site e gostaria de continuar o atendimento sobre: '+fields.interesse+'. Pode me ajudar?';const whatsappUrl='https://wa.me/'+destination+'?text='+encodeURIComponent(message);form.reset();closeModal();if(waWindow){waWindow.location.href=whatsappUrl;window.location.reload();}else{throw Error('O navegador bloqueou a nova aba. Permita pop-ups para abrir o WhatsApp.')}}catch(x){if(waWindow&&!waWindow.closed)waWindow.close();err.textContent=x.message}finally{b.disabled=false;b.textContent='Continuar para o WhatsApp'}});</script><script id="site-settings-footer-script">
+async function loadSiteSettings(){
+  try{
+    const s=tenantSettings;
+    if(!s)return;
+    document.querySelectorAll('a[href="/"]').forEach(a=>a.setAttribute('href','/'+encodeURIComponent(tenantSlug)));
+    document.querySelectorAll('a[href="/admin/painel-login.html"]').forEach(a=>a.setAttribute('href','/'+encodeURIComponent(tenantSlug)+'/admin/painel-login.html'));
+    if(s.primary_color)document.documentElement.style.setProperty('--gold',s.primary_color);
+    const name=s.site_name||'VSN Imóveis'; const parts=name.trim().split(/\s+/); const main=parts.shift()||name; const sub=parts.join(' ')||'IMÓVEIS'; const brand=document.getElementById('siteBrandName'); const brandSub=document.getElementById('siteBrandSub'); if(brand)brand.textContent=main; if(brandSub)brandSub.textContent=sub; const brandLink=document.getElementById('siteBrand'); if(brandLink)brandLink.setAttribute('aria-label',name); const footerText=document.getElementById('siteFooterLogoText'); const footerSub=document.getElementById('siteFooterLogoSmall'); if(footerText)footerText.textContent=main; if(footerSub)footerSub.textContent=sub; const footerLogo=document.getElementById('siteFooterLogo'); if(footerLogo)footerLogo.setAttribute('aria-label',name); 
+    document.title=document.title.replace(/^VSN Imóveis/,name);const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.href=location.origin+'/'+encodeURIComponent(tenantSlug);const ogUrl=document.querySelector('meta[property="og:url"]');if(ogUrl)ogUrl.setAttribute('content',location.origin+'/'+encodeURIComponent(tenantSlug));const ogTitle=document.querySelector('meta[property="og:title"]');if(ogTitle)ogTitle.setAttribute('content',name+' | Imóveis selecionados');const description=document.querySelector('meta[name="description"]');if(description)description.setAttribute('content',s.about_text||'Encontre imóveis selecionados por '+name+'.');const ogDescription=document.querySelector('meta[property="og:description"]');if(ogDescription)ogDescription.setAttribute('content',s.about_text||'Conheça os imóveis de '+name+'.');
+    const logo=document.getElementById('siteFooterLogo'), logoImg=document.getElementById('siteFooterLogoImg');
+    if(s.logo_url&&logo&&logoImg){logo.classList.add('has-image');logoImg.src=s.logo_url;logoImg.alt=name;} const sitePhoto=document.querySelector('.founder-photo'); if(sitePhoto&&s.site_photo_url){sitePhoto.src=s.site_photo_url; sitePhoto.alt=name;} const shareMeta=document.querySelector('meta[property="og:image"]'); if(shareMeta)shareMeta.setAttribute('content',s.site_share_image_url||s.logo_url||location.origin+'/hero-v12.jpg'); const twitterMeta=document.querySelector('meta[name="twitter:image"]'); if(twitterMeta)twitterMeta.setAttribute('content',s.site_share_image_url||s.logo_url||location.origin+'/hero-v12.jpg'); const hero=document.querySelector('.hero'); if(hero&&s.site_cover_url){hero.style.setProperty('--site-hero-image',"url('"+String(s.site_cover_url).replace(/'/g,"\\'")+"')")}
+    const aboutTitle=document.getElementById('siteAboutTitle');
+    const aboutDescription=document.getElementById('siteAboutDescription');
+    const aboutCta=document.getElementById('siteAboutCta');
+    const aboutEyebrow=document.getElementById('siteAboutEyebrow');
+    const firstContactName=String(s.contact_name||'').trim().split(/\\s+/)[0];
+    if(aboutTitle)aboutTitle.textContent=firstContactName?'Atendimento imobiliário com '+firstContactName:'Atendimento imobiliário personalizado';
+    if(aboutDescription){const raw=String(s.about_text||'').trim();if(raw){const safeTags=new Set(['P','BR','B','STRONG','I','EM','U','UL','OL','LI','DIV','SPAN']);const decodeText=document.createElement('textarea');decodeText.innerHTML=raw;let html=decodeText.value;for(let pass=0;pass<3&&/&lt;|&#0?60;|&#x0?3c;/i.test(html);pass++){decodeText.innerHTML=html;html=decodeText.value;}const parsed=new DOMParser().parseFromString(html,'text/html');const out=document.createElement('div');const copy=(src,dst)=>{src.childNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE){dst.appendChild(document.createTextNode(n.nodeValue||''));return;}if(n.nodeType!==Node.ELEMENT_NODE)return;if(!safeTags.has(n.tagName)){copy(n,dst);return;}const el=document.createElement(n.tagName.toLowerCase());const style=n.getAttribute('style')||'';const keep=[];style.split(';').forEach(rule=>{const parts=rule.split(':');const key=(parts.shift()||'').trim().toLowerCase(),val=parts.join(':').trim();if(['color','text-align','font-size','font-weight','font-style','text-decoration','line-height'].includes(key)&&val&&!/[<>]|url|expression|javascript/i.test(val))keep.push(key+':'+val)});if(keep.length)el.setAttribute('style',keep.join(';'));dst.appendChild(el);copy(n,el);});};copy(parsed.body,out);aboutDescription.replaceChildren(...out.childNodes);aboutDescription.style.whiteSpace='normal';}else aboutDescription.textContent='Encontre seu próximo imóvel com '+(s.site_name||'nossa equipe')+', com atendimento próximo e orientação em todas as etapas.';}
+    if(aboutCta)aboutCta.textContent=firstContactName?'Fale com '+firstContactName+' →':'Fale conosco →';
+    if(aboutEyebrow)aboutEyebrow.textContent=s.site_name||'SEU PRÓXIMO IMÓVEL COMEÇA AQUI';
+    const phoneNumber=String(s.whatsapp||s.phone||'').trim();
+    const digits=phoneNumber.replace(/\D/g,'');
+    const waUrl=digits?(digits.startsWith('55')?'https://wa.me/'+digits:'https://wa.me/55'+digits):'';
+    const phone=document.getElementById('siteFooterPhone');
+    if(phone)phone.textContent=phoneNumber;
+    ['siteFooterWhatsApp','siteHeaderWhatsApp','siteFloatingWhatsApp'].forEach(id=>{const link=document.getElementById(id);if(!link)return;if(waUrl){link.hidden=false;link.style.display='';if(id==='siteFloatingWhatsApp'){link.href='#';link.removeAttribute('target');link.addEventListener('click',event=>{event.preventDefault();openModal()});}else{link.href=waUrl;link.target='_blank';}}else{link.removeAttribute('href');link.hidden=true;link.style.display='none';}});
+    const email=document.getElementById('siteFooterEmail'), emailLink=document.getElementById('siteFooterEmailLink');
+    if(email)email.textContent=s.email||'';
+    if(emailLink&&s.email)emailLink.href='mailto:'+s.email;
+    [['siteInstagram',s.instagram],['siteFacebook',s.facebook],['siteYoutube',s.youtube]].forEach(([id,url])=>{const el=document.getElementById(id);if(!el)return;if(url){el.href=url}else{el.classList.add('disabled')}});
+  }catch(e){console.warn('Não foi possível carregar o perfil do site.',e)}
+}
+loadSiteSettings();
+(function initTenantAuthHeader(){
+  if(window.__versusTenantAuthHeaderInitialized)return;
+  if(!SUPABASE_URL||!SUPABASE_KEY)return;
+  if(!window.supabase?.createClient){
+    if(window.__versusTenantAuthLoading)return;
+    window.__versusTenantAuthLoading=true;
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    script.async=true;
+    script.onload=()=>{window.__versusTenantAuthLoading=false;initTenantAuthHeader()};
+    script.onerror=()=>{window.__versusTenantAuthLoading=false;console.warn('Autenticação do cabeçalho indisponível; o restante do site continua funcionando.')};
+    document.head.appendChild(script);
+    return;
+  }
+  window.__versusTenantAuthHeaderInitialized=true;
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const host=document.querySelector('.actions');
+  const login=document.getElementById('siteLoginButton');
+  if(!host||!login)return;
+  const css=document.createElement('style');
+  css.textContent='.site-auth-controls{display:flex;align-items:center;gap:12px;color:#fff;font-family:inherit}.site-auth-profile{display:inline-flex;align-items:center;gap:9px;padding:7px 13px;border:0;border-radius:28px;background:#fff;color:#10283a;font:600 13px Manrope,Arial,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}.site-auth-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#f5ead7;display:grid;place-items:center;font-weight:800;color:#10283a}.site-auth-bell,.site-auth-logout{height:42px;min-width:44px;padding:0 13px;border:1px solid #385064;border-radius:12px;background:transparent;color:#fff;font-size:20px;cursor:pointer}.site-auth-logout{font-size:13px;font-weight:700}.site-auth-bell{border-radius:50%;width:48px;padding:0}.site-auth-controls a{text-decoration:none}@media(max-width:650px){.site-auth-controls{gap:6px}.site-auth-profile{padding:5px}.site-auth-avatar{width:31px;height:31px}.site-auth-logout{padding:0 9px;min-width:auto}}';
+  document.head.appendChild(css);
+  const esc=v=>String(v||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  let renderVersion=0;
+  async function render(session){
+    const version=++renderVersion;
+    if(!session?.user){
+      document.querySelectorAll('.site-auth-controls').forEach(node=>node.remove());
+      login.hidden=false;
+      return;
+    }
+    // A sessão do navegador pode pertencer a outra empresa (por exemplo,
+    // o administrador da plataforma). Só exiba o usuário no site público se
+    // ele tiver vínculo ativo com o tenant que está sendo visitado.
+    let membership=null;
+    try{
+      const result=await client.from('crm_memberships')
+        .select('role')
+        .eq('company_id',companyId)
+        .eq('user_id',session.user.id)
+        .maybeSingle();
+      membership=result.data||null;
+    }catch(_){}
+    if(version!==renderVersion)return;
+    if(!membership){
+      document.querySelectorAll('.site-auth-controls').forEach(node=>node.remove());
+      login.hidden=false;
+      return;
+    }
+    login.hidden=true;
+    let profile={};
+    try{const result=await client.from('profiles').select('role,full_name,avatar_url').eq('id',session.user.id).maybeSingle();profile=result.data||{};}catch(_){}
+    if(version!==renderVersion)return;
+    const display=profile.full_name||session.user.user_metadata?.full_name||session.user.email?.split('@')[0]||'Minha conta';
+    const firstName=display.trim().split(/\s+/)[0]||'Minha conta';
+    const photo=profile.avatar_url?'<img class="site-auth-avatar" src="'+esc(profile.avatar_url)+'" alt="">':'<span class="site-auth-avatar">'+esc(firstName.charAt(0).toUpperCase())+'</span>';
+    const group=document.createElement('div');group.className='site-auth-controls';
+    const profileLink=document.createElement('a');profileLink.className='site-auth-profile';profileLink.href='/'+encodeURIComponent(tenantSlug)+'/admin';profileLink.setAttribute('aria-label','Abrir painel administrativo');profileLink.innerHTML=photo+'<span>'+esc(firstName)+'</span>';
+    const bell=document.createElement('button');bell.type='button';bell.className='site-auth-bell';bell.setAttribute('aria-label','Notificações');bell.title='Notificações';bell.textContent='🔔';
+    bell.addEventListener('click',()=>{window.location.href='/'+encodeURIComponent(tenantSlug)+'/admin/solicitacoes-proprietario.html';});
+    const logout=document.createElement('button');logout.type='button';logout.className='site-auth-logout';logout.textContent='Sair';
+    logout.addEventListener('click',async()=>{logout.disabled=true;logout.textContent='Saindo...';const result=await client.auth.signOut();if(result.error){logout.disabled=false;logout.textContent='Sair';alert('Não foi possível sair: '+result.error.message);return;}});
+    group.append(profileLink,bell,logout);
+    if(!host.isConnected)return;
+    const current=host.querySelector('.site-auth-controls');
+    if(current)current.replaceWith(group);
+    else host.appendChild(group);
+  }
+  client.auth.getSession().then(({data})=>render(data?.session||null)).catch(()=>{});
+  client.auth.onAuthStateChange((_event,session)=>{void render(session||null);});
+})();
+</script><div class="access-overlay" id="accessModal" role="dialog" aria-modal="true" aria-labelledby="accessTitle" onclick="if(event.target===this)closeAccessModal()"><div class="access-box"><button class="access-close" type="button" aria-label="Fechar" onclick="closeAccessModal()">×</button><h2 id="accessTitle">Acessar minha conta</h2><p>Escolha como deseja acessar sua conta.</p><div class="access-options"><button type="button" onclick="window.top.location.href='/' + encodeURIComponent(tenantSlug) + '/admin/painel-login.html?force_login=1'">Sou corretor</button><button type="button" class="secondary" onclick="window.location.href='/' + encodeURIComponent(tenantSlug) + '/proprietario.html'">Sou proprietário</button></div></div></div><script>function openAccessModal(){const modal=document.getElementById("accessModal");if(modal){modal.classList.add("open");document.body.style.overflow="hidden"}}function closeAccessModal(){const modal=document.getElementById("accessModal");if(modal){modal.classList.remove("open");document.body.style.overflow=""}}</script><script id="phone-mask-br">(function(){function fmt(v){var d=String(v||"").replace(/\D/g,"").slice(0,11);if(d.length<=2)return d;if(d.length<=6)return "("+d.slice(0,2)+") "+d.slice(2);if(d.length<=10)return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7)}var els=document.querySelectorAll('input[type="tel"],input[name="whatsapp"]');els.forEach(function(el){el.setAttribute("inputmode","numeric");el.setAttribute("maxlength","16");el.addEventListener("input",function(){el.value=fmt(el.value)});el.addEventListener("paste",function(){setTimeout(function(){el.value=fmt(el.value)},0)});});var f=document.getElementById("leadForm");if(f)f.addEventListener("submit",function(){var el=f.querySelector('input[name="whatsapp"]');if(el)el.value=el.value.replace(/\\D/g,"")});})();</script><script id="versus-preview-bridge">(function(){const fontMap={modern:['Manrope','Montserrat'],classic:['Roboto','Playfair Display'],editorial:['Manrope','Merriweather'],minimal:['Inter','Inter']};function apply(s){if(!s)return;const c=s.colors||s.theme_colors||{};const root=document.documentElement;const set=(k,v)=>{if(/^#[0-9a-f]{6}$/i.test(String(v||'')))root.style.setProperty(k,v)};set('--navy',c.primary);set('--gold',c.accent);set('--line',c.surface);document.body.style.background=c.background||'#fff';document.body.style.color=c.text||'#0b2940';document.querySelectorAll('.card,.search,.service,.modal-box').forEach(e=>{if(c.surface)e.style.background=c.surface});document.querySelectorAll('.header,.stats').forEach(e=>{if(c.primary)e.style.background=c.primary});const f=fontMap[s.font||s.font_style]||fontMap.modern;document.body.style.fontFamily=f[0]+',Arial,sans-serif';document.querySelectorAll('h1,h2,h3').forEach(e=>e.style.fontFamily=f[1]+',serif');const t=s.texts||s.site_texts||{};const put=(id,v)=>{const e=document.getElementById(id);if(e&&v)e.textContent=v};put('tenantAboutEyebrow',t.eyebrow);put('heroTitle',t.title||t.hero_title);put('heroHighlight',t.highlight||t.hero_highlight);put('heroDescription',t.description||t.hero_description);put('siteAboutCta',t.cta||t.note_title)}window.addEventListener('message',e=>{if(e.data?.type==='versus-site-preview')apply(e.data.settings)});window.addEventListener('DOMContentLoaded',()=>{if(parent!==window)parent.postMessage({type:'versus-preview-ready'},'*')})})();</script></body></html>
+
+<!-- Disparo de nova publicação automática pela Vercel. -->
