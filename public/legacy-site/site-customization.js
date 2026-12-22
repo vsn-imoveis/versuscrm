@@ -24,6 +24,12 @@ function rgb(hex){const v=String(hex||'#000000').replace('#','');if(!/^[0-9a-f]{
 function apply(s){if(!s)return;const p=P[s.theme_palette]||P['navy-gold'];const f=F[s.font_style]||F.modern;const style=document.documentElement.style;
 const vars={'--navy':p.navy,'--navy-dark':p.navyDark||p.navy,'--navy-deep':p.navyDeep||p.navyDark||p.navy,'--navy-rgb':rgb(p.navy),'--gold':p.gold,'--gold-light':p.goldLight||p.gold,'--text':p.text,'--text-rgb':rgb(p.text),'--site-surface':p.surface||p.light,'--site-background':p.light,'--site-footer':p.footer||p.navyDark||p.navy,'--site-overlay-opacity':String(p.overlayOpacity??0.72),'--font-body':f.body,'--font-heading':f.heading};
 Object.entries(vars).forEach(([k,v])=>style.setProperty(k,v));
+const custom=s.colors||{};
+const customVars={primary:'--navy',secondary:'--navy-dark',accent:'--gold',background:'--site-background',surface:'--site-surface',text:'--text'};
+Object.entries(customVars).forEach(([key,variable])=>{if(/^#[0-9a-f]{6}$/i.test(String(custom[key]||'')))style.setProperty(variable,custom[key]);});
+if(custom.accent&&/^#[0-9a-f]{6}$/i.test(custom.accent))style.setProperty('--gold-light',custom.accent);
+if(custom.primary&&/^#[0-9a-f]{6}$/i.test(custom.primary))style.setProperty('--navy-rgb',rgb(custom.primary));
+if(custom.text&&/^#[0-9a-f]{6}$/i.test(custom.text))style.setProperty('--text-rgb',rgb(custom.text));
 document.documentElement.classList.add('site-theme-ready');
 const bannerPaletteStyleId='siteBannerNoGradient';
 let bannerPaletteStyle=document.getElementById(bannerPaletteStyleId);
