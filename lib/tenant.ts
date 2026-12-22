@@ -41,6 +41,7 @@ export async function getPublicTenant(slug: string) {
     instagram_url: string | null; facebook_url: string | null; youtube_url: string | null;
     public_address: string | null; about_text: string | null;
     site_photo_url: string | null; site_cover_url: string | null; site_share_image_url: string | null;
+    site_customization: Record<string, unknown> | null;
   };
 }
 

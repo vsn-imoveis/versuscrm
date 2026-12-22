@@ -28,6 +28,7 @@ const allowedScreens = new Set([
   "lancamentos.html",
   "listar-lancamentos.html",
   "perfil-site.html",
+  "personalizacao-site.html",
   "proprietario.html",
   "proprietario-acesso.html",
   "solicitacoes-proprietario.html",
