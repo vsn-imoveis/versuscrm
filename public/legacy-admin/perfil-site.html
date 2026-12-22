@@ -154,7 +154,7 @@ const fonts=[
 ];
 let selectedPalette='navy-gold',selectedFont='modern';
 function paletteMarkup(p){return '<label class="theme-option"><input type="radio" name="themePalette" value="'+p.id+'"><span class="theme-option-body"><strong>'+p.name+'</strong><span class="swatches">'+p.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><small>Primária · destaque · fundo</small></span></label>'}
-function fontMarkup(f){return '<label class="font-option"><input type="radio" name="fontStyle" value="'+f.id+'"><span class="font-option-body"><strong>'+f.name+'</strong><span class="font-sample" style="font-family:'+f.sample+',serif">Seu próximo imóvel</span><small>'+f.description+'</small></span></label>'}
+function fontMarkup(f){return '<label class="font-option"><input type="radio" name="fontStyle" value="'+f.id+'"><span class="font-option-body"><strong>'+f.name+'</strong><span class="font-sample" style="font-family:\''+f.sample+'\',serif">Seu próximo imóvel</span><small>'+f.description+'</small></span></label>'}
 function render(){
 $('tenantThemeGrid').innerHTML=palettes.map(p=>paletteMarkup(p)).join('');
 $('tenantFontGrid').innerHTML=fonts.map(f=>fontMarkup(f)).join('');
