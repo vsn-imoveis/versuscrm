@@ -158,6 +158,7 @@ function activateSiteTab(name){
     button.setAttribute('aria-selected',String(active));
     button.setAttribute('tabindex',active?'0':'-1');
   });
+  if(visual&&$('siteLiveFrame')){$('siteLiveFrame').src=previewUrl();$('siteLiveFrame').addEventListener('load',()=>setTimeout(sendPreview,350),{once:true})}
 }
 tabButtons.forEach(button=>button.addEventListener('click',()=>{
   activateSiteTab(button.dataset.tab);
