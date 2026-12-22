@@ -31,7 +31,7 @@
      <button type="button" class="visual-subtab" data-visual-tab="personalize">Personalizar</button>
      <button type="button" class="visual-subtab" data-visual-tab="texts">Textos</button>
     </div>
-    <div class="visual-subpanel" id="visualPalettes"><label>Paleta de cores</label><div class="theme-grid" id="tenantThemeGrid"></div></div>
+    <div class="visual-subpanel" id="visualPalettes"><label>Identidade padrão e referências de construtoras de alto padrão</label><p class="appearance-intro">Paletas inspiradas nas identidades visuais utilizadas como referência no configurador da VSN.</p><div class="theme-grid" id="tenantThemeGrid"></div></div>
     <div class="visual-subpanel" id="visualPersonalize" hidden><label>Estilo das letras</label><div class="font-grid" id="tenantFontGrid"></div></div>
     <div class="visual-subpanel" id="visualTexts" hidden>
      <p class="appearance-intro">Edite os textos do banner e acompanhe o resultado na visualização ao lado.</p>
@@ -178,11 +178,15 @@ tabButtons.forEach(button=>button.addEventListener('click',()=>{
 activateSiteTab('profile');
 document.querySelectorAll('.visual-subtab').forEach(button=>button.addEventListener('click',()=>{const tab=button.dataset.visualTab;document.querySelectorAll('.visual-subtab').forEach(b=>b.classList.toggle('active',b===button));[['palettes','visualPalettes'],['personalize','visualPersonalize'],['texts','visualTexts']].forEach(([key,id])=>{const panel=document.getElementById(id);if(panel)panel.hidden=key!==tab})}));
 const palettes=[
-{id:'navy-gold',name:'Marinho & Champagne',colors:['#071F2D','#D6B36A','#F7F5F0']},
-{id:'green-bronze',name:'Verde & Bronze',colors:['#123B35','#B58A55','#F6F3EB']},
-{id:'graphite-copper',name:'Grafite & Cobre',colors:['#282B2D','#B8754D','#F3EEE8']},
-{id:'slate-terracotta',name:'Azul & Terracota',colors:['#344B5E','#B96E52','#FAF6F0']},
-{id:'burgundy-gold',name:'Bordô & Ouro',colors:['#4A2636','#C6A15B','#F5F0E8']}
+{id:'navy-gold',name:'Padrão VSN',description:'Marinho e champagne · identidade original',colors:['#071F2D','#D6B36A','#F7F5F0']},
+{id:'cyrela',name:'Cyrela',description:'Preto, branco e cinza · textos brancos em áreas escuras',colors:['#000000','#777777','#FFFFFF'],hex:'#000000 · #777777'},
+{id:'eztec',name:'EZTEC',description:'Cereja e cacau · aproximação visual, não oficial',colors:['#D01239','#5C2D0A','#F3F3F3'],hex:'#D01239 · #5C2D0A'},
+{id:'tegra',name:'Tegra',description:'Amarelo fuel, preto e alabaster · cores verificadas',colors:['#000000','#EBB92D','#F9F9F9'],hex:'#000000 · #EBB92D'},
+{id:'even',name:'Even',description:'Vermelho, greenery e terracota · referência técnica',colors:['#E70000','#97470F','#F6F6F6'],hex:'#E70000 · #97470F'},
+{id:'lavvi',name:'Lavvi',description:'Editorial neutro · identidade cromática não confirmada',colors:['#24364A','#B49A6A','#F8F6F1'],hex:'#24364A · #B49A6A'},
+{id:'lindenberg',name:'Adolpho Lindenberg',description:'Chumbo, bronze e linho · aproximação',colors:['#393735','#A9875C','#F4F0E8'],hex:'#393735 · #A9875C'},
+{id:'mitre',name:'Mitre Realty',description:'Preto, cinza e tons naturais · aproximação',colors:['#1A1A1A','#8A8177','#F5F3EF'],hex:'#1A1A1A · #8A8177'},
+{id:'helbor',name:'Helbor',description:'Azul-marinho, turquesa e dourado · identidade editorial',colors:['#17365D','#B99A58','#F2F4F5'],hex:'#17365D · #B99A58'}
 ];
 const fonts=[
 {id:'modern',name:'Moderna',sample:'Montserrat',description:'Limpa e atual',heading:'Montserrat'},
@@ -191,7 +195,7 @@ const fonts=[
 {id:'minimal',name:'Essencial',sample:'Inter',description:'Direta e contemporânea',heading:'Inter'}
 ];
 let selectedPalette='navy-gold',selectedFont='modern';
-function paletteMarkup(p){return '<label class="theme-option"><input type="radio" name="themePalette" value="'+p.id+'"><span class="theme-option-body"><strong>'+p.name+'</strong><span class="swatches">'+p.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><small>Primária · destaque · fundo</small></span></label>'}
+function paletteMarkup(p){return '<label class="theme-option"><input type="radio" name="themePalette" value="'+p.id+'"><span class="theme-option-body"><strong>'+p.name+'</strong><small>'+p.description+'</small><span class="swatches">'+p.colors.map(c=>'<i title="'+c+'" style="background:'+c+'"></i>').join('')+'</span><small>'+(p.hex||'Primária · destaque · fundo')+'</small></span></label>'}
 function fontMarkup(f){return '<label class="font-option"><input type="radio" name="fontStyle" value="'+f.id+'"><span class="font-option-body"><strong>'+f.name+'</strong><span class="font-sample" style="font-family:\''+f.sample+'\',serif">Seu próximo imóvel</span><small>'+f.description+'</small></span></label>'}
 function render(){
 $('tenantThemeGrid').innerHTML=palettes.map(p=>paletteMarkup(p)).join('');
