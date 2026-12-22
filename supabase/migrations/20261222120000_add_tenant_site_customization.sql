@@ -11,3 +11,8 @@ alter table public.crm_companies
 
 comment on column public.crm_companies.site_customization is
   'Tenant-owned public website appearance settings. Never shared across companies.';
+
+-- The existing crm_companies UPDATE RLS policy continues to enforce
+-- company membership/role. Grant only the new column to authenticated users;
+-- RLS remains the authorization boundary for the tenant row.
+grant update (site_customization) on table public.crm_companies to authenticated;
