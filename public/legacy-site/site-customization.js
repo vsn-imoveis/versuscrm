@@ -95,4 +95,8 @@ window.applySiteAppearance=apply;
 function normalize(v){return {...(v||{}),theme_palette:v?.palette||'navy-gold',font_style:v?.font||'modern'};}
 window.applyTenantSiteAppearance=function(v){apply(normalize(v));};
 window.applyTenantSiteAppearance(window.siteCustomization||{});
+window.addEventListener('message',function(event){
+  if(event.origin!==window.location.origin||!event.data||event.data.type!=='versus-tenant-preview-appearance')return;
+  window.applyTenantSiteAppearance(event.data.customization||{});
+});
 })();
