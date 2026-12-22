@@ -3,15 +3,6 @@
 </style><style id="site-config-tabs-css">
 .site-config-tabs{display:flex;gap:7px;border-bottom:1px solid var(--line);margin:18px 0 20px}.site-config-tab{background:#eef0f2;color:var(--navy);border:0;border-radius:10px 10px 0 0;padding:13px 20px;font-weight:700;cursor:pointer}.site-config-tab.active{background:#fff;border-bottom:3px solid var(--gold)}.site-visual-panel[hidden]{display:none!important}
 .appearance{margin-top:0;border:0;padding:0}.appearance h2{font-size:18px;margin:0 0 6px}.appearance-intro{margin:0 0 16px}.theme-grid,.font-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.theme-option,.font-option{position:relative;border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff;cursor:pointer;transition:.15s}.theme-option.selected,.font-option.selected{border-color:#d3aa62;box-shadow:0 0 0 2px rgba(211,170,98,.18)}.theme-option input,.font-option input{position:absolute;opacity:0;pointer-events:none}.theme-option strong,.font-option strong{display:block;font-size:13px;margin-bottom:8px}.theme-option small,.font-option small{display:block;color:var(--muted);font-size:11px}.swatches{display:flex;gap:6px;margin-bottom:8px}.swatches i{width:28px;height:18px;border-radius:5px;border:1px solid rgba(0,0,0,.08)}.font-sample{font-size:18px;margin:6px 0 3px;color:var(--text)}.site-preview{margin-top:18px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.site-preview-bar{padding:12px 16px;background:var(--preview-navy,#061d2d);color:#fff;display:flex;align-items:center;justify-content:space-between}.site-preview-brand{font-family:Georgia,serif;color:var(--preview-gold,#d3aa62);font-size:18px}.site-preview-body{padding:20px;background:var(--preview-light,#f7f5f0)}.site-preview-body strong{display:block;font-size:17px;margin-bottom:10px}.site-preview-body button{background:var(--preview-gold,#d3aa62);color:var(--preview-navy,#061d2d);border:0;border-radius:20px;padding:9px 15px;font-weight:700}.site-config-save-top{float:right;margin-top:-4px}@media(max-width:760px){.site-config-tabs{position:sticky;top:0;background:var(--bg);z-index:30;padding-top:8px}.site-config-tab{flex:1}.theme-grid,.font-grid{grid-template-columns:1fr 1fr}}
-</style><style id="site-live-preview-css">
-.site-live-preview{margin-top:24px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
-.site-live-preview-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.site-live-preview-head strong,.site-live-preview-head small{display:block}.site-live-preview-head small{font-size:12px;color:var(--muted);margin-top:3px}
-.site-live-preview-actions{display:flex;gap:7px;flex-wrap:wrap}.site-live-preview-actions button{border:0;border-radius:8px;padding:9px 13px;background:#eef0f2;color:var(--navy);font-weight:700;cursor:pointer}.site-live-preview-actions button.active{background:var(--navy);color:#fff}
-.site-live-preview-frame-wrap{height:min(72vh,760px);min-height:520px;background:#e9edf0;display:flex;justify-content:center;overflow:auto;padding:12px}
-#tenantSitePreview{display:block;width:100%;height:100%;min-height:500px;border:1px solid #d7dde1;border-radius:8px;background:#fff;transition:width .2s ease}
-#tenantSitePreview.mobile-preview{width:390px;min-width:390px;height:780px;min-height:780px}
-@media(max-width:760px){.site-live-preview-frame-wrap{height:68vh;min-height:460px;padding:6px}#tenantSitePreview.mobile-preview{width:360px;min-width:360px}}
 </style></head><body><div class="top"><button class="top-toggle" onclick="document.body.classList.toggle('collapsed')">☰</button><a class="top-brand" id="topBrand" href="painel-login.html">Imobiliária<small>IMÓVEIS</small></a><div class="top-user"><span id="topUser">Perfil do site</span><button onclick="S.auth.signOut().then(()=>location.href='painel-login.html')">Sair</button></div></div><aside class="side">
 <a class="brand" id="sideBrand" href="painel-login.html"><strong>Imobiliária</strong><small>IMÓVEIS</small></a>
 <nav class="nav">
@@ -35,9 +26,7 @@
 <div class="theme-grid" id="tenantThemeGrid"></div>
 <label style="margin-top:18px">Estilo das letras</label>
 <div class="font-grid" id="tenantFontGrid"></div>
-<div class="site-live-preview" id="siteLivePreview">
-  <div class="site-live-preview-head"><div><strong>Prévia do site</strong><small>Veja o site completo com as alterações antes de salvar.</small></div><div class="site-live-preview-actions"><button type="button" id="previewDesktop" class="active">Desktop</button><button type="button" id="previewMobile">Celular</button><button type="button" id="refreshSitePreview">Atualizar</button></div></div>
-  <div class="site-live-preview-frame-wrap"><iframe id="tenantSitePreview" title="Prévia do site público" loading="lazy"></iframe></div>
+
 </div><div class="site-preview" id="sitePreview">
  <div class="site-preview-bar"><span class="site-preview-brand" id="sitePreviewBrand">Imobiliária</span><span>Comprar&nbsp;&nbsp; Alugar&nbsp;&nbsp; Contato</span></div>
  <div class="site-preview-body"><strong id="fontPreviewHeading">Encontre seu próximo imóvel</strong><button>Buscar imóveis</button></div>
@@ -182,23 +171,6 @@ const fonts=[
 {id:'minimal',name:'Essencial',sample:'Inter',description:'Direta e contemporânea',heading:'Inter'}
 ];
 let selectedPalette='navy-gold',selectedFont='modern';
-const livePreview=$('tenantSitePreview');
-let previewMode='desktop';
-function sendPreviewAppearance(){
-  try{
-    const outer=livePreview.contentDocument;
-    const inner=outer&&outer.querySelector('iframe');
-    if(inner&&inner.contentWindow)inner.contentWindow.postMessage({type:'versus-tenant-preview-appearance',customization:{palette:selectedPalette,font:selectedFont}},window.location.origin);
-  }catch(error){console.warn('Prévia ainda está carregando.',error)}
-}
-function loadLivePreview(){
-  if(!livePreview.src)livePreview.src='/'+encodeURIComponent(cfg.slug)+'?preview=1';
-}
-livePreview.addEventListener('load',()=>{setTimeout(sendPreviewAppearance,500)});
-$('previewDesktop').addEventListener('click',()=>{previewMode='desktop';livePreview.classList.remove('mobile-preview');$('previewDesktop').classList.add('active');$('previewMobile').classList.remove('active')});
-$('previewMobile').addEventListener('click',()=>{previewMode='mobile';livePreview.classList.add('mobile-preview');$('previewMobile').classList.add('active');$('previewDesktop').classList.remove('active')});
-$('refreshSitePreview').addEventListener('click',()=>{livePreview.src='/'+encodeURIComponent(cfg.slug)+'?preview=1&t='+Date.now()});
-
 function paletteMarkup(p){return '<label class="theme-option"><input type="radio" name="themePalette" value="'+p.id+'"><span class="theme-option-body"><strong>'+p.name+'</strong><span class="swatches">'+p.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><small>Primária · destaque · fundo</small></span></label>'}
 function fontMarkup(f){return '<label class="font-option"><input type="radio" name="fontStyle" value="'+f.id+'"><span class="font-option-body"><strong>'+f.name+'</strong><span class="font-sample" style="font-family:\''+f.sample+'\',serif">Seu próximo imóvel</span><small>'+f.description+'</small></span></label>'}
 function render(){
@@ -217,11 +189,10 @@ preview.style.setProperty('--preview-gold',palette.colors[1]);
 preview.style.setProperty('--preview-light',palette.colors[2]);
 $('fontPreviewHeading').style.fontFamily="'"+font.heading+"',serif";
 $('sitePreviewBrand').textContent=cfg.tenantName||'Imobiliária';
-sendPreviewAppearance();
 }
 async function load(){try{const {data,error}=await S.from('crm_companies').select('site_customization,name').eq('id',cfg.companyId).maybeSingle();if(error)throw error;const saved=data?.site_customization||{};selectedPalette=saved.palette||'navy-gold';selectedFont=saved.font||'modern';if(!palettes.some(p=>p.id===selectedPalette))selectedPalette='navy-gold';if(!fonts.some(f=>f.id===selectedFont))selectedFont='modern';if(data?.name)$('sitePreviewBrand').textContent=data.name;render()}catch(e){msg('Não foi possível carregar a aparência: '+e.message)}}
 async function save(){const body={palette:selectedPalette,font:selectedFont};const {error}=await S.rpc('save_tenant_site_customization',{p_company_id:cfg.companyId,p_customization:body});if(error)throw error;msg('Aparência do site atualizada com sucesso.')}
 $('saveActive').onclick=async()=>{if(!$('siteVisualPanel').hidden){const button=$('saveActive');button.disabled=true;try{await save()}catch(e){msg('Erro ao salvar aparência: '+e.message)}finally{button.disabled=false}}else $('save').click()};
-render();load();loadLivePreview();
+render();load();
 })();
 </script></body></html>
