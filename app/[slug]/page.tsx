@@ -69,6 +69,7 @@ export default async function TenantHomePage({ params, searchParams }: Props) {
     sitePhotoUrl: tenant.site_photo_url ?? "",
     siteCoverUrl: tenant.site_cover_url ?? "",
     siteShareImageUrl: tenant.site_share_image_url ?? "",
+    siteCustomization: JSON.stringify(tenant.site_customization ?? {}),
     view: queryParams.view === "launches" ? "launches" : "",
     launch: queryParams.launch ?? "",
   });
