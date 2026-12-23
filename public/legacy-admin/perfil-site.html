@@ -242,7 +242,22 @@ document.querySelectorAll('.font-option').forEach(el=>el.classList.toggle('selec
 sendPreview();
 }
 async function load(){try{const {data,error}=await S.from('crm_companies').select('site_customization,name,site_cover_url,site_photo_url,site_share_image_url').eq('id',cfg.companyId).maybeSingle();if(error)throw error;const saved=data?.site_customization||{};selectedPalette=saved.palette||'navy-gold';selectedFont=saved.font||'modern';customColors={...VSN_COLORS,...(saved.colors||{})};renderCustomColors();if(!palettes.some(p=>p.id===selectedPalette))selectedPalette='navy-gold';if(!fonts.some(f=>f.id===selectedFont))selectedFont='modern';if(data?.name&&$('sitePreviewBrand'))$('sitePreviewBrand').textContent=data.name;const fields=saved.site_texts||{};[['previewEyebrow','eyebrow'],['previewHeroTitle','hero_title'],['previewHeroHighlight','hero_highlight'],['previewHeroDescription','hero_description'],['previewNoteTitle','note_title'],['previewNoteDescription','note_description']].forEach(([id,key])=>{if($(id))$(id).value=fields[key]||''});$('siteLiveFrame').onload=()=>{sendPreview();setTimeout(sendPreview,250);setTimeout(sendPreview,900)};$('siteLiveFrame').src=previewUrl();render();}catch(e){msg('Não foi possível carregar a aparência: '+e.message)}}
-async function save(){const body={palette:selectedPalette,font:selectedFont,colors:{...customColors},site_texts:{eyebrow:$('previewEyebrow').value,hero_title:$('previewHeroTitle').value,hero_highlight:$('previewHeroHighlight').value,hero_description:$('previewHeroDescription').value,note_title:$('previewNoteTitle').value,note_description:$('previewNoteDescription').value}};const {error}=await S.rpc('save_tenant_site_customization',{p_company_id:cfg.companyId,p_customization:body});if(error)throw error;msg('Aparência do site atualizada com sucesso.')}
+async function save(){
+const body={palette:selectedPalette,font:selectedFont,colors:{...customColors},site_texts:{eyebrow:$('previewEyebrow').value,hero_title:$('previewHeroTitle').value,hero_highlight:$('previewHeroHighlight').value,hero_description:$('previewHeroDescription').value,note_title:$('previewNoteTitle').value,note_description:$('previewNoteDescription').value}};
+for(const [key,value] of Object.entries(body.colors)){if(!validHex(value))throw new Error('A cor '+key+' está inválida.')}
+const {error:saveError}=await S.rpc('save_tenant_site_customization',{p_company_id:cfg.companyId,p_customization:body});
+if(saveError)throw saveError;
+const {data,error:readError}=await S.from('crm_companies').select('site_customization').eq('id',cfg.companyId).single();
+if(readError)throw new Error('O salvamento foi enviado, mas não foi possível confirmar no banco: '+readError.message);
+const saved=data?.site_customization||{};
+const same=saved.palette===body.palette&&saved.font===body.font&&Object.keys(body.colors).every(k=>String(saved.colors?.[k]||'').toUpperCase()===String(body.colors[k]).toUpperCase())&&Object.keys(body.site_texts).every(k=>(saved.site_texts?.[k]||'')===body.site_texts[k]);
+if(!same)throw new Error('O banco não confirmou todos os valores escolhidos. Recarregue o painel antes de tentar novamente.');
+selectedPalette=saved.palette;selectedFont=saved.font;customColors={...VSN_COLORS,...saved.colors};renderCustomColors();
+const frame=$('siteLiveFrame');
+frame.onload=()=>{sendPreview();setTimeout(sendPreview,250);setTimeout(sendPreview,900)};
+frame.src=previewUrl()+(previewUrl().includes('?')?'&':'?')+'refresh='+Date.now();
+msg('Salvo e conferido no banco. A prévia foi atualizada.');
+}
 $('saveActive').onclick=async()=>{if(!$('siteVisualPanel').hidden){const button=$('saveActive');button.disabled=true;try{await save()}catch(e){msg('Erro ao salvar aparência: '+e.message)}finally{button.disabled=false}}else $('save').click()};
 render();load();
 ['previewEyebrow','previewHeroTitle','previewHeroHighlight','previewHeroDescription','previewNoteTitle','previewNoteDescription'].forEach(id=>$(id).addEventListener('input',sendPreview));
