@@ -38,6 +38,8 @@ liveStyle.textContent=`
  .header,header,.topbar,.site-header{background:var(--navy)!important}
  .footer,.site-footer,footer{background:var(--navy-dark)!important;color:#fff!important}
  .footer a,.footer strong,.footer .slogan,.site-footer a,.site-footer strong,footer a,footer strong{color:#fff!important}
+ .footer .footer-wa-icon,.site-footer .footer-wa-icon,footer .footer-wa-icon{color:#fff!important;opacity:1!important;text-shadow:0 0 1px rgba(255,255,255,.35)}
+ .footer .footer-contact-link,.site-footer .footer-contact-link,footer .footer-contact-link{color:#fff!important}
  .footer-item span,.footer .muted,.site-footer span,footer span{color:#c7d1d8!important}
  .footer-item svg,.footer svg,.site-footer svg,footer svg{stroke:#fff!important}
  .footer .social svg,.site-footer .social svg,footer .social svg{fill:#fff!important;stroke:#fff!important}
