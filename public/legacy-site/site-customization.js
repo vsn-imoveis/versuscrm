@@ -36,7 +36,12 @@ if(!liveStyle){liveStyle=document.createElement('style');liveStyle.id=liveStyleI
 liveStyle.textContent=`
  body{background:var(--site-background)!important;color:var(--text)!important}
  .header,header,.topbar,.site-header{background:var(--navy)!important}
- .footer,.site-footer,footer{background:var(--navy-dark)!important}
+ .footer,.site-footer,footer{background:var(--navy-dark)!important;color:#fff!important}
+ .footer a,.footer strong,.footer .slogan,.site-footer a,.site-footer strong,footer a,footer strong{color:#fff!important}
+ .footer-item span,.footer .muted,.site-footer span,footer span{color:#c7d1d8!important}
+ .footer-item svg,.footer svg,.site-footer svg,footer svg{stroke:#fff!important}
+ .footer .social svg,.site-footer .social svg,footer .social svg{fill:#fff!important;stroke:#fff!important}
+ .footer-brand,.footer-logo,.footer-logo small{color:var(--gold)!important}
  .contact,.search-btn,.tab.active,.pagination button.active,.card .btn,.card button,.modal-content .btn-primary,.modal-content button.primary,.float-wa{background:var(--gold)!important;border-color:var(--gold)!important;color:var(--navy-deep)!important}
  .contact:hover,.search-btn:hover,.tab.active:hover,.pagination button.active:hover,.card .btn:hover,.card button:hover{filter:brightness(.94)}
  .tab:not(.active){background:var(--site-surface)!important;color:var(--text)!important}
