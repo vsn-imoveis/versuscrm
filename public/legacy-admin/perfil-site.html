@@ -225,12 +225,26 @@ function fontMarkup(f){return '<label class="font-option"><input type="radio" na
 function render(){
 $('tenantThemeGrid').innerHTML=palettes.map(p=>paletteMarkup(p)).join('');
 $('tenantFontGrid').innerHTML=fonts.map(f=>fontMarkup(f)).join('');
-document.querySelectorAll('input[name="themePalette"]').forEach(el=>{el.checked=el.value===selectedPalette;el.addEventListener('change',()=>{selectedPalette=el.value;applySelectedPalette();paint()})});
+document.querySelectorAll('input[name="themePalette"]').forEach(el=>{el.checked=el.value===selectedPalette;el.addEventListener('change',()=>{selectedPalette=el.value;applySelectedPalette();renderCustomColors();paint();sendPreview()})});
 document.querySelectorAll('input[name="fontStyle"]').forEach(el=>{el.checked=el.value===selectedFont;el.addEventListener('change',()=>{selectedFont=el.value;paint()})});
 paint();
 }
 function previewUrl(){const cfg=window.__VERSUS_CONFIG||{},tenant=window.__VERSUS_TENANT__||{};const slug=tenant.slug||cfg.slug;if(!slug)throw new Error('Não foi possível identificar a imobiliária para abrir a prévia.');return '/'+encodeURIComponent(slug)+'/admin/site-preview.html'}
-function sendPreview(){const frame=$('siteLiveFrame');if(!frame?.contentWindow)return;const customization={palette:selectedPalette,font:selectedFont,colors:{...customColors},site_texts:{eyebrow:$('previewEyebrow').value,hero_title:$('previewHeroTitle').value,hero_highlight:$('previewHeroHighlight').value,hero_description:$('previewHeroDescription').value,note_title:$('previewNoteTitle').value,note_description:$('previewNoteDescription').value}};frame.contentWindow.postMessage({type:'versus-tenant-preview-appearance',customization},location.origin)}
+function sendPreview(){
+const frame=$('siteLiveFrame');if(!frame?.contentWindow)return;
+const customization={palette:selectedPalette,font:selectedFont,colors:{...customColors},site_texts:{eyebrow:$('previewEyebrow').value,hero_title:$('previewHeroTitle').value,hero_highlight:$('previewHeroHighlight').value,hero_description:$('previewHeroDescription').value,note_title:$('previewNoteTitle').value,note_description:$('previewNoteDescription').value}};
+const apply=()=>{
+ try{
+  const win=frame.contentWindow;
+  // Same-origin direct application avoids losing palette changes while the
+  // preview iframe is still initializing its message listener.
+  if(typeof win.applyTenantSiteAppearance==='function')win.applyTenantSiteAppearance(customization);
+  win.postMessage({type:'versus-tenant-preview-appearance',customization},location.origin);
+ }catch(_){try{frame.contentWindow.postMessage({type:'versus-tenant-preview-appearance',customization},'*')}catch(__){}}
+};
+apply();
+[80,250,600].forEach(delay=>setTimeout(apply,delay));
+}
 
 function setPreviewMode(mode){const frame=$('siteLiveFrame'),mobile=mode==='mobile';frame.style.width=mobile?'390px':'100%';frame.style.flex=mobile?'0 0 390px':'0 0 100%';frame.dataset.previewMode=mobile?'mobile':'desktop';document.querySelectorAll('[data-preview-mode]').forEach(b=>b.classList.toggle('active',b.dataset.previewMode===mode))}
 function setPreviewZoom(value){const frame=$('siteLiveFrame'),slider=$('sitePreviewZoom'),zoom=Math.max(60,Math.min(120,Number(value)||60));frame.style.zoom=String(zoom/100);slider.value=String(zoom);$('sitePreviewZoomValue').textContent=zoom+'%'}
