@@ -38,15 +38,17 @@ liveStyle.textContent=`
  .header,header,.topbar,.site-header{background:var(--navy)!important}
  .footer,.site-footer,footer{background:var(--navy-dark)!important;color:#fff!important}
  .footer a,.footer strong,.footer .slogan,.site-footer a,.site-footer strong,footer a,footer strong{color:#fff!important}
- .footer .footer-wa-icon,.site-footer .footer-wa-icon,footer .footer-wa-icon{color:#fff!important;opacity:1!important;text-shadow:0 0 1px rgba(255,255,255,.35)}
+ .footer .footer-wa-icon,.site-footer .footer-wa-icon,footer .footer-wa-icon{color:#25D366!important;opacity:1!important;text-shadow:none!important}
+ .wa-top,.wa-top:hover{color:#25D366!important}
+ .wa-top i,.wa-top svg{color:#25D366!important;fill:currentColor!important;stroke:currentColor!important}
  .footer .footer-contact-link,.site-footer .footer-contact-link,footer .footer-contact-link{color:#fff!important}
  .footer-item span,.footer .muted,.site-footer span,footer span{color:#c7d1d8!important}
  .footer-item svg,.footer svg,.site-footer svg,footer svg{stroke:#fff!important}
  .footer .social svg,.site-footer .social svg,footer .social svg{fill:#fff!important;stroke:#fff!important}
  .footer-brand,.footer-logo,.footer-logo small{color:var(--gold)!important}
- .contact,.search-btn,.tab.active,.pagination button.active,.card .btn,.card button,.modal-content .btn-primary,.modal-content button.primary,.float-wa{background:var(--gold)!important;border-color:var(--gold)!important;color:var(--navy-deep)!important}
- .float-wa,.float-wa:hover{color:#fff!important}
- .float-wa svg,.float-wa i,.float-wa .icon{color:#fff!important;stroke:#fff!important;fill:none!important;opacity:1!important}
+ .contact,.search-btn,.tab.active,.pagination button.active,.card .btn,.card button,.modal-content .btn-primary,.modal-content button.primary{background:var(--gold)!important;border-color:var(--gold)!important;color:var(--navy-deep)!important}
+ .float-wa,.float-wa:hover{background:#25D366!important;border-color:#25D366!important;color:#fff!important}
+ .float-wa i,.float-wa svg,.float-wa .icon{color:#fff!important;stroke:#fff!important;fill:currentColor!important;opacity:1!important}
  .float-wa svg path,.float-wa svg circle,.float-wa svg line,.float-wa svg polyline{stroke:#fff!important}
  .contact:hover,.search-btn:hover,.tab.active:hover,.pagination button.active:hover,.card .btn:hover,.card button:hover{filter:brightness(.94)}
  .tab:not(.active){background:var(--site-surface)!important;color:var(--text)!important}
