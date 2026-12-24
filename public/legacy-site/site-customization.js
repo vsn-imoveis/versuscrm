@@ -55,6 +55,11 @@ liveStyle.textContent=`
  .search,.property-card,.card,.modal-content,.service,.stats,.featured{background-color:var(--site-surface)!important}
  .hero .gold-text,.all,.section-link{color:var(--gold)!important}
  .featured h2,.section-title,h2,h3,h4,p,label,.field select{color:var(--text)}
+ .access-box,.access-box h1,.access-box h2,.access-box h3,.access-box h4{color:#fff!important}
+ .access-box p{color:#d7e0e6!important}
+ .access-box .access-options button{color:#10202a!important}
+ .access-box .access-options button.secondary{color:#fff!important}
+ .access-box .access-close{color:#fff!important}
  .hero h1 .gold-text{color:var(--gold)!important}
  .field select{background:var(--site-surface)!important;border-color:var(--navy)!important}
  .brand-text,.footer-logo{color:var(--gold)!important}
