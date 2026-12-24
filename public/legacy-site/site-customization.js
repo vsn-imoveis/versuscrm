@@ -45,6 +45,9 @@ liveStyle.textContent=`
  .footer .social svg,.site-footer .social svg,footer .social svg{fill:#fff!important;stroke:#fff!important}
  .footer-brand,.footer-logo,.footer-logo small{color:var(--gold)!important}
  .contact,.search-btn,.tab.active,.pagination button.active,.card .btn,.card button,.modal-content .btn-primary,.modal-content button.primary,.float-wa{background:var(--gold)!important;border-color:var(--gold)!important;color:var(--navy-deep)!important}
+ .float-wa,.float-wa:hover{color:#fff!important}
+ .float-wa svg,.float-wa i,.float-wa .icon{color:#fff!important;stroke:#fff!important;fill:none!important;opacity:1!important}
+ .float-wa svg path,.float-wa svg circle,.float-wa svg line,.float-wa svg polyline{stroke:#fff!important}
  .contact:hover,.search-btn:hover,.tab.active:hover,.pagination button.active:hover,.card .btn:hover,.card button:hover{filter:brightness(.94)}
  .tab:not(.active){background:var(--site-surface)!important;color:var(--text)!important}
  .search,.property-card,.card,.modal-content,.service,.stats,.featured{background-color:var(--site-surface)!important}
