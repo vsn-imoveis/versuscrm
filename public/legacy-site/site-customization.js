@@ -43,7 +43,6 @@ liveStyle.textContent=`
  .search,.property-card,.card,.modal-content,.service,.stats,.featured{background-color:var(--site-surface)!important}
  .hero .gold-text,.all,.section-link{color:var(--gold)!important}
  .featured h2,.section-title,h2,h3,h4,p,label,.field select{color:var(--text)}
- .hero h1{color:var(--navy)!important}
  .hero h1 .gold-text{color:var(--gold)!important}
  .field select{background:var(--site-surface)!important;border-color:var(--navy)!important}
  .brand-text,.footer-logo{color:var(--gold)!important}
