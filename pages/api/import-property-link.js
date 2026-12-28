@@ -868,7 +868,7 @@ export default async function handler(req,res){
       if(original)sourceImage=original;
     }
     const path=sourceImage.split(/[?#]/)[0];
-    // Procura FotoN no caminho inteiro, não só en último segmento:
+    // Procura FotoN no caminho inteiro, não só no último segmento:
     // alguns formatos do QuintoAndar acrescentam sufixos ou pastas após o nome da foto.
     const photoMatch=path.match(/(?:^|[_/.-])Foto[_-]?(\d+)(?=[^0-9]|$)/i);
     let key;
