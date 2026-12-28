@@ -183,7 +183,7 @@ function searchProperties(applyFilters=false){
   const isLaunch=mode==='Lançamentos';
   const isAll=mode==='Imóveis';
   const requestedLaunch=new URLSearchParams(window.location.search).get('launch');
-  const normalize=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   const saleMatch=p=>p.for_sale===true||p.transaction_type==='sale'||p.transaction_type==='both';
   const rentMatch=p=>p.for_rent===true||p.transaction_type==='rent'||p.transaction_type==='both';
 
@@ -353,7 +353,7 @@ async function loadProperties(){
       condominiumsResponse.ok?condominiumsResponse.json():Promise.resolve([]),
       launchResponse.ok?launchResponse.json():Promise.resolve([])
     ]);
-    const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/\\s+/g,' ');
+    const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
     const condominiumMap=new Map();
     (Array.isArray(condominiumsData)?condominiumsData:[]).forEach(condominium=>{
       const key=normalizeName(condominium.name);
