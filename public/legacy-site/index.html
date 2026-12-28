@@ -237,16 +237,33 @@ function searchProperties(applyFilters=false){
     if(allTitle)allTitle.textContent='Todos os imóveis';
     const propertyItems=list.filter(item=>!item.__isLaunch);
     const launchItems=list.filter(item=>item.__isLaunch);
-    const highlighted=[
+    const highlightCandidates=[
       ...propertyItems.filter(p=>saleMatch(p)&&p.featured===true).slice(0,2).map(p=>({...p,__category:'Comprar'})),
       ...propertyItems.filter(p=>rentMatch(p)&&p.featured===true).slice(0,2).map(p=>({...p,__category:'Alugar'})),
       ...launchItems.filter(p=>p.featured===true||p.is_featured===true||p.details?.featured===true||p.details?.is_featured===true).slice(0,2).map(p=>({...p,__category:'Lançamentos'}))
     ];
+    // Um mesmo imóvel pode atender a mais de uma categoria; mantenha-o apenas uma vez nos destaques.
+    const highlighted=[];
+    const highlightedIds=new Set();
+    for(const item of highlightCandidates){
+      const id=String(item.id??'');
+      if(id && highlightedIds.has(id))continue;
+      if(id)highlightedIds.add(id);
+      highlighted.push(item);
+    }
     renderMixedCatalog(highlighted,'propertyCards');
+
+    // A seção "Todos os imóveis" deve conter somente itens que ainda não aparecem nos destaques.
     allMixedCatalog=[];
+    const catalogIds=new Set();
     for(let i=0;i<Math.max(propertyItems.length,launchItems.length);i++){
-      if(propertyItems[i])allMixedCatalog.push(propertyItems[i]);
-      if(launchItems[i])allMixedCatalog.push(launchItems[i]);
+      for(const item of [propertyItems[i],launchItems[i]]){
+        if(!item)continue;
+        const id=String(item.id??'');
+        if(id && (highlightedIds.has(id)||catalogIds.has(id)))continue;
+        if(id)catalogIds.add(id);
+        allMixedCatalog.push(item);
+      }
     }
     allPropertiesPage=1;
     renderAllMixedPage();
