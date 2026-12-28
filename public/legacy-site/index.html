@@ -183,7 +183,7 @@ function searchProperties(applyFilters=false){
   const isLaunch=mode==='Lançamentos';
   const isAll=mode==='Imóveis';
   const requestedLaunch=new URLSearchParams(window.location.search).get('launch');
-  const normalize=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   const saleMatch=p=>p.for_sale===true||p.transaction_type==='sale'||p.transaction_type==='both';
   const rentMatch=p=>p.for_rent===true||p.transaction_type==='rent'||p.transaction_type==='both';
 
@@ -289,7 +289,7 @@ function searchProperties(applyFilters=false){
   renderAllPropertiesPage();
 }
 function normalizeSearchLocation(value){
-  return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 }
 function escapeDatalistValue(v){return String(v||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;');}
 function comboValues(id){
@@ -336,16 +336,41 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
 }));
 async function loadProperties(){
   try{
-    if(!SUPABASE_URL||!SUPABASE_KEY||!companyId)throw new Error('Configuração pública incompleta.');
-    const columns='id,code,title,transaction_type,property_type,price,rent_price,area,bedrooms,bathrooms,parking,neighborhood,city,address,cep,condominium_id,condominium:crm_condominiums(name,address,neighborhood,city),photos,photo_thumbnails,for_sale,for_rent,published,featured';
-    const url=SUPABASE_URL+'/rest/v1/properties?select='+columns+'&company_id=eq.'+encodeURIComponent(companyId)+'&published=eq.true&order=created_at.desc';
+    if(!SUPABASE_URL||!SUPABASE_KEY)throw new Error('Configuração pública incompleta.');
+    const columns='id,code,title,transaction_type,property_type,price,rent_price,area,bedrooms,bathrooms,parking,neighborhood,city,address,cep,condominium_name,condominium_address,photos,photo_thumbnails,for_sale,for_rent,published,featured,created_at';
+    // A base pública legada da VSN não usa company_id nos imóveis.
+    // O vínculo com condomínios é feito por properties.condominium_name.
+    const url=SUPABASE_URL+'/rest/v1/properties?select='+columns+'&published=eq.true&order=created_at.desc';
+    const condominiumsUrl=SUPABASE_URL+'/rest/v1/condominiums?select=name,address,number,neighborhood,city,state,cep';
     const launchUrl=SUPABASE_URL+'/rest/v1/crm_launches?select=*&company_id=eq.'+encodeURIComponent(companyId)+'&published=eq.true&order=created_at.desc';
     const headers={apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,Accept:'application/json'};
-    const [propertyResponse,launchResponse]=await Promise.all([fetch(url,{headers}),fetch(launchUrl,{headers})]);
+    const [propertyResponse,condominiumsResponse,launchResponse]=await Promise.all([
+      fetch(url,{headers}),fetch(condominiumsUrl,{headers}),fetch(launchUrl,{headers})
+    ]);
     if(!propertyResponse.ok)throw new Error('Supabase imóveis HTTP '+propertyResponse.status);
-    const [propertyData,launchData]=await Promise.all([propertyResponse.json(),launchResponse.ok?launchResponse.json():Promise.resolve([])]);
-    allProperties=Array.isArray(propertyData)?propertyData:[];
+    const [propertyData,condominiumsData,launchData]=await Promise.all([
+      propertyResponse.json(),
+      condominiumsResponse.ok?condominiumsResponse.json():Promise.resolve([]),
+      launchResponse.ok?launchResponse.json():Promise.resolve([])
+    ]);
+    const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+    const condominiumMap=new Map();
+    (Array.isArray(condominiumsData)?condominiumsData:[]).forEach(condominium=>{
+      const key=normalizeName(condominium.name);
+      if(key&&!condominiumMap.has(key))condominiumMap.set(key,condominium);
+    });
+    allProperties=(Array.isArray(propertyData)?propertyData:[]).map(property=>{
+      const condominium=condominiumMap.get(normalizeName(property.condominium_name))||null;
+      return {...property,condominium:condominium?{
+        ...condominium,
+        address:property.condominium_address||[condominium.address,condominium.number].filter(Boolean).join(', ')
+      }:{
+        name:property.condominium_name||'',
+        address:property.condominium_address||''
+      }};
+    });
     allLaunches=Array.isArray(launchData)?launchData:[];
+    if(!condominiumsResponse.ok)console.warn('Não foi possível carregar endereços dos condomínios:',condominiumsResponse.status);
     if(!launchResponse.ok)console.warn('Não foi possível carregar lançamentos publicados:',launchResponse.status);
     populateCities();
     populateNeighborhoods();
