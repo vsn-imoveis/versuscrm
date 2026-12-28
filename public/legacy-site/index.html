@@ -209,10 +209,45 @@ function searchProperties(applyFilters=false){
     list=list.filter(p=>normalize(p.neighborhood).includes(selectedNeighborhood));
   }
   if(applyFilters){
-    const street=normalize(document.getElementById('searchStreet')?.value||'');
-    const condominium=normalize(document.getElementById('searchCondominium')?.value||'');
-    if(street)list=list.filter(p=>[p.address,p.street,p.street_name,p.address_street,p.details?.address,p.details?.street,p.condominium?.address].some(value=>normalize(value).includes(street)));
-    if(condominium)list=list.filter(p=>[p.condominium?.name,p.condominium_name,p.condominium,p.building_name,p.details?.condominium_name,p.details?.condominium].some(value=>normalize(value).includes(condominium)));
+    const street=normalizeSearchLocation(document.getElementById('searchStreet')?.value||'');
+    const condominium=normalizeSearchLocation(document.getElementById('searchCondominium')?.value||'');
+    // Rua e condomínio são pesquisados no mesmo conjunto de informações:
+    // o visitante não precisa saber em qual campo o dado foi cadastrado.
+    const locationText=p=>normalizeSearchLocation([
+      p.address,p.street,p.street_name,p.address_street,p.details?.address,p.details?.street,
+      p.condominium?.address,p.condominium?.name,p.condominium_name,p.condominium,
+      p.building_name,p.details?.condominium_name,p.details?.condominium,
+      p.neighborhood,p.sub_neighborhood
+    ].filter(v=>typeof v==='string').join(' ')).replace(/[^a-z0-9]+/g,' ').trim();
+    const editDistance=(a,b)=>{
+      const row=Array.from({length:b.length+1},(_,i)=>i);
+      for(let i=1;i<=a.length;i++){
+        let prev=row[0];row[0]=i;
+        for(let j=1;j<=b.length;j++){
+          const current=row[j];
+          row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));
+          prev=current;
+        }
+      }
+      return row[b.length];
+    };
+    const fuzzyLocationMatch=(query,p)=>{
+      if(!query)return true;
+      const haystack=locationText(p);
+      const words=haystack.split(/\s+/).filter(Boolean);
+      const terms=query.replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
+      if(!terms.length)return true;
+      return terms.every(term=>{
+        if(haystack.includes(term))return true;
+        return words.some(word=>{
+          if(Math.min(term.length,word.length)<4)return false;
+          const distance=editDistance(term,word);
+          return distance<= (Math.max(term.length,word.length)>=8?2:1);
+        });
+      });
+    };
+    if(street)list=list.filter(p=>fuzzyLocationMatch(street,p));
+    if(condominium)list=list.filter(p=>fuzzyLocationMatch(condominium,p));
   }
   if(applyFilters){
     const manualPrice=priceMin>0||priceMax>0;
