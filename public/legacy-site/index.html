@@ -289,7 +289,7 @@ function searchProperties(applyFilters=false){
   renderAllPropertiesPage();
 }
 function normalizeSearchLocation(value){
-  return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 }
 function escapeDatalistValue(v){return String(v||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;');}
 function comboValues(id){
@@ -353,7 +353,7 @@ async function loadProperties(){
       condominiumsResponse.ok?condominiumsResponse.json():Promise.resolve([]),
       launchResponse.ok?launchResponse.json():Promise.resolve([])
     ]);
-    const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+    const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
     const condominiumMap=new Map();
     (Array.isArray(condominiumsData)?condominiumsData:[]).forEach(condominium=>{
       const key=normalizeName(condominium.name);
