@@ -132,6 +132,8 @@ export async function POST(request: NextRequest) {
       name, slug: slugBase, contact_name: contactName, contact_email: email,
       contact_phone: phone, status: accountStatus,
       max_properties: propertyLimit, max_photos_per_property: photoLimit,
+      // Banner padrão aplicado somente na criação de novos clientes.
+      site_cover_url: '/hero-v12.jpg',
     })
     .select('id,codigo,name,slug,contact_name,contact_email')
     .single()
