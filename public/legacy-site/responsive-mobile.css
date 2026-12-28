@@ -93,3 +93,94 @@ table{max-width:100%}
   .header .contact{white-space:nowrap!important;padding:8px 10px!important;font-size:10px!important;}
   .header .wa-top{flex:0 0 30px!important;width:30px!important;height:30px!important;}
 }
+
+/* Busca mobile: controles completos, sem esconder preço ou avançados */
+@media(max-width:600px){
+  .search{
+    width:calc(100% - 28px)!important;
+    margin:-22px 14px 0!important;
+    padding:16px!important;
+    border-radius:18px!important;
+  }
+  .search .tabs{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+    height:auto!important;
+    overflow:visible!important;
+    padding:0!important;
+    margin:0 0 14px!important;
+  }
+  .search .tab{
+    width:100%!important;
+    min-width:0!important;
+    min-height:46px!important;
+    height:46px!important;
+    padding:0 8px!important;
+    white-space:normal!important;
+    font-size:13px!important;
+  }
+  .search .advanced{
+    grid-column:1/-1!important;
+    width:100%!important;
+    min-height:44px!important;
+    height:44px!important;
+    justify-content:center!important;
+    border:1px solid #e1e6e9!important;
+    border-radius:10px!important;
+    background:#f8f9fa!important;
+    margin:0!important;
+    font-size:13px!important;
+  }
+  .search .fields{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:12px!important;
+  }
+  .search .fields .field:nth-child(4){
+    display:block!important;
+  }
+  .search .field label{
+    font-size:14px!important;
+    margin-bottom:6px!important;
+  }
+  .search .field select,
+  .search .field input,
+  .search .combo-toggle{
+    min-height:50px!important;
+    height:50px!important;
+    font-size:16px!important;
+    border-radius:10px!important;
+  }
+  .search .search-combo input{padding-right:46px!important}
+  .search .combo-toggle{width:44px!important}
+  .search .search-btn{
+    min-height:54px!important;
+    height:54px!important;
+    margin-top:3px!important;
+    font-size:16px!important;
+    border-radius:28px!important;
+  }
+  .search .advanced-panel{
+    margin-top:14px!important;
+    padding-top:14px!important;
+  }
+  .search .advanced-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:12px 10px!important;
+  }
+  .search .advanced-grid .field input,
+  .search .advanced-grid .field select{
+    min-height:48px!important;
+    height:48px!important;
+    font-size:16px!important;
+  }
+  .search .advanced-actions{
+    flex-direction:row!important;
+    align-items:center!important;
+    flex-wrap:wrap!important;
+    gap:10px!important;
+  }
+  .search .clear-filters{min-height:44px!important}
+  .float-wa{display:none!important}
+}
