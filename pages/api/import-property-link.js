@@ -841,7 +841,7 @@ export default async function handler(req,res){
   const description=first(p.description,deep(["listingDescription","propertyDescription","descriptionText","description"]),meta(html,"og:description"),meta(html,"description"))||"";
   const rawVideo=first(p.videoUrl,p.video_url,p.youtubeUrl,p.youtube_url,p.embedUrl,p.embed_url,p.video,deep(["videoUrl","video_url","youtubeUrl","youtube_url","video","videoLink","video_link","embedUrl","embed_url","mediaUrl","media_url"]),meta(html,"og:video"),meta(html,"og:video:url"),meta(html,"twitter:player"),find(html,/<iframe\b[^>]*src=["']([^"']+)["']/i));
   let videoCandidate=typeof rawVideo==="string"?rawVideo:first(rawVideo?.url,rawVideo?.embedUrl,rawVideo?.embed_url,rawVideo?.src,rawVideo?.contentUrl)||"";
-  if(!videoCandidate){
+  if(!/(youtube(?:-nocookie)?\.com|youtu\.be|vimeo\.com|\.(?:mp4|webm|ogg)(?:$|\?))/i.test(String(videoCandidate||""))){
    const videoMatch=html.match(/https?:\\?\/\\?\/(?:www\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/|vimeo\.com\/(?:video\/)?)[^"'<>\\\s]*/i);
    if(videoMatch)videoCandidate=videoMatch[0];
   }
