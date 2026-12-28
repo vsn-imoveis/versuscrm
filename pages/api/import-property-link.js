@@ -842,6 +842,13 @@ export default async function handler(req,res){
   const price=num(first(o.price,p.price,p.salePrice,p.rentalPrice,p.rentPrice,deep(["salePrice","sale_price","price","askingPrice","rentPrice","rentalPrice","monthlyRent"]),meta(html,"product:price:amount"),find(plain(html),/(R\$\s*[\d.]+(?:,[\d]{2})?)/i)));
   // Varre o texto visível inteiro: muitos portais não incluem as características no JSON-LD.
   const pageText=plain(html);
+  const isNonStop=/^(?:www\.)?usenonstop\.com$/i.test(u.hostname);
+  const nsStreet=pageText.match(/\b((?:Rua|Avenida|Av\.?|Alameda|Estrada|Travessa|Praça)\s+[^,]{2,90}),\s*(\d+[A-Za-z]?)(?:,\s*(\d+))?/i);
+  const nsNeighborhood=pageText.match(/\b([A-ZÀ-Ú][A-Za-zÀ-ÿ' -]{2,50})\s*-\s*São Paulo\/SP/i);
+  const nsCondo=pageText.match(/(?:Condomínio|Edifício)\s+([A-ZÀ-Ú][A-Za-zÀ-ÿ0-9' .-]{2,90})/i);
+  const nsYear=pageText.match(/Ano de construção\s+(\d{4})/i);
+  const nsIptu=pageText.match(/IPTU\s*\(anual\)\s*R\$\s*([\d.]+(?:,[\d]{1,2})?)/i);
+  const nsCondoFee=pageText.match(/Condomínio\s*R\$\s*([\d.]+(?:,[\d]{1,2})?)/i);
   const text=plain(description+" "+title+" "+pageText), images=[];
   const listingId=(u.pathname.match(/\/imovel\/(\d+)/i)||[])[1];
   const photoKeys=new Set();
@@ -852,8 +859,16 @@ export default async function handler(req,res){
     let absolute;
     try{absolute=new URL(decode(v),u.origin).toString();}catch(_){return;}
     if(!/^https?:\/\//i.test(absolute))return;
-    const path=absolute.split(/[?#]/)[0];
-    // Procura FotoN no caminho inteiro, não só no último segmento:
+    let sourceImage=absolute;
+    if(isNonStop){
+      let original="";
+      const encoded=absolute.match(/\/format\/webp\/([A-Za-z0-9_-]+)$/i);
+      if(encoded){try{const decodedOriginal=Buffer.from(encoded[1],"base64url").toString("utf8");if(/^https?:\/\/images\.usenonstop\.com\.br\/property-images\//i.test(decodedOriginal))original=decodedOriginal;}catch(_){}}
+      if(!original&&!/^https?:\/\/images\.usenonstop\.com\.br\/property-images\//i.test(absolute))return;
+      if(original)sourceImage=original;
+    }
+    const path=sourceImage.split(/[?#]/)[0];
+    // Procura FotoN no caminho inteiro, não só en último segmento:
     // alguns formatos do QuintoAndar acrescentam sufixos ou pastas após o nome da foto.
     const photoMatch=path.match(/(?:^|[_/.-])Foto[_-]?(\d+)(?=[^0-9]|$)/i);
     let key;
@@ -869,7 +884,7 @@ export default async function handler(req,res){
     }
     if(!photoKeys.has(key)){
       photoKeys.add(key);
-      images.push(absolute);
+      images.push(sourceImage);
     }
   };
   (Array.isArray(p.image)?p.image:[p.image]).forEach(add);
@@ -904,9 +919,10 @@ export default async function handler(req,res){
   const labeledParking=labeled(["vagas","vaga","garagens","garagem"]);
   const foxterCondoFee=find(pageText,/(?:R\$\s*)?([\d.]+(?:,[\d]{1,2})?)\s*Condom[ií]nio/i);
   const foxterIptu=find(pageText,/(?:R\$\s*)?([\d.]+(?:,[\d]{1,2})?)\s*IPTU(?:\s+Anual)?/i);
-  const condoFee=num(first(p.condoPrice,p.condoFee,p.condominiumFee,p.condo_fee,deep(["condoPrice","condoFee","condominiumFee","condominiumValue","monthlyCondoFee","condo_fee"]),foxterCondoFee,labeled(["condomínio","valor do condomínio","taxa condominial"])));
-  const iptu=num(first(p.iptu,p.propertyTax,p.iptuValue,deep(["iptu","iptuValue","propertyTax","annualPropertyTax","taxValue"]),foxterIptu,labeled(["iptu","iptu anual","valor do iptu"])));
-  const constructionYear=num(first(p.constructionYear,p.yearBuilt,p.year_of_construction,deep(["constructionYear","yearBuilt","yearOfConstruction","builtYear"]),labeled(["ano de construção","ano de construcao","construído em","construida em"])));
+  const parsedCondoFee=num(first(p.condoPrice,p.condoFee,p.condominiumFee,p.condo_fee,deep(["condoPrice","condoFee","condominiumFee","condominiumValue","monthlyCondoFee","condo_fee"]),foxterCondoFee,labeled(["condomínio","valor do condomínio","taxa condominial"]),nsCondoFee?.[1]));
+  const condoFee=parsedCondoFee>100000?null:parsedCondoFee;
+  const iptu=num(first(p.iptu,p.propertyTax,p.iptuValue,deep(["iptu","iptuValue","propertyTax","annualPropertyTax","taxValue"]),foxterIptu,labeled(["iptu","iptu anual","valor do iptu"]),nsIptu?.[1]));
+  const constructionYear=num(first(p.constructionYear,p.yearBuilt,p.year_of_construction,deep(["constructionYear","yearBuilt","yearOfConstruction","builtYear"]),labeled(["ano de construção","ano de construcao","construído em","construida em"]),nsYear?.[1]));
   const condoMatch=pageText.match(/(?:condom[ií]nio|empreendimento)\s*[:\-]?\s*([A-ZÀ-Ú][^|•\n]{2,90})/i);
   const foxterBreadcrumb=pageText.match(/São Paulo\s*>\s*([^>]{3,70})\s*>\s*((?:Rua|Avenida|Av\.?|Alameda|Estrada|Travessa|Praça)[^>]{3,100})\s*>\s*([^>\n]{2,70})\s*>\s*\d{5,}/i);
   const foxterStreet=foxterBreadcrumb?.[2]?.trim()||"";
@@ -922,7 +938,7 @@ export default async function handler(req,res){
   const transactionType=rentSignal&&saleSignal?"both":rent?"rent":saleSignal?"sale":"";
   const propertyType=inferPropertyType(nodes,title,description);
   const features=collectFeatures(nodes,pageText,title,description,/quintoandar\.com\.br$/i.test(u.hostname));
-  const result={property_type:propertyType,features,title:plain(title).slice(0,220),description:plain(description||pageText.slice(0,8000)).slice(0,8000),price:rent?null:(price||num(labeled(["preço","valor de venda","venda"]))),rent_price:rent?(price||num(labeled(["aluguel","valor da locação","valor mensal"]))):null,transaction_type:transactionType,area:num(first(p.floorSize?.value,p.floorSize,p.area,p.usableArea,p.privateArea,p.totalArea,p.livingArea,deep(["usableArea","privateArea","totalArea","livingArea","floorSize","area","areaM2","area_m2","squareMeters"]),labeledArea,find(text,/([\d.,]+)\s*m(?:²|2|etros quadrados)/i))),bedrooms:num(first(p.numberOfBedrooms,p.bedrooms,p.bedroomCount,p.dormitorios,p.quartos,deep(["numberOfBedrooms","bedrooms","bedroomCount","bedroomQuantity","dormitorios","quartos","rooms"]),labeledBeds,find(text,/(\d+)\s*(?:quartos?|dorms?\b|dormitórios?)/i))),suites:num(first(p.suites,p.suiteCount,deep(["suites","suiteCount","suiteQuantity"]),labeledSuites,find(text,/(\d+)\s*s[uú]ites?/i))),bathrooms:num(first(p.numberOfBathroomsTotal,p.bathrooms,p.bathroomCount,p.banheiros,deep(["numberOfBathroomsTotal","bathrooms","bathroomCount","bathroomQuantity","banheiros"]),labeledBaths,find(text,/(\d+)\s*banheiros?/i))),parking:num(first(p.parkingSpaces,p.parking,p.garageSpaces,p.vagas,deep(["parkingSpaces","parking","garageSpaces","garageCount","parkingCount","vagas"]),labeledParking,find(text,/(\d+)\s*(?:vagas?|garagens?)/i))),condo_fee:condoFee,iptu,construction_year:constructionYear,address:first(a.streetAddress,foxterStreet)||"",number:a.streetAddress?find(a.streetAddress,/[, ]+(\d+[A-Za-z]?)(?:\s|$)/):"",cep:a.postalCode||"",neighborhood:first(a.addressNeighborhood,a.neighborhood,foxterNeighborhood)||"",city:first(a.addressLocality,/São Paulo/i.test(pageText)?"São Paulo":"")||"",state:first(a.addressRegion,/São Paulo/i.test(pageText)?"SP":"")||"",condominium_name:first(p.condominiumName,p.condoName,p.buildingName,deep(["condominiumName","condoName","buildingName","developmentName","projectName"]),foxterCondo,condoMatch?condoMatch[1].trim().split(/\s{2,}/)[0].slice(0,90):"")||"",photos:images.slice(0,35),source_url:u.toString()}
+  const result={property_type:propertyType,features,title:plain(title).slice(0,220),description:plain(description||pageText.slice(0,8000)).slice(0,8000),price:rent?null:(price||num(labeled(["preço","valor de venda","venda"]))),rent_price:rent?(price||num(labeled(["aluguel","valor da locação","valor mensal"]))):null,transaction_type:transactionType,area:num(first(p.floorSize?.value,p.floorSize,p.area,p.usableArea,p.privateArea,p.totalArea,p.livingArea,deep(["usableArea","privateArea","totalArea","livingArea","floorSize","area","areaM2","area_m2","squareMeters"]),labeledArea,find(text,/([\d.,]+)\s*m(?:²|2|etros quadrados)/i))),bedrooms:num(first(p.numberOfBedrooms,p.bedrooms,p.bedroomCount,p.dormitorios,p.quartos,deep(["numberOfBedrooms","bedrooms","bedroomCount","bedroomQuantity","dormitorios","quartos","rooms"]),labeledBeds,find(text,/(\d+)\s*(?:quartos?|dorms?\b|dormitórios?)/i))),suites:num(first(p.suites,p.suiteCount,deep(["suites","suiteCount","suiteQuantity"]),labeledSuites,find(text,/(\d+)\s*s[uú]ites?/i))),bathrooms:num(first(p.numberOfBathroomsTotal,p.bathrooms,p.bathroomCount,p.banheiros,deep(["numberOfBathroomsTotal","bathrooms","bathroomCount","bathroomQuantity","banheiros"]),labeledBaths,find(text,/(\d+)\s*banheiros?/i))),parking:num(first(p.parkingSpaces,p.parking,p.garageSpaces,p.vagas,deep(["parkingSpaces","parking","garageSpaces","garageCount","parkingCount","vagas"]),labeledParking,find(text,/(\d+)\s*(?:vagas?|garagens?)/i))),condo_fee:condoFee,iptu,construction_year:constructionYear,address:first(a.streetAddress,foxterStreet,nsStreet?.[1])||"",number:a.streetAddress?find(a.streetAddress,/[, ]+(\d+[A-Za-z]?)(?:\s|$)/):(nsStreet?.[2]||""),cep:a.postalCode||"",neighborhood:first(a.addressNeighborhood,a.neighborhood,foxterNeighborhood,nsNeighborhood?.[1])||"",city:first(a.addressLocality,/São Paulo/i.test(pageText)?"São Paulo":"")||"",state:first(a.addressRegion,/São Paulo/i.test(pageText)?"SP":"")||"",condominium_name:first(p.condominiumName,p.condoName,p.buildingName,deep(["condominiumName","condoName","buildingName","developmentName","projectName"]),foxterCondo,nsCondo?.[1],condoMatch?condoMatch[1].trim().split(/\s{2,}/)[0].slice(0,90):"")||"",photos:images.slice(0,35),source_url:u.toString()}
   if(![result.title,result.description,result.price,result.area,result.address].some(v=>v!==null&&v!==undefined&&v!=="")){
    const plainPage=plain(html).slice(0,1200).toLowerCase();
    if(/captcha|verifique se você é humano|access denied|acesso negado|cloudflare|robot check/.test(plainPage))return send(res,422,{error:"O portal bloqueou a leitura automática (proteção antirobô)."});
