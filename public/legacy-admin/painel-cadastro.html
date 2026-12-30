@@ -303,12 +303,6 @@ function newProp(x={}){
     if(neighborhoodField){
       const districtLabel=neighborhoodField.querySelector('label');
       if(districtLabel)districtLabel.innerHTML='Bairro / distrito <span class="req">*</span>';
-      if(!neighborhoodField.querySelector('.location-hint')){
-        const hint=document.createElement('small');
-        hint.className='help location-hint';
-        hint.textContent='Informe o distrito (ex.: Campo Limpo). O bairro/localidade identificado pelo CEP deve ficar no campo Sub-bairro.';
-        neighborhoodField.appendChild(hint);
-      }
       const districtInput=form.elements.neighborhood;
       if(districtInput){districtInput.placeholder='Ex.: Campo Limpo, Vila Andrade';}
       const subInput=form.elements.sub_neighborhood;
