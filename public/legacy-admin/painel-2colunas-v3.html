@@ -56,6 +56,37 @@
   }
   body main.wrap#app>*{max-width:100%!important}
 }
+</style><style id="vsn-mobile-floating-sidebar-toggle-v1">
+@media(max-width:760px){
+  /* O controle fica fora do fluxo do cabeçalho e não reserva largura. */
+  header.top #vsnSidebarToggle,
+  #vsnSidebarToggle{
+    position:fixed!important;
+    left:calc(var(--vsn-sidebar-width,210px) - 18px)!important;
+    top:50vh!important;
+    right:auto!important;
+    bottom:auto!important;
+    z-index:1500!important;
+    transform:translateY(-50%)!important;
+    margin:0!important;
+    flex:none!important;
+    width:42px!important;
+    height:52px!important;
+    box-shadow:0 3px 14px rgba(0,0,0,.2)!important;
+  }
+  body.vsn-sidebar-collapsed #vsnSidebarToggle{
+    left:40px!important;
+  }
+  body:not(.vsn-sidebar-collapsed) #vsnSidebarToggle{
+    left:192px!important;
+  }
+  header.top{
+    padding-left:12px!important;
+  }
+  header.top .admin-brand{
+    margin-left:0!important;
+  }
+}
 </style></head>
 <body><header class="top"><button type="button" class="vsn-sidebar-toggle" id="vsnSidebarToggle" aria-label="Recolher menu lateral" aria-expanded="true" title="Recolher/expandir menu">☰</button><a class="admin-brand" href="painel-login.html" aria-label="VSN Imóveis"><span>VSN</span><small>IMÓVEIS</small></a><div class="admin-header-actions"><div class="profile-btn"><span class="profile-avatar" id="userInitial">U</span><span id="user">Usuário</span></div><a class="updates-bell" href="solicitacoes-proprietario.html" title="Solicitações" aria-label="Solicitações">🔔</a><button type="button" class="header-logout" onclick="db.auth.signOut().then(()=>location.href='painel-login.html')">Sair</button></div></header><aside class="admin-sidebar"><a class="sidebar-brand" href="painel-login.html" aria-label="VSN Imóveis"><strong>VSN</strong><small>IMÓVEIS</small></a><nav class="sidebar-menu" aria-label="Menu administrativo">
 <a class="sidebar-link " href="painel-login.html"><span class="sidebar-ico">⌂</span><span>Painel de Imóveis</span></a>
