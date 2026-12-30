@@ -595,10 +595,15 @@ document.querySelectorAll('a.back').forEach(a=>{a.href=tenantHomeHref;a.target='
 <div class="access-overlay" id="accessModal" role="dialog" aria-modal="true" aria-labelledby="accessTitle" onclick="if(event.target===this)closeAccessModal()"><div class="access-box"><button class="access-close" type="button" aria-label="Fechar" onclick="closeAccessModal()">×</button><h2 id="accessTitle">Acessar minha conta</h2><p>Escolha como deseja acessar sua conta.</p><div class="access-options"><button type="button" onclick="goTenantLogin('')">Sou corretor</button><button type="button" class="secondary" onclick="goTenantLogin('proprietario')">Sou proprietário</button></div></div></div><script>function goTenantLogin(tipo){const slug=(typeof tenantSlug!=="undefined"&&tenantSlug)||window.location.pathname.split("/").filter(Boolean)[0]||"";if(!slug){alert("Não foi possível identificar a imobiliária deste imóvel.");return}const target=tipo==="proprietario"?"/"+encodeURIComponent(slug)+"/proprietario.html":"/"+encodeURIComponent(slug)+"/admin/painel-login.html";window.location.assign(target)}function openAccessModal(){const modal=document.getElementById("accessModal");if(modal){modal.classList.add("open");document.body.style.overflow="hidden"}}function closeAccessModal(){const modal=document.getElementById("accessModal");if(modal){modal.classList.remove("open");document.body.style.overflow=""}}</script>
 <style id="mobile-price-after-facts">
 @media(max-width:600px){
- .main>.side{display:block!important;width:100%!important;margin:0!important;padding:0!important}
- .main>.side .card{position:static!important;width:100%!important;margin:0!important}
- .main>.side .price{font-size:27px!important}
- .main>.side .row{padding:8px 0!important}
+ .layout>.main>.side{display:block!important;order:initial!important;flex:0 0 auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:14px 0 18px!important;padding:0!important;box-sizing:border-box!important}
+ .layout>.main>.side .card{position:static!important;top:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:11px 12px!important;box-sizing:border-box!important;border-radius:11px!important;box-shadow:0 4px 14px #0b294010!important}
+ .layout>.main>.side .eyebrow{font-size:8px!important;letter-spacing:1.2px!important}
+ .layout>.main>.side .price{font-size:21px!important;line-height:1.15!important;margin:3px 0 7px!important;overflow-wrap:anywhere!important}
+ .layout>.main>.side .subprice{font-size:10px!important;margin:0 0 6px!important}
+ .layout>.main>.side .row{display:flex!important;gap:8px!important;align-items:center!important;padding:6px 0!important;font-size:10px!important;min-width:0!important}
+ .layout>.main>.side .row strong{text-align:right!important;overflow-wrap:anywhere!important}
+ .layout>.main>.side .cta,.layout>.main>.side .share-property,.layout>.main>.side .finance-btn,.layout>.main>.side .wa{width:100%!important;min-width:0!important;min-height:36px!important;box-sizing:border-box!important;padding:8px 10px!important;margin:6px 0!important;font-size:11px!important;border-radius:9px!important}
+ .layout>.main>.side .back{font-size:10px!important;margin-top:8px!important}
 }
 </style>
 <script id="mobile-property-order">
@@ -607,11 +612,11 @@ document.querySelectorAll('a.back').forEach(a=>{a.href=tenantHomeHref;a.target='
  if(!layout||!main||!side)return;
  const originalParent=layout,originalNext=side.nextSibling;
  function arrange(){
-   if(matchMedia('(max-width:600px)').matches){
-     // No celular, o card com preço fica imediatamente após a galeria,
-     // antes do breadcrumb e das informações do imóvel.
-     if(side.parentElement!==originalParent||side.previousElementSibling!==null)originalParent.insertBefore(side,main);
-   }else if(side.parentElement!==originalParent||side.previousElementSibling!==main){
+   if(window.matchMedia('(max-width:600px)').matches){
+     const facts=main.querySelector('.facts');
+     if(facts&&side.parentElement!==main)facts.insertAdjacentElement('afterend',side);
+     else if(!facts&&side.parentElement!==main)main.appendChild(side);
+   }else if(side.parentElement!==originalParent){
      if(originalNext&&originalNext.parentElement===originalParent)originalParent.insertBefore(side,originalNext);
      else originalParent.appendChild(side);
    }
