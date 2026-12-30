@@ -262,6 +262,106 @@ body.owner-edit-mode .wrap{max-width:1180px;margin-left:auto!important;margin-ri
     min-width:0;
   }
 }
+</style><style id="vsn-mobile-drawer-layout-final">
+@media (max-width: 760px) {
+  html, body {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+  }
+  .admin-main {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .admin-main > main.wrap,
+  .admin-main > .wrap {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 16px 12px calc(100px + env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+  }
+  .admin-main > .top {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 58px !important;
+    box-sizing: border-box !important;
+  }
+  .admin-sidebar {
+    position: fixed !important;
+    top: 72px !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: 0 !important;
+    width: min(260px, 82vw) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    z-index: 1500 !important;
+    transform: translateX(-100%) !important;
+    transition: transform .25s ease !important;
+    pointer-events: none !important;
+    box-shadow: 8px 0 24px rgba(0,0,0,.2) !important;
+  }
+  .admin-sidebar.aberto {
+    transform: translateX(0) !important;
+    pointer-events: auto !important;
+  }
+  .admin-sidebar .sidebar-menu {
+    display: block !important;
+    width: 100% !important;
+    overflow: visible !important;
+    padding: 14px 8px !important;
+  }
+  .admin-sidebar .sidebar-group {
+    display: block !important;
+  }
+  .admin-sidebar .sidebar-sub {
+    display: block !important;
+    padding: 3px 0 5px 28px !important;
+  }
+  .admin-sidebar .sidebar-link,
+  .admin-sidebar .sidebar-sub a {
+    white-space: normal !important;
+  }
+  #vsnSidebarToggle {
+    position: fixed !important;
+    top: 84px !important;
+    left: 10px !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: 1700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 42px !important;
+    height: 46px !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  .layout {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .conteudo {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
 </style></head><body><div class="admin-main"><header class="top"><button type="button" class="vsn-sidebar-toggle" id="vsnSidebarToggle" aria-label="Recolher menu lateral" aria-expanded="true" title="Recolher/expandir menu">☰</button><a class="admin-brand" id="adminBrand" href="painel-login.html" aria-label="VSN Imóveis"><span id="adminBrandText">VSN</span><small id="adminBrandSub">IMÓVEIS</small></a><div class="admin-header-actions"><div class="profile-btn"><span class="profile-avatar-wrap"><img class="profile-avatar" id="userPhoto" alt="Foto do usuário" style="display:none"><span class="profile-avatar-fallback" id="userInitial">U</span></span><span class="user" id="user">Usuário</span></div><a class="updates-bell" href="solicitacoes-proprietario.html" title="Solicitações" aria-label="Solicitações">🔔</a><button id="topLogout" type="button" onclick="S.auth.signOut()" class="header-logout">Sair</button></div></header><aside class="admin-sidebar"><a class="sidebar-brand" href="painel-login.html" aria-label="VSN Imóveis"><strong>VSN</strong><small>IMÓVEIS</small></a><nav class="sidebar-menu" aria-label="Menu administrativo">
 <a class="sidebar-link " href="painel-login.html"><span class="sidebar-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-7h6v7"/></svg></span><span>Painel de Imóveis</span></a>
 <div class="sidebar-sub"><a class="active" href="painel-cadastro.html">Cadastrar imóvel</a></div>
@@ -964,4 +1064,4 @@ async function del(id){
   else toast('Imóvel excluído e fotos removidas.','ok');
   load();
  }catch(error){toast('Não foi possível excluir: '+(error.message||error),'err')}
-}boot();</script><script id="vsn-sidebar-controller">(function(){const b=document.getElementById('vsnSidebarToggle');if(!b)return;const key='vsnAdminSidebarCollapsed';function set(v){document.body.classList.toggle('vsn-sidebar-collapsed',v);b.setAttribute('aria-expanded',String(!v));b.setAttribute('aria-label',v?'Expandir menu lateral':'Recolher menu lateral');b.title=v?'Expandir menu':'Recolher menu';}let saved=false;try{saved=localStorage.getItem(key)==='1'}catch(e){}set(saved);b.addEventListener('click',()=>{const v=!document.body.classList.contains('vsn-sidebar-collapsed');set(v);try{localStorage.setItem(key,v?'1':'0')}catch(e){}});const menu=document.querySelector('.admin-sidebar .sidebar-menu');if(menu)menu.addEventListener('click',e=>{const link=e.target.closest('a');if(!link||window.matchMedia('(max-width:760px)').matches===false)return;set(true);try{localStorage.setItem(key,'1')}catch(err){}});})();</script><script id="vsn-sidebar-page-height-fix">(function(){const side=document.querySelector('.admin-sidebar');if(!side)return;let raf=0;function fit(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const root=document.documentElement;const body=document.body;const top=parseFloat(getComputedStyle(root).getPropertyValue('--vsn-sidebar-top'))||98;const main=document.querySelector('main.wrap, main, #app, .wrap');const mainBottom=main?main.getBoundingClientRect().bottom+window.scrollY:0;const docBottom=Math.max(root.scrollHeight,body.scrollHeight,mainBottom,window.innerHeight);const h=Math.max(window.innerHeight-top,docBottom-top);root.style.setProperty('--vsn-sidebar-document-height',Math.ceil(h)+'px');side.style.height=Math.ceil(h)+'px';side.style.minHeight=Math.ceil(h)+'px';});}fit();window.addEventListener('resize',fit,{passive:true});window.addEventListener('load',fit,{once:true});window.addEventListener('orientationchange',fit,{passive:true});if(window.ResizeObserver){const main=document.querySelector('main.wrap, main, #app, .wrap');if(main)new ResizeObserver(fit).observe(main);}if(window.MutationObserver){new MutationObserver(fit).observe(document.body,{childList:true,subtree:true});}})();</script></body></html>
+}boot();</script><script id="vsn-sidebar-controller">(function(){const b=document.getElementById('vsnSidebarToggle');const side=document.querySelector('.admin-sidebar');if(!b||!side)return;const key='vsnAdminSidebarCollapsed';const mobile=()=>window.matchMedia('(max-width:760px)').matches;function set(collapsed){document.body.classList.toggle('vsn-sidebar-collapsed',collapsed);side.classList.toggle('aberto',mobile()&&!collapsed);b.setAttribute('aria-expanded',String(!collapsed));b.setAttribute('aria-label',collapsed?'Abrir menu lateral':'Fechar menu lateral');b.title=collapsed?'Abrir menu':'Fechar menu';}let saved=null;try{const value=localStorage.getItem(key);if(value==='1')saved=true;else if(value==='0')saved=false;}catch(e){}set(mobile()?(saved===false?false:true):(saved===true));b.addEventListener('click',()=>{const collapsed=mobile()?side.classList.contains('aberto'):document.body.classList.contains('vsn-sidebar-collapsed');const next=!collapsed;set(next);try{localStorage.setItem(key,next?'1':'0')}catch(e){}});const menu=side.querySelector('.sidebar-menu');if(menu)menu.addEventListener('click',e=>{const link=e.target.closest('a');if(!link||!mobile())return;set(true);try{localStorage.setItem(key,'1')}catch(err){}});window.addEventListener('resize',()=>{const collapsed=document.body.classList.contains('vsn-sidebar-collapsed');set(mobile()?(collapsed||!side.classList.contains('aberto')):collapsed);},{passive:true});})();</script><script id="vsn-sidebar-page-height-fix">(function(){const side=document.querySelector('.admin-sidebar');if(!side)return;let raf=0;function fit(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const root=document.documentElement;const body=document.body;const top=parseFloat(getComputedStyle(root).getPropertyValue('--vsn-sidebar-top'))||98;const main=document.querySelector('main.wrap, main, #app, .wrap');const mainBottom=main?main.getBoundingClientRect().bottom+window.scrollY:0;const docBottom=Math.max(root.scrollHeight,body.scrollHeight,mainBottom,window.innerHeight);const h=Math.max(window.innerHeight-top,docBottom-top);root.style.setProperty('--vsn-sidebar-document-height',Math.ceil(h)+'px');side.style.height=Math.ceil(h)+'px';side.style.minHeight=Math.ceil(h)+'px';});}fit();window.addEventListener('resize',fit,{passive:true});window.addEventListener('load',fit,{once:true});window.addEventListener('orientationchange',fit,{passive:true});if(window.ResizeObserver){const main=document.querySelector('main.wrap, main, #app, .wrap');if(main)new ResizeObserver(fit).observe(main);}if(window.MutationObserver){new MutationObserver(fit).observe(document.body,{childList:true,subtree:true});}})();</script></body></html>
