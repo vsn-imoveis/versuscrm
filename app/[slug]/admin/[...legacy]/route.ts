@@ -232,15 +232,22 @@ export async function GET(request: NextRequest, context: Context) {
         }
         document.addEventListener("click",function(event){
           if(!mobile()||!document.body.classList.contains("versus-mobile-menu-open"))return;
-          if(clickedInsideMenu(event))closeMenu();
-        },true);
+          if(clickedInsideMenu(event)){
+            // Deixa o handler de navegação do item executar primeiro (ele carrega a tela/iframe).
+            // Fecha o drawer logo depois, sem cancelar o clique original.
+            window.setTimeout(closeMenu,80);
+          }
+        },false);
         // Também fecha ao tocar fora do drawer (incluindo a área escurecida).
         document.addEventListener("touchend",function(event){
           if(!mobile()||!document.body.classList.contains("versus-mobile-menu-open"))return;
           var target=event.target;
-          if(target&&menu.contains(target)&&clickedInsideMenu(event))closeMenu();
-          else if(target&&!menu.contains(target)&&!button.contains(target))closeMenu();
-        },{capture:true,passive:true});
+          if(target&&menu.contains(target)&&clickedInsideMenu(event)){
+            window.setTimeout(closeMenu,120);
+          }else if(target&&!menu.contains(target)&&!button.contains(target)){
+            closeMenu();
+          }
+        },{capture:false,passive:true});
         window.addEventListener("resize",function(){
           if(!mobile()){
             document.body.classList.remove("versus-mobile-menu-open");
