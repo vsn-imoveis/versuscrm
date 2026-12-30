@@ -1132,4 +1132,31 @@ body>#app.wrap{
   }
 }
 </style>
-</body></html>
+<script id="vsn-mobile-sidebar-auto-close-v1">
+(function(){
+  const key='vsnAdminSidebarCollapsed';
+  const mobile=()=>window.matchMedia('(max-width:760px)').matches;
+  function closeMenu(){
+    if(!mobile())return;
+    document.body.classList.add('vsn-sidebar-collapsed');
+    const button=document.getElementById('vsnSidebarToggle');
+    if(button){
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-label','Expandir menu lateral');
+      button.title='Expandir menu';
+    }
+    try{localStorage.setItem(key,'1')}catch(_){}
+  }
+  // Fecha o menu assim que qualquer destino da navegação lateral for acionado.
+  document.addEventListener('click',function(event){
+    const link=event.target.closest('.admin-sidebar a');
+    if(link)closeMenu();
+  },true);
+  // Tocar no conteúdo fora do menu também o recolhe no celular.
+  document.addEventListener('click',function(event){
+    if(!mobile()||document.body.classList.contains('vsn-sidebar-collapsed'))return;
+    if(event.target.closest('.admin-sidebar,#vsnSidebarToggle'))return;
+    closeMenu();
+  },true);
+})();
+</script></body></html>
