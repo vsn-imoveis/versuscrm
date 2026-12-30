@@ -240,20 +240,30 @@ body{margin:0;color:#0b2940;background:#fff;font-family:Manrope,Arial,sans-serif
 <style id="finance-single-income-hint">.finance-income-hint{grid-column:1/-1;margin:2px 0 0;padding:9px 11px;border-radius:9px;background:#fff8ed;color:#9a5b1b;font-size:11px;font-weight:700;line-height:1.4}@media(max-width:600px){.finance-income-hint{font-size:11px;padding:9px 10px}}</style><style id="finance-income-hint-position">.finance-income-hint{margin:7px 0 12px;padding:9px 11px;border-radius:9px;background:#fff8ed;color:#9a5b1b;font-size:11px;font-weight:700;line-height:1.4}.finance-income-hint[hidden]{display:none!important}</style><style id="finance-last-update-style">.finance-last-update{margin:8px 0 4px;padding:7px 10px;text-align:right;color:#687680;font-size:10px;line-height:1.4}.finance-last-update strong{color:#102b3b;font-weight:800}@media(max-width:600px){.finance-last-update{text-align:left;font-size:10px;margin:7px 0 3px}}</style><style id="finance-monthly-payment-emphasis">
 #financeModal .finance-main{
   display:block;
-  margin:10px 0 5px;
-  padding:11px 12px;
-  border-left:4px solid var(--gold);
-  border-radius:8px;
+  margin:9px 0 5px;
+  padding:8px 11px;
+  border-left:3px solid var(--gold);
+  border-radius:7px;
   background:#f2f6f8;
   color:#082b3d;
   font-family:Montserrat,Manrope,sans-serif;
-  font-size:clamp(21px,2vw,25px);
-  font-weight:900;
-  line-height:1.15;
-  letter-spacing:-.45px;
+  font-size:18px;
+  font-weight:850;
+  line-height:1.2;
+  letter-spacing:-.25px;
+}
+#financeModal .finance-main::before{
+  content:"1ª PARCELA MENSAL ESTIMADA";
+  display:block;
+  margin-bottom:4px;
+  color:#637580;
+  font-size:8px;
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:.45px;
 }
 #financeModal .finance-label{
-  margin:0 0 10px 2px;
+  margin:0 0 9px 2px;
   font-size:9px;
   line-height:1.4;
   color:#687680;
@@ -265,7 +275,8 @@ body{margin:0;color:#0b2940;background:#fff;font-family:Manrope,Arial,sans-serif
 }
 #financeModal .finance-bank .mini strong{color:#102b3b}
 @media(max-width:600px){
-  #financeModal .finance-main{font-size:22px;padding:10px 11px;margin-top:8px}
+  #financeModal .finance-main{font-size:18px;padding:8px 10px;margin-top:7px}
+  #financeModal .finance-main::before{font-size:8px}
   #financeModal .finance-label{font-size:9px}
 }
 </style></head>
