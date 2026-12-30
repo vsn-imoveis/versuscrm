@@ -152,7 +152,61 @@ body{margin:0;color:#0b2940;background:#fff;font-family:Manrope,Arial,sans-serif
  .layout>.side .row{font-size:12px!important;padding:8px 0!important}
  .layout>.side button,.layout>.side a.cta,.layout>.side .cta{min-height:42px!important;padding:11px 12px!important;margin:7px 0!important;font-size:12px!important}
 }
-</style></head>
+</style>
+<style id="finance-modal-mobile-final">
+@media (max-width: 600px) {
+  #financeModal.finance-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 20000 !important;
+    display: none;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    padding: 10px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #financeModal.finance-modal.open { display: flex !important; }
+  #financeModal .finance-box {
+    display: block !important;
+    flex: 0 1 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    max-height: calc(100dvh - 20px) !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    padding: 14px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    border-radius: 14px !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #financeModal .finance-head,
+  #financeModal .finance-fields,
+  #financeModal .finance-results,
+  #financeModal .finance-bank { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
+  #financeModal .finance-head { gap: 10px !important; margin-bottom: 14px !important; }
+  #financeModal .finance-head h2 { font-size: 19px !important; line-height: 1.2 !important; overflow-wrap: anywhere !important; }
+  #financeModal .finance-head p { font-size: 11px !important; }
+  #financeModal .finance-close { width: 34px !important; height: 34px !important; flex: 0 0 34px !important; }
+  #financeModal .finance-fields { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 10px !important; }
+  #financeModal .finance-field { min-width: 0 !important; width: 100% !important; }
+  #financeModal .finance-field input { display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+  #financeModal .finance-results { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 9px !important; overflow: visible !important; }
+  #financeModal .finance-bank { width: 100% !important; padding: 11px !important; overflow-wrap: anywhere !important; }
+  #financeModal .finance-footer { overflow-wrap: anywhere !important; }
+}
+</style>
+</head>
 <body>
 <header class="site-header"><a id="siteBrand" class="brand" href="/" aria-label="Imobiliária"><b id="siteBrandName">VSN</b><small id="siteBrandSub">IMÓVEIS</small></a><div class="header-search"><input id="headerSearch" placeholder="Buscar imóvel — Bairro, cidade, código ou condomínio" onkeydown="if(event.key==='Enter')doHeaderSearch()"><button onclick="doHeaderSearch()" aria-label="Buscar"><i class="fa fa-search"></i></button></div><div class="header-actions"><a class="header-btn gold" href="#contato">Fale comigo</a><button class="header-btn login" id="siteLoginButton" type="button" onclick="openAccessModal()"><i class="fa fa-sign-in" aria-hidden="true"></i> Entrar</button></div></header>
 <div class="wrap"><div id="app"><div style="padding:60px 0">Carregando imóvel...</div></div>
