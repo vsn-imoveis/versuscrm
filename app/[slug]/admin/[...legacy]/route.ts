@@ -170,7 +170,7 @@ export async function GET(request: NextRequest, context: Context) {
         }
         body>.top{position:relative!important;left:0!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0 12px 0 62px!important;box-sizing:border-box!important}
         .admin-sidebar{display:flex!important;flex-direction:column!important}
-        #vsnSidebarToggle{position:fixed!important;left:12px!important;top:14px!important;transform:none!important;z-index:4100!important}
+        #vsnSidebarToggle{position:fixed!important;left:12px!important;top:32px!important;transform:none!important;z-index:4100!important}
         body.versus-mobile-menu-open #vsnSidebarToggle{left:min(calc(82vw + 8px),308px)!important}
         body.versus-mobile-menu-open:after{cursor:pointer}
       }
