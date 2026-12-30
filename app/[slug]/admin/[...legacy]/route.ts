@@ -147,18 +147,19 @@ export async function GET(request: NextRequest, context: Context) {
   {
     html = html.replace("</head>", `<style id="versus-mobile-menu-drawer">
       @media(max-width:760px){
+        html,body{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;padding-left:0!important;overflow-x:hidden!important;box-sizing:border-box!important}
         body.versus-mobile-menu-open:after{content:"";position:fixed;inset:72px 0 0 0;background:rgba(2,15,25,.48);z-index:3890}
         .admin-sidebar{position:fixed!important;top:72px!important;left:0!important;bottom:0!important;height:auto!important;min-height:0!important;max-height:none!important;width:min(82vw,300px)!important;overflow-y:auto!important;z-index:4000!important;transform:translateX(-105%);transition:transform .22s ease,box-shadow .22s ease;box-shadow:none!important}
         body.versus-mobile-menu-open .admin-sidebar{transform:translateX(0);box-shadow:12px 0 32px rgba(0,0,0,.28)!important}
         body.versus-mobile-menu-open #vsnSidebarToggle{z-index:4100!important}
-        /* O shell do painel é painel-login.html: #app é o conteúdo que deve ocupar a tela inteira. */
+        /* No celular, o menu é drawer: nunca reservar uma coluna para ele. */
         body>#app.wrap,body>#app{
-          position:relative!important;left:0!important;right:auto!important;
-          width:100vw!important;max-width:100vw!important;min-width:0!important;
+          position:fixed!important;inset:72px 0 0 0!important;left:0!important;right:0!important;
+          width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;
           margin:0!important;padding:14px!important;box-sizing:border-box!important;
-          transform:none!important;
+          transform:none!important;overflow:auto!important;
         }
-        body>.top{width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding-left:62px!important}
+        body>.top{position:relative!important;left:0!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0 12px 0 62px!important;box-sizing:border-box!important}
         .admin-sidebar{display:flex!important;flex-direction:column!important}
         #vsnSidebarToggle{position:fixed!important;left:12px!important;top:14px!important;transform:none!important;z-index:4100!important}
         body.versus-mobile-menu-open #vsnSidebarToggle{left:min(calc(82vw + 8px),308px)!important}
