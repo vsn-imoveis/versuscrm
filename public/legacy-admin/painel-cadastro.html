@@ -176,6 +176,92 @@ body.owner-edit-mode .wrap{max-width:1180px;margin-left:auto!important;margin-ri
   .form-tab{min-width:100px!important;padding:10px!important}
   .actions .btn{font-size:12px!important}
 }
+</style><style id="vsn-mobile-cadastro-fullwidth-v3">
+@media(max-width:760px){
+  html,body{
+    width:100%!important;
+    max-width:100%!important;
+    margin:0!important;
+    padding:0!important;
+    overflow-x:hidden!important;
+  }
+  body .admin-main{
+    display:block!important;
+    position:relative!important;
+    left:0!important;
+    width:100vw!important;
+    max-width:100vw!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0!important;
+    transform:none!important;
+  }
+  body .admin-main>.top{
+    width:100vw!important;
+    max-width:100vw!important;
+    margin:0!important;
+  }
+  body .admin-main>main.wrap,
+  body .admin-main>.wrap{
+    display:block!important;
+    position:relative!important;
+    left:0!important;
+    width:100vw!important;
+    max-width:100vw!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:16px 12px calc(86px + env(safe-area-inset-bottom))!important;
+    transform:none!important;
+  }
+  body .admin-sidebar{
+    position:fixed!important;
+    top:72px!important;
+    left:0!important;
+    bottom:0!important;
+    width:min(270px,82vw)!important;
+    height:calc(100dvh - 72px)!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    z-index:1450!important;
+    transform:translateX(-105%)!important;
+    transition:transform .22s ease!important;
+    pointer-events:none!important;
+    box-shadow:8px 0 28px rgba(0,0,0,.2)!important;
+  }
+  body:not(.vsn-sidebar-collapsed) .admin-sidebar{
+    transform:translateX(0)!important;
+    pointer-events:auto!important;
+  }
+  body.vsn-sidebar-collapsed .admin-sidebar{
+    transform:translateX(-105%)!important;
+    pointer-events:none!important;
+  }
+  body #vsnSidebarToggle{
+    position:fixed!important;
+    top:84px!important;
+    left:10px!important;
+    right:auto!important;
+    bottom:auto!important;
+    z-index:1600!important;
+    display:inline-flex!important;
+    width:42px!important;
+    height:46px!important;
+    margin:0!important;
+    transform:none!important;
+    box-shadow:0 3px 14px rgba(0,0,0,.2)!important;
+  }
+  body:not(.vsn-sidebar-collapsed) #vsnSidebarToggle{
+    left:min(248px,calc(82vw - 22px))!important;
+  }
+  body .admin-main>.top{
+    padding-left:60px!important;
+  }
+  body .admin-main>.wrap,
+  body .admin-main>.wrap *{
+    min-width:0;
+  }
+}
 </style></head><body><div class="admin-main"><header class="top"><button type="button" class="vsn-sidebar-toggle" id="vsnSidebarToggle" aria-label="Recolher menu lateral" aria-expanded="true" title="Recolher/expandir menu">☰</button><a class="admin-brand" id="adminBrand" href="painel-login.html" aria-label="VSN Imóveis"><span id="adminBrandText">VSN</span><small id="adminBrandSub">IMÓVEIS</small></a><div class="admin-header-actions"><div class="profile-btn"><span class="profile-avatar-wrap"><img class="profile-avatar" id="userPhoto" alt="Foto do usuário" style="display:none"><span class="profile-avatar-fallback" id="userInitial">U</span></span><span class="user" id="user">Usuário</span></div><a class="updates-bell" href="solicitacoes-proprietario.html" title="Solicitações" aria-label="Solicitações">🔔</a><button id="topLogout" type="button" onclick="S.auth.signOut()" class="header-logout">Sair</button></div></header><aside class="admin-sidebar"><a class="sidebar-brand" href="painel-login.html" aria-label="VSN Imóveis"><strong>VSN</strong><small>IMÓVEIS</small></a><nav class="sidebar-menu" aria-label="Menu administrativo">
 <a class="sidebar-link " href="painel-login.html"><span class="sidebar-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-7h6v7"/></svg></span><span>Painel de Imóveis</span></a>
 <div class="sidebar-sub"><a class="active" href="painel-cadastro.html">Cadastrar imóvel</a></div>
