@@ -237,7 +237,7 @@ body{margin:0;color:#0b2940;background:#fff;font-family:Manrope,Arial,sans-serif
   #financeModal .finance-bank { width: 100% !important; min-width: 0 !important; }
 }
 </style>
-</head>
+<style id="finance-single-income-hint">.finance-income-hint{grid-column:1/-1;margin:2px 0 0;padding:9px 11px;border-radius:9px;background:#fff8ed;color:#9a5b1b;font-size:11px;font-weight:700;line-height:1.4}@media(max-width:600px){.finance-income-hint{font-size:11px;padding:9px 10px}}</style></head>
 <body>
 <header class="site-header"><a id="siteBrand" class="brand" href="/" aria-label="Imobiliária"><b id="siteBrandName">VSN</b><small id="siteBrandSub">IMÓVEIS</small></a><div class="header-search"><input id="headerSearch" placeholder="Buscar imóvel — Bairro, cidade, código ou condomínio" onkeydown="if(event.key==='Enter')doHeaderSearch()"><button onclick="doHeaderSearch()" aria-label="Buscar"><i class="fa fa-search"></i></button></div><div class="header-actions"><a class="header-btn gold" href="#contato">Fale comigo</a><button class="header-btn login" id="siteLoginButton" type="button" onclick="openAccessModal()"><i class="fa fa-sign-in" aria-hidden="true"></i> Entrar</button></div></header>
 <div class="wrap"><div id="app"><div style="padding:60px 0">Carregando imóvel...</div></div>
@@ -376,9 +376,9 @@ function calculateFinance(){
       statusText='Pela renda, o máximo estimado é '+brl(Math.max(0,creditByIncome))+'.';
     }
     const statusClass=incomeOk?'ok':'warn';
-    return '<div class="finance-bank"><h3>'+esc(b.name)+'</h3><div class="finance-rate">'+b.rate.toFixed(2).replace('.',',')+'% a.a. + '+b.index+' · até '+Math.round(b.max*100)+'%</div><div class="finance-main">'+brl(installment)+'</div><div class="finance-label">Parcela inicial estimada do valor solicitado · SAC · 420 meses</div><div class="mini">Financiamento solicitado: <strong>'+brl(requested)+'</strong><br>Entrada: <strong>'+brl(entry)+'</strong><br>Renda: <strong>'+brl(income)+'</strong><br>Limite de parcela (30%): <strong>'+brl(income*.30)+'</strong><br>Renda necessária: <strong>'+brl(incomeNeed)+'</strong><br>Máx. pela renda: <strong>'+brl(Math.max(0,isFinite(creditByIncome)?creditByIncome:0))+'</strong></div><div class="mini '+statusClass+'" style="margin-top:9px">'+esc(statusText)+'</div>'+(income&&!incomeOk?'<div class="mini" style="margin-top:6px">Entrada necessária estimada: <strong>'+brl(requiredEntry)+'</strong></div>':'')+'</div>';
+    return '<div class="finance-bank"><h3>'+esc(b.name)+'</h3><div class="finance-rate">'+b.rate.toFixed(2).replace('.',',')+'% a.a. + '+b.index+' · até '+Math.round(b.max*100)+'%</div><div class="finance-main">'+brl(installment)+'</div><div class="finance-label">Parcela inicial estimada do valor solicitado · SAC · 420 meses</div><div class="mini">Financiamento solicitado: <strong>'+brl(requested)+'</strong><br>Entrada: <strong>'+brl(entry)+'</strong><br>Renda: <strong>'+brl(income)+'</strong><br>Limite de parcela (30%): <strong>'+brl(income*.30)+'</strong><br>Renda necessária: <strong>'+brl(incomeNeed)+'</strong><br>Máx. pela renda: <strong>'+brl(Math.max(0,isFinite(creditByIncome)?creditByIncome:0))+'</strong></div>(income?'<div class="mini '+statusClass+'" style="margin-top:9px">'+esc(statusText)+'</div>':'')+(income&&!incomeOk?'<div class="mini" style="margin-top:6px">Entrada necessária estimada: <strong>'+brl(requiredEntry)+'</strong></div>':'')+'</div>';
   }).join('');
-  document.getElementById('financeResults').innerHTML=out;
+  document.getElementById('financeResults').innerHTML=out+(!income?'<div class="finance-income-hint">Informe a renda para calcular a capacidade de financiamento.</div>':'');
 }
 document.addEventListener('focusin',e=>{
   if(e.target.id==='financePropertyValue'||e.target.id==='financeIncome'||e.target.id==='financeEntry'){
