@@ -328,7 +328,6 @@ function openFinance(){
   if(!p)return;
   document.getElementById('financeModal').classList.add('open');
   document.body.style.overflow='hidden';
-  document.getElementById('financeProperty').textContent=(p.title||'Imóvel');
   const property=document.getElementById('financePropertyValue');
   property.dataset.financeRaw=String(Math.round(p.salePrice||0));
   property.value=brl(p.salePrice||0);
