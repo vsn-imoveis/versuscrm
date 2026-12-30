@@ -608,21 +608,41 @@ document.querySelectorAll('a.back').forEach(a=>{a.href=tenantHomeHref;a.target='
 </style>
 <script id="mobile-property-order">
 (function(){
- const layout=document.querySelector('.layout'),main=layout&&layout.querySelector(':scope>.main'),side=layout&&layout.querySelector(':scope>.side');
- if(!layout||!main||!side)return;
- const originalParent=layout,originalNext=side.nextSibling;
+ const originalPositions=new WeakMap();
  function arrange(){
+   const layout=document.querySelector('.layout');
+   const main=layout&&layout.querySelector(':scope>.main');
+   const side=layout&&layout.querySelector(':scope>.side')||document.querySelector('.layout>.main>.side');
+   if(!layout||!main||!side)return false;
+   if(!originalPositions.has(side))originalPositions.set(side,{parent:layout,next:side.nextSibling});
    if(window.matchMedia('(max-width:600px)').matches){
      const facts=main.querySelector('.facts');
-     if(facts&&side.parentElement!==main)facts.insertAdjacentElement('afterend',side);
-     else if(!facts&&side.parentElement!==main)main.appendChild(side);
-   }else if(side.parentElement!==originalParent){
-     if(originalNext&&originalNext.parentElement===originalParent)originalParent.insertBefore(side,originalNext);
-     else originalParent.appendChild(side);
+     if(facts){
+       if(facts.nextElementSibling!==side)facts.insertAdjacentElement('afterend',side);
+       side.style.display='block';
+       side.style.width='100%';
+       side.style.maxWidth='100%';
+       side.style.boxSizing='border-box';
+       return true;
+     }
+     return false;
    }
+   const original=originalPositions.get(side);
+   if(original&&side.parentElement!==original.parent){
+     if(original.next&&original.next.parentElement===original.parent)original.parent.insertBefore(side,original.next);
+     else original.parent.appendChild(side);
+   }
+   return true;
  }
- arrange();
- let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(arrange,100)});
+ function start(){
+   arrange();
+   const app=document.getElementById('app')||document.body;
+   const observer=new MutationObserver(()=>arrange());
+   observer.observe(app,{childList:true,subtree:true});
+   window.addEventListener('resize',()=>arrange());
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+ else start();
 })();
 </script>
 
