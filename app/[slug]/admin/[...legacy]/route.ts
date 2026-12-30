@@ -151,7 +151,16 @@ export async function GET(request: NextRequest, context: Context) {
         .admin-sidebar{position:fixed!important;top:72px!important;left:0!important;bottom:0!important;height:auto!important;min-height:0!important;max-height:none!important;width:min(82vw,300px)!important;overflow-y:auto!important;z-index:4000!important;transform:translateX(-105%);transition:transform .22s ease,box-shadow .22s ease;box-shadow:none!important}
         body.versus-mobile-menu-open .admin-sidebar{transform:translateX(0);box-shadow:12px 0 32px rgba(0,0,0,.28)!important}
         body.versus-mobile-menu-open #vsnSidebarToggle{z-index:4100!important}
-        #vsnSidebarToggle{position:fixed!important;left:12px!important;top:84px!important;transform:none!important;z-index:4100!important}
+        /* O shell do painel é painel-login.html: #app é o conteúdo que deve ocupar a tela inteira. */
+        body>#app.wrap,body>#app{
+          position:relative!important;left:0!important;right:auto!important;
+          width:100vw!important;max-width:100vw!important;min-width:0!important;
+          margin:0!important;padding:14px!important;box-sizing:border-box!important;
+          transform:none!important;
+        }
+        body>.top{width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding-left:62px!important}
+        .admin-sidebar{display:flex!important;flex-direction:column!important}
+        #vsnSidebarToggle{position:fixed!important;left:12px!important;top:14px!important;transform:none!important;z-index:4100!important}
         body.versus-mobile-menu-open #vsnSidebarToggle{left:min(calc(82vw + 8px),308px)!important}
         body.versus-mobile-menu-open:after{cursor:pointer}
       }
