@@ -207,9 +207,23 @@ export async function GET(request: NextRequest, context: Context) {
           if(!mobile()||!document.body.classList.contains("versus-mobile-menu-open"))return;
           if(!menu.contains(event.target)&&!button.contains(event.target))closeMenu();
         },true);
-        menu.addEventListener("click",function(event){
-          if(mobile()&&event.target.closest("a"))closeMenu();
-        });
+        // Fecha o drawer ao selecionar qualquer item/ação do menu, mesmo quando o toque cai em um ícone ou texto interno.
+        function clickedInsideMenu(event){
+          var target=event.target;
+          if(!target||!target.closest)return false;
+          return !!target.closest(".admin-sidebar a,.admin-sidebar button,.admin-sidebar [role='button']");
+        }
+        document.addEventListener("click",function(event){
+          if(!mobile()||!document.body.classList.contains("versus-mobile-menu-open"))return;
+          if(clickedInsideMenu(event))closeMenu();
+        },true);
+        // Também fecha ao tocar fora do drawer (incluindo a área escurecida).
+        document.addEventListener("touchend",function(event){
+          if(!mobile()||!document.body.classList.contains("versus-mobile-menu-open"))return;
+          var target=event.target;
+          if(target&&menu.contains(target)&&clickedInsideMenu(event))closeMenu();
+          else if(target&&!menu.contains(target)&&!button.contains(target))closeMenu();
+        },{capture:true,passive:true});
         window.addEventListener("resize",function(){
           if(!mobile()){
             document.body.classList.remove("versus-mobile-menu-open");
