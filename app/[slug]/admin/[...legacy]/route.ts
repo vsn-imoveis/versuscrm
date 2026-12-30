@@ -175,6 +175,23 @@ export async function GET(request: NextRequest, context: Context) {
         body.versus-mobile-menu-open:after{cursor:pointer}
       }
     </style></head>`);
+    html = html.replace("</body>", `<script id="versus-iframe-back-to-dashboard">
+      (function(){
+        if(window.top===window.self)return;
+        document.addEventListener("click",function(event){
+          var node=event.target&&event.target.closest?event.target.closest("a,button,[role='button']"):null;
+          if(!node)return;
+          var href=node.getAttribute("href")||"";
+          var label=(node.textContent||node.getAttribute("aria-label")||"").trim().toLowerCase();
+          var goesToDashboard=/painel-login\\.html(?:[?#]|$)/i.test(href)||label.includes("voltar ao painel");
+          if(!goesToDashboard)return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          try{window.top.location.assign("/${encodeURIComponent(slug)}/admin/painel-login.html");}
+          catch(_){window.location.assign("/${encodeURIComponent(slug)}/admin/painel-login.html");}
+        },true);
+      })();
+    </script></body>`);
     html = html.replace("</body>", `<script id="versus-mobile-menu-controller">
       (function(){
         var button=document.getElementById("vsnSidebarToggle");
