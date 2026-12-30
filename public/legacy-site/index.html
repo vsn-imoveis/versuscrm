@@ -264,7 +264,7 @@ function searchProperties(applyFilters=false){
   }
   if(applyFilters&&(neighborhood||selectedNeighborhoods.length)){
     const neighborhoodTerms=[...selectedNeighborhoods,...(neighborhood?[neighborhood]:[])].map(normalize).filter(Boolean);
-    list=list.filter(p=>neighborhoodTerms.some(term=>normalize(p.neighborhood).includes(term)));
+    list=list.filter(p=>neighborhoodTerms.some(term=>[p.neighborhood,p.sub_neighborhood].some(value=>normalize(value).includes(term))));
   }
   if(applyFilters){
     const street=normalizeSearchLocation(document.getElementById('searchStreet')?.value||'');
@@ -388,7 +388,8 @@ function escapeDatalistValue(v){return String(v||'').replace(/&/g,'&amp;').repla
 function comboValues(id){
  const src=[...allProperties,...allLaunches],city=normalizeSearchLocation(document.getElementById('searchCity')?.value||'');
  const rows=id==='searchCity'?src:(city?src.filter(p=>normalizeSearchLocation(p.city).includes(city)):src);
- return [...new Set(rows.map(p=>String((id==='searchCity'?p.city:p.neighborhood)||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const values=id==='searchCity'?rows.map(p=>p.city):rows.map(p=>p.neighborhood);
+ return [...new Set(values.map(v=>String(v||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
 }
 function renderCombo(id){
  const input=document.getElementById(id),panel=document.getElementById(id+'Options');if(!input||!panel)return;
@@ -455,7 +456,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
 async function loadProperties(){
   try{
     if(!SUPABASE_URL||!SUPABASE_KEY)throw new Error('Configuração pública incompleta.');
-    const columns='id,code,title,transaction_type,property_type,price,rent_price,area,bedrooms,bathrooms,parking,neighborhood,city,address,cep,condominium_name,condominium_address,photos,photo_thumbnails,for_sale,for_rent,published,featured,created_at';
+    const columns='id,code,title,transaction_type,property_type,price,rent_price,area,bedrooms,bathrooms,parking,neighborhood,sub_neighborhood,city,address,cep,condominium_name,condominium_address,photos,photo_thumbnails,for_sale,for_rent,published,featured,created_at';
     // Isolamento multi-tenant: sites do CRM sempre consultam apenas o company_id
     // configurado para aquele cliente. Somente a VSN usa a base legada separada,
     // na qual os imóveis antigos não possuem company_id.
