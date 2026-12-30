@@ -213,13 +213,14 @@ export async function GET(request: NextRequest, context: Context) {
 
   if (request.nextUrl.searchParams.get("versus_content") === "1") {
     html = html.replace("</head>", `<style id="versus-content-only">
-      html,body{min-height:100%;height:auto!important;margin:0!important;padding:0!important;width:100%!important;overflow-x:hidden!important}
+      html,body{min-height:100%;height:auto!important;margin:0!important;padding:0!important;padding-left:0!important;width:100%!important;max-width:100%!important;overflow-x:hidden!important;box-sizing:border-box!important}
+      body{position:relative!important;left:0!important;right:auto!important;transform:none!important}
       /* O shell externo do VersusCRM mantém cabeçalho e menu. Dentro do iframe fica somente a tela selecionada. */
       .admin-main>.admin-top,.admin-top,.top,body>.top,.admin-sidebar,body>.admin-sidebar,.vsn-sidebar-toggle,#vsnSidebarToggle,.admin-main>header,body>header,body>aside{display:none!important;visibility:hidden!important}
       .admin-main{margin:0!important;padding:0!important;width:100%!important;min-width:0!important}
-      .admin-main>.wrap,.wrap,#app,section#app{display:block!important;margin:0!important;padding:22px!important;width:100%!important;max-width:none!important;min-height:calc(100vh - 44px)!important;box-sizing:border-box!important}
+      .admin-main>.wrap,.wrap,#app,section#app{display:block!important;position:relative!important;left:0!important;right:auto!important;transform:none!important;margin:0!important;padding:22px!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:calc(100vh - 44px)!important;box-sizing:border-box!important}
       body.vsn-sidebar-collapsed{--vsn-sidebar-width:0px}
-      @media(max-width:760px){.admin-main>.wrap,.wrap,#app,section#app{margin:0!important;padding:16px!important;width:100%!important}}
+      @media(max-width:760px){html,body{padding-left:0!important;width:100%!important;max-width:100%!important}.admin-main,.admin-main>.wrap,.wrap,#app,section#app{left:0!important;margin:0!important;padding:16px!important;width:100%!important;max-width:100%!important;min-width:0!important;transform:none!important}}
     </style></head>`);
   }
 
