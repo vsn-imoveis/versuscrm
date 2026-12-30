@@ -301,26 +301,42 @@ function newProp(x={}){
     const neighborhoodField=form.elements.neighborhood?.closest('.field');
     if(neighborhoodField){
       const neighborhoodLabel=neighborhoodField.querySelector('label');
-      if(neighborhoodLabel)neighborhoodLabel.innerHTML='Bairro principal <span class="req">*</span>';
+      if(neighborhoodLabel)neighborhoodLabel.innerHTML='Bairro (conforme CEP) <span class="req">*</span>';
       if(!neighborhoodField.querySelector('.location-hint')){
         const hint=document.createElement('small');
         hint.className='help location-hint';
-        hint.textContent='Este bairro será usado na busca. Confira o valor sugerido pelo CEP e corrija se ele indicar apenas um sub-bairro.';
+        hint.textContent='Mantém o bairro retornado pelo CEP. Informe também o distrito e, se souber, o sub-bairro para ampliar e refinar a busca.';
         neighborhoodField.appendChild(hint);
       }
-      if(!form.elements.micro_neighborhood){
+      const regionInput=form.elements.region;
+      if(regionInput&&!regionInput.dataset.locationVisible){
+        const districtField=document.createElement('div');
+        districtField.className='field';
+        const label=document.createElement('label');
+        label.htmlFor='region';
+        label.textContent='Distrito / região';
+        regionInput.type='text';
+        regionInput.id='region';
+        regionInput.placeholder='Ex.: Vila Andrade';
+        regionInput.className='form-control';
+        districtField.append(label,regionInput);
+        neighborhoodField.insertAdjacentElement('beforebegin',districtField);
+        regionInput.dataset.locationVisible='1';
+      }
+      const subInput=form.elements.sub_neighborhood;
+      if(subInput&&!subInput.dataset.locationVisible){
         const subField=document.createElement('div');
         subField.className='field';
-        const subLabel=document.createElement('label');
-        subLabel.htmlFor='micro_neighborhood';
-        subLabel.textContent='Sub-bairro (opcional)';
-        const subInput=document.createElement('input');
-        subInput.id='micro_neighborhood';
-        subInput.name='micro_neighborhood';
-        subInput.value=String(x.micro_neighborhood||x.sub_neighborhood||'');
-        subInput.placeholder='Ex.: Vila Castelo';
-        subField.append(subLabel,subInput);
+        const label=document.createElement('label');
+        label.htmlFor='sub_neighborhood';
+        label.textContent='Sub-bairro (opcional)';
+        subInput.type='text';
+        subInput.id='sub_neighborhood';
+        subInput.placeholder='Ex.: Panamby, Jardim Ampliação';
+        subInput.className='form-control';
+        subField.append(label,subInput);
         neighborhoodField.insertAdjacentElement('afterend',subField);
+        subInput.dataset.locationVisible='1';
       }
     }
     const propertyPane=document.getElementById('propertyTabContent');
